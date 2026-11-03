@@ -1,6 +1,7 @@
 <?php
 namespace Enrove\Setup;
 
+use Enrove\Themes\Added_Fonts;
 use Enrove\Themes\Font_Library;
 
 if (!defined('ABSPATH')) {
@@ -92,8 +93,11 @@ class Reset
       delete_option($option);
     }
 
-    // Each clears its download and forgets its choice.
+    // Each clears its download and forgets its choice. Added fonts go too,
+    // uploads included: they are the plugin's own files, not Media Library
+    // items, and nothing else on the site can use them.
     Font_Library::remove_downloaded();
+    Added_Fonts::remove_all();
     if (class_exists('\Enrove\Pexels\Library')) {
       \Enrove\Pexels\Library::remove_downloaded();
     }

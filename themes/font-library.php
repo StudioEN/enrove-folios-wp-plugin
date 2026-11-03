@@ -31,6 +31,19 @@ class Font_Library
   /** Folder under the uploads base directory that holds the fonts. */
   const UPLOAD_SUBDIR = 'enrove-folios/fonts';
 
+  /**
+   * Folder under the uploads base directory that holds uploaded families, one
+   * folder each. Kept apart from UPLOAD_SUBDIR because remove_downloaded()
+   * deletes that one without asking, and nothing can fetch an upload back.
+   */
+  const UPLOADED_SUBDIR = 'enrove-folios/fonts-uploaded';
+
+  /**
+   * How an uploaded family's fragment starts ('upload:acme-sans'). Never a
+   * css2 family name, as those cannot contain a colon before their axes.
+   */
+  const UPLOAD_PREFIX = 'upload:';
+
   /** The CSS API a download asks, and the only host a font file may come from. */
   const API_BASE = 'https://fonts.googleapis.com/css2';
   const FILE_HOST = 'fonts.gstatic.com';
@@ -76,9 +89,50 @@ class Font_Library
       return '';
     }
 
+    // An upload has one set of files, named by its own slug, so no hash.
+    if (static::is_uploaded($family)) {
+      return sanitize_title(substr($family, strlen(self::UPLOAD_PREFIX)));
+    }
+
     $name = sanitize_title(str_replace('+', ' ', (string) strtok($family, ':')));
 
     return ($name !== '' ? $name : 'font') . '-' . substr(md5($family), 0, 8);
+  }
+
+  /**
+   * Whether a fragment names an uploaded family rather than a Google one.
+   *
+   * @param string $family
+   * @return bool
+   */
+  public static function is_uploaded(string $family): bool
+  {
+    return strpos($family, self::UPLOAD_PREFIX) === 0;
+  }
+
+  /**
+   * Absolute path of the uploaded families' folder, or of one family's folder
+   * inside it, with a trailing slash.
+   *
+   * @param string $family An uploaded family's fragment, or '' for the parent.
+   * @return string '' when the uploads folder cannot be resolved, or $family
+   *                is not an upload.
+   */
+  public static function uploaded_dir(string $family = ''): string
+  {
+    $uploads = wp_get_upload_dir();
+    if (empty($uploads['basedir'])) {
+      return '';
+    }
+
+    $base = trailingslashit($uploads['basedir']) . self::UPLOADED_SUBDIR . '/';
+    if ($family === '') {
+      return $base;
+    }
+
+    $slug = static::is_uploaded($family) ? static::slug($family) : '';
+
+    return $slug === '' ? '' : $base . $slug . '/';
   }
 
   /**
@@ -108,7 +162,11 @@ class Font_Library
       return '';
     }
 
-    return trailingslashit($uploads['baseurl']) . self::UPLOAD_SUBDIR . '/' . $slug . '.css';
+    $base = trailingslashit($uploads['baseurl']);
+
+    return static::is_uploaded($family)
+      ? $base . self::UPLOADED_SUBDIR . '/' . $slug . '/' . $slug . '.css'
+      : $base . self::UPLOAD_SUBDIR . '/' . $slug . '.css';
   }
 
   /**
@@ -119,7 +177,7 @@ class Font_Library
    */
   public static function css_path(string $family): string
   {
-    $dir = static::dir();
+    $dir = static::is_uploaded($family) ? static::uploaded_dir($family) : static::dir();
     $slug = static::slug($family);
 
     return ($dir === '' || $slug === '') ? '' : $dir . $slug . '.css';
@@ -177,8 +235,10 @@ class Font_Library
   // ── What ───────────────────────────────────────────────────────────────
 
   /**
-   * Every family fragment a folio on this site can ask for: the fixed list a
-   * folio picks from, and every registered theme's defaults.
+   * Every Google family fragment a folio on this site can ask for: the list a
+   * folio picks from (the fixed eleven and any added Google family), and
+   * every registered theme's defaults. Uploaded families are left out, as
+   * there is nothing to fetch for them.
    *
    * @return string[]
    */
@@ -187,7 +247,10 @@ class Font_Library
     $families = array();
 
     foreach (Utils::get_supported_primary_fonts() as $font) {
-      $families[] = (string) ($font['google_family'] ?? '');
+      $family = (string) ($font['google_family'] ?? '');
+      if (!static::is_uploaded($family)) {
+        $families[] = $family;
+      }
     }
 
     foreach (array_keys(Themes_Manager::get_all_themes()) as $theme_id) {
@@ -280,6 +343,10 @@ class Font_Library
   protected static function download(string $family): string
   {
     $label = str_replace('+', ' ', (string) strtok($family, ':'));
+
+    if (static::is_uploaded($family)) {
+      return __('An uploaded font cannot be downloaded.', 'enrove-folios');
+    }
 
     // The fragment is already in the API's own grammar (Font_Loader sanitised
     // it), and add_query_arg() would encode the `:`, `;` and `@` it relies on.
@@ -404,6 +471,58 @@ class Font_Library
     delete_option(self::SOURCE_OPTION);
 
     return $removed;
+  }
+
+  /**
+   * Delete one family's files: an upload's folder, or a download's stylesheet
+   * and the woff2 files beside it. Everything else on disk is left alone.
+   *
+   * @param string $family
+   */
+  public static function remove_family(string $family): void
+  {
+    $slug = static::slug($family);
+    if ($slug === '') {
+      return;
+    }
+
+    $fs = static::filesystem();
+
+    if (static::is_uploaded($family)) {
+      $dir = static::uploaded_dir($family);
+      // uploaded_dir() is built from UPLOADED_SUBDIR and the slug; the check
+      // keeps a recursive delete from reaching anything else should that change.
+      if ($dir !== '' && strpos($dir, self::UPLOADED_SUBDIR . '/' . $slug . '/') !== false && is_dir($dir)) {
+        $fs->delete($dir, true);
+      }
+      return;
+    }
+
+    $dir = static::dir();
+    if ($dir === '' || !is_dir($dir)) {
+      return;
+    }
+
+    // The stylesheet first: without it the family counts as missing, so a
+    // removal that stops half way never leaves a family that looks present.
+    wp_delete_file($dir . $slug . '.css');
+    foreach ((array) glob($dir . $slug . '-*.woff2') as $file) {
+      if (is_string($file) && preg_match('/-\d+\.woff2$/', $file)) {
+        wp_delete_file($file);
+      }
+    }
+  }
+
+  /**
+   * Delete every uploaded family's files. Reset's part, through
+   * Added_Fonts::remove_all(); Remove Fonts never calls this.
+   */
+  public static function remove_uploaded(): void
+  {
+    $dir = static::uploaded_dir();
+    if ($dir !== '' && substr($dir, -strlen(self::UPLOADED_SUBDIR . '/')) === self::UPLOADED_SUBDIR . '/' && is_dir($dir)) {
+      static::filesystem()->delete($dir, true);
+    }
   }
 
   /**

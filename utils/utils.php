@@ -160,15 +160,28 @@ class Utils
   }
 
   /**
-   * The fixed list of typefaces a folio can choose from, per role.
+   * Every typeface a folio can choose from, per role: the fixed list, then
+   * the families an administrator added (Enrove\Themes\Added_Fonts), whose
+   * keys start `google-` or `upload-` and so never collide with these.
    *
-   * `google_family` is a `family=` fragment for the css2 API; themes declare
-   * their own defaults in the same shape. Everything is requested and injected
-   * by Enrove\Themes\Font_Loader — never build a font URL anywhere else.
+   * `google_family` is a `family=` fragment for the css2 API, or for an
+   * uploaded family `upload:<slug>`; themes declare their own defaults in the
+   * same shape. Everything is requested and injected by
+   * Enrove\Themes\Font_Loader — never build a font URL anywhere else.
    *
    * @return array
    */
   static function get_supported_primary_fonts()
+  {
+    return Utils::get_builtin_primary_fonts() + \Enrove\Themes\Added_Fonts::fonts();
+  }
+
+  /**
+   * The fixed list of typefaces every site has.
+   *
+   * @return array
+   */
+  static function get_builtin_primary_fonts()
   {
     return array(
       'dm-sans' => array(
