@@ -380,8 +380,7 @@ class First_Run
         /* translators: %s: the reason the download failed. */
         'failed' => __('Stopped: %s', 'enrove-folios'),
         'network' => __('The server did not answer. Check your connection and try again.', 'enrove-folios'),
-        'finished' => __('Setup finished. Folios now use their full fonts and photos.', 'enrove-folios'),
-        'finishedDeclined' => __('Setup finished.', 'enrove-folios'),
+        'finished' => __('Setup finished.', 'enrove-folios'),
         'leaveWarning' => __('Downloads are still running. Leave anyway?', 'enrove-folios'),
         'keptChoice' => __('Your earlier choice is kept.', 'enrove-folios'),
       ),

@@ -653,11 +653,7 @@ class Settings extends Page
     $failed = count($result['failed']);
 
     if ($failed === 0 && $result['remaining'] === 0) {
-      $this->set_tab_notice('success', sprintf(
-        /* translators: %s: number of photos downloaded. */
-        _n('Downloaded %s photo.', 'Downloaded %s photos.', $result['downloaded'], 'enrove-folios'),
-        number_format_i18n($result['downloaded'])
-      ));
+      $this->set_tab_notice('success', __('Photos downloaded.', 'enrove-folios'));
       $this->redirect_to_imagery_tab();
     }
 
@@ -665,12 +661,11 @@ class Settings extends Page
       $this->set_tab_notice(
         'warning',
         sprintf(
-          /* translators: 1: photos downloaded, 2: photos still to fetch. */
-          _n('Downloaded %1$s photos; %2$s still to fetch.', 'Downloaded %1$s photos; %2$s still to fetch.', $result['remaining'], 'enrove-folios'),
-          number_format_i18n($result['downloaded']),
+          /* translators: %s: number of photos still to download. */
+          _n('%s photo still to download.', '%s photos still to download.', $result['remaining'], 'enrove-folios'),
           number_format_i18n($result['remaining'])
         ),
-        __('This server took a while, so the download stopped before it could time out. Press Download Photos again to fetch the rest.', 'enrove-folios'),
+        __('The server was slow, so the download paused. Press Download Photos again.', 'enrove-folios'),
         '#enrove-download-sample-photos'
       );
       $this->redirect_to_imagery_tab();
@@ -679,14 +674,13 @@ class Settings extends Page
     $this->set_tab_notice(
       'error',
       sprintf(
-        /* translators: 1: photos downloaded, 2: photos that failed. */
-        __('Downloaded %1$s photos; %2$s could not be fetched.', 'enrove-folios'),
-        number_format_i18n($result['downloaded']),
+        /* translators: %s: number of photos that failed. */
+        _n('%s photo did not download.', '%s photos did not download.', $failed, 'enrove-folios'),
         number_format_i18n($failed)
       ),
       sprintf(
         /* translators: %s: the first error message. */
-        __('First error: %s Press Download again to retry the ones that are missing.', 'enrove-folios'),
+        __('%s Press Download Photos to try again.', 'enrove-folios'),
         (string) reset($result['failed'])
       ),
       '#enrove-download-sample-photos'
@@ -714,11 +708,7 @@ class Settings extends Page
     $failed = count($result['failed']);
 
     if ($failed === 0 && $result['remaining'] === 0) {
-      $this->set_tab_notice('success', sprintf(
-        /* translators: %s: number of font families downloaded. */
-        _n('Downloaded %s font family.', 'Downloaded %s font families.', $result['downloaded'], 'enrove-folios'),
-        number_format_i18n($result['downloaded'])
-      ));
+      $this->set_tab_notice('success', __('Fonts downloaded.', 'enrove-folios'));
       $this->redirect_to_fonts_tab();
     }
 
@@ -726,12 +716,11 @@ class Settings extends Page
       $this->set_tab_notice(
         'warning',
         sprintf(
-          /* translators: 1: font families downloaded, 2: font families still to fetch. */
-          __('Downloaded %1$s font families; %2$s still to fetch.', 'enrove-folios'),
-          number_format_i18n($result['downloaded']),
+          /* translators: %s: number of font families still to download. */
+          _n('%s font family still to download.', '%s font families still to download.', $result['remaining'], 'enrove-folios'),
           number_format_i18n($result['remaining'])
         ),
-        __('This server took a while, so the download stopped before it could time out. Press Download Fonts again to fetch the rest.', 'enrove-folios'),
+        __('The server was slow, so the download paused. Press Download Fonts again.', 'enrove-folios'),
         '#enrove-download-fonts'
       );
       $this->redirect_to_fonts_tab();
@@ -740,14 +729,13 @@ class Settings extends Page
     $this->set_tab_notice(
       'error',
       sprintf(
-        /* translators: 1: font families downloaded, 2: font families that failed. */
-        __('Downloaded %1$s font families; %2$s could not be fetched.', 'enrove-folios'),
-        number_format_i18n($result['downloaded']),
+        /* translators: %s: number of font families that failed. */
+        _n('%s font family did not download.', '%s font families did not download.', $failed, 'enrove-folios'),
         number_format_i18n($failed)
       ),
       sprintf(
         /* translators: %s: the first error message. */
-        __('First error: %s Press Download Fonts again to retry the ones that are missing.', 'enrove-folios'),
+        __('%s Press Download Fonts to try again.', 'enrove-folios'),
         (string) reset($result['failed'])
       ),
       '#enrove-download-fonts'
@@ -776,7 +764,7 @@ class Settings extends Page
 
     $this->set_tab_notice('success', $source === \Enrove\Themes\Font_Library::SOURCE_SYSTEM
       ? __('Folios now use system fonts.', 'enrove-folios')
-      : __('Folios now use the fonts listed on this tab.', 'enrove-folios'));
+      : __('Folios now use the listed fonts.', 'enrove-folios'));
     $this->redirect_to_fonts_tab();
   }
 
@@ -801,21 +789,14 @@ class Settings extends Page
       $this->redirect_to_fonts_tab();
     }
 
-    $count = count(\Enrove\Themes\Added_Fonts::folios_using($key));
     \Enrove\Themes\Added_Fonts::remove($key);
 
-    $this->set_tab_notice('success', $count > 0
-      ? sprintf(
-        /* translators: 1: font family name, 2: number of folios. */
-        _n('%1$s removed. %2$s folio now uses its theme’s font.', '%1$s removed. %2$s folios now use their themes’ fonts.', $count, 'enrove-folios'),
-        $entry['label'],
-        number_format_i18n($count)
-      )
-      : sprintf(
-        /* translators: %s: font family name. */
-        __('%s removed.', 'enrove-folios'),
-        $entry['label']
-      ));
+    // The confirmation named the folios that use it, so the outcome need not.
+    $this->set_tab_notice('success', sprintf(
+      /* translators: %s: font family name. */
+      __('%s removed.', 'enrove-folios'),
+      $entry['label']
+    ));
     $this->redirect_to_fonts_tab();
   }
 
@@ -833,13 +814,10 @@ class Settings extends Page
       wp_die(esc_html__('You do not have permission to modify settings.', 'enrove-folios'));
     }
 
-    $removed = \Enrove\Themes\Font_Library::remove_builtin();
+    \Enrove\Themes\Font_Library::remove_builtin();
 
-    $this->set_tab_notice('success', sprintf(
-      /* translators: %s: number of font families removed. */
-      _n('Deleted the files of %s built-in font family. Folios use system fonts in its place until you download it again.', 'Deleted the files of %s built-in font families. Folios use system fonts in their place until you download them again.', $removed, 'enrove-folios'),
-      number_format_i18n($removed)
-    ));
+    // The row now says what folios use in their place.
+    $this->set_tab_notice('success', __('Built-in font files deleted.', 'enrove-folios'));
     $this->redirect_to_fonts_tab();
   }
 
@@ -855,13 +833,9 @@ class Settings extends Page
       wp_die(esc_html__('You do not have permission to modify settings.', 'enrove-folios'));
     }
 
-    $removed = \Enrove\Pexels\Library::remove_downloaded();
+    \Enrove\Pexels\Library::remove_downloaded();
 
-    $this->set_tab_notice('success', sprintf(
-      /* translators: %s: number of photos removed. */
-      _n('Removed %s photo. Covers show gradients until you download it again; featured images in the Media Library stay.', 'Removed %s photos. Covers show gradients until you download them again; featured images in the Media Library stay.', $removed, 'enrove-folios'),
-      number_format_i18n($removed)
-    ));
+    $this->set_tab_notice('success', __('Photo files deleted.', 'enrove-folios'));
     $this->redirect_to_imagery_tab();
   }
 
@@ -1139,10 +1113,8 @@ class Settings extends Page
     }
 
     \Enrove\Toast::success($item === 'photos'
-      /* translators: %s: number of photos. */
-      ? sprintf(__('All %s photos are on this site.', 'enrove-folios'), number_format_i18n($status['total']))
-      /* translators: %s: number of font families. */
-      : sprintf(__('All %s font families are on this site.', 'enrove-folios'), number_format_i18n($status['total'])), array('downloaded'));
+      ? __('Photos downloaded.', 'enrove-folios')
+      : __('Fonts downloaded.', 'enrove-folios'), array('downloaded'));
   }
 
   /**
@@ -1817,16 +1789,16 @@ class Settings extends Page
         // to a row that may no longer be on the screen.
         \Enrove\Toast::error(
           'not_found' === $error_code
-            ? __('That collection tag was already gone, so nothing was removed.', 'enrove-folios')
-            : __('That collection tag could not be removed. Reload the screen and try again.', 'enrove-folios'),
+            ? __('That collection tag was already deleted.', 'enrove-folios')
+            : __('Collection tag not deleted. Reload and try again.', 'enrove-folios'),
           $consumed
         );
         return;
 
       case 'unknown_tab':
         \Enrove\Toast::failure(
-          __('Nothing was saved — that settings tab was not recognised.', 'enrove-folios'),
-          __('This usually means the page had been open long enough to go stale. Reload the settings screen and make the change again.', 'enrove-folios'),
+          __('Nothing was saved.', 'enrove-folios'),
+          __('This page was open too long. Reload it and make the change again.', 'enrove-folios'),
           '#enrove-save-general',
           $consumed
         );

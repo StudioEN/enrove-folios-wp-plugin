@@ -262,8 +262,7 @@
         return;
       }
 
-      // "Full fonts and photos" only when nothing was left at "no".
-      var message = items.every(isReady) ? t.finished : t.finishedDeclined;
+      var message = t.finished;
 
       // Nothing is left to finish, so the header buttons go. With an item
       // still at "no", the panel stays: it is the way back to this dialog.

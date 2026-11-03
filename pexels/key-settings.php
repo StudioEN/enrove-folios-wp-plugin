@@ -70,8 +70,8 @@ class Key_Settings
     if (Key::is_locked_by_constant()) {
       $this->settings->set_tab_notice(
         'warning',
-        __('ENROVE_PEXELS_API_KEY is defined in wp-config.php, so the stored key was not changed.', 'enrove-folios'),
-        __('The constant wins over anything saved here. Remove it from wp-config.php if you want to manage the key from this screen.', 'enrove-folios'),
+        __('Key not changed.', 'enrove-folios'),
+        __('wp-config.php sets ENROVE_PEXELS_API_KEY. Remove it there to manage the key here.', 'enrove-folios'),
         '#enrove-save-pexels-key'
       );
       $this->settings->redirect_to_imagery_tab();
@@ -80,7 +80,7 @@ class Key_Settings
     $submitted = isset($_POST['pexels_api_key']) ? sanitize_text_field(wp_unslash($_POST['pexels_api_key'])) : '';
 
     if ($submitted === '') {
-      $this->settings->set_tab_notice('info', __('No key entered — the stored key was left unchanged.', 'enrove-folios'));
+      $this->settings->set_tab_notice('info', __('No key entered. Nothing changed.', 'enrove-folios'));
       $this->settings->redirect_to_imagery_tab();
     }
 
@@ -106,7 +106,7 @@ class Key_Settings
 
     delete_option('enrove_pexels_api_key');
 
-    $this->settings->set_tab_notice('success', __('Stored Pexels API key removed.', 'enrove-folios'));
+    $this->settings->set_tab_notice('success', __('Pexels API key removed.', 'enrove-folios'));
     $this->settings->redirect_to_imagery_tab();
   }
 
@@ -128,7 +128,7 @@ class Key_Settings
       $this->settings->set_tab_notice(
         'error',
         __('No Pexels API key is configured.', 'enrove-folios'),
-        __('Paste a key into the field above and save it, then test the connection again.', 'enrove-folios'),
+        __('Save a key above, then test again.', 'enrove-folios'),
         '#enrove-test-pexels-connection'
       );
       $this->settings->redirect_to_imagery_tab();
@@ -144,7 +144,7 @@ class Key_Settings
           __('Pexels rejected the request: %s', 'enrove-folios'),
           $result->get_error_message()
         ),
-        __('Check the key is still active in your Pexels account and paste it again. A key created moments ago can take a few minutes to work.', 'enrove-folios'),
+        __('Check the key in your Pexels account. A new key can take a few minutes to work.', 'enrove-folios'),
         '#enrove-test-pexels-connection'
       );
       $this->settings->redirect_to_imagery_tab();

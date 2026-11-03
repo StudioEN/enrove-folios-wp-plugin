@@ -304,33 +304,20 @@ class Font_Dialog
       Font_Library::set_source(Font_Library::SOURCE_GOOGLE);
     }
 
-    // In the folio editor the pickers are beside the dialog, so the message
-    // names them; on Settings it says where they are.
-    if ($context === self::CONTEXT_FOLIO) {
-      $message = $source === Font_Library::SOURCE_SYSTEM
-        ? sprintf(
-          /* translators: %s: font family name. */
-          __('%s added, and folios now use web fonts. Choose it under Primary font or Secondary font.', 'enrove-folios'),
-          $entry['label']
-        )
-        : sprintf(
-          /* translators: %s: font family name. */
-          __('%s added. Choose it under Primary font or Secondary font.', 'enrove-folios'),
-          $entry['label']
-        );
-    } else {
-      $message = $source === Font_Library::SOURCE_SYSTEM
-        ? sprintf(
-          /* translators: %s: font family name. */
-          __('%s added, and folios now use web fonts. Choose it as a folio’s primary or secondary font.', 'enrove-folios'),
-          $entry['label']
-        )
-        : sprintf(
-          /* translators: %s: font family name. */
-          __('%s added. Choose it as a folio’s primary or secondary font.', 'enrove-folios'),
-          $entry['label']
-        );
-    }
+    // What happened, and nothing more: the font is in the list or the
+    // pickers at once. Turning system fonts off is the one change the
+    // administrator did not ask for, so it is named.
+    $message = $source === Font_Library::SOURCE_SYSTEM
+      ? sprintf(
+        /* translators: %s: font family name. */
+        __('%s added. System fonts turned off.', 'enrove-folios'),
+        $entry['label']
+      )
+      : sprintf(
+        /* translators: %s: font family name. */
+        __('%s added.', 'enrove-folios'),
+        $entry['label']
+      );
 
     // Settings reloads to list the font, so its message waits for the next
     // page; the folio editor shows it at once.
