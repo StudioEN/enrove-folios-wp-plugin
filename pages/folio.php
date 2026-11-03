@@ -835,6 +835,34 @@ class Folio extends Page
    * A line under the font pickers when the fonts they name are not what a
    * reader will see: not downloaded yet, or the site uses system fonts.
    */
+  /**
+   * A font picker's choices: the fonts every site has, then the ones an
+   * administrator added, under their own heading so they are easy to find.
+   * The Add a font dialog adds to that group in place (enrove-fonts.js).
+   *
+   * @param string $selected The folio's font key for this role.
+   */
+  private function display_font_options($selected)
+  {
+    foreach (Utils::get_builtin_primary_fonts() as $font_key => $font) {
+      ?>
+                  <option value="<?php echo esc_attr($font_key); ?>" <?php selected($selected, $font_key); ?>><?php echo esc_html($font['label']); ?></option>
+      <?php
+    }
+
+    $added = \Enrove\Themes\Added_Fonts::fonts();
+    if (empty($added)) {
+      return;
+    }
+    ?>
+                  <optgroup label="<?php esc_attr_e('Added fonts', 'enrove-folios'); ?>" data-enrove-added-fonts>
+    <?php foreach ($added as $font_key => $font): ?>
+                    <option value="<?php echo esc_attr($font_key); ?>" <?php selected($selected, $font_key); ?>><?php echo esc_html($font['label']); ?></option>
+    <?php endforeach; ?>
+                  </optgroup>
+    <?php
+  }
+
   private function display_font_availability_hint()
   {
     $system = \Enrove\Themes\Font_Library::source() === \Enrove\Themes\Font_Library::SOURCE_SYSTEM;
@@ -1280,7 +1308,6 @@ class Folio extends Page
     $fields = $this->get_fields();
     $header_font = Utils::normalize_primary_font_key($fields->header_font);
     $body_font = Utils::normalize_primary_font_key($fields->body_font);
-    $available_fonts = Utils::get_supported_primary_fonts();
     $on_this_page_label = isset($fields->on_this_page_label) ? (string) $fields->on_this_page_label : '';
     $on_this_page_placeholder = Utils::get_default_on_this_page_label();
     $all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
@@ -1327,11 +1354,7 @@ class Folio extends Page
               <select id="g-header-font" name="header_font"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                 <option value=""><?php esc_html_e('Theme default', 'enrove-folios'); ?></option>
-                <?php foreach ($available_fonts as $font_key => $font): ?>
-                  <option value="<?php echo esc_attr($font_key); ?>" <?php selected($header_font, $font_key); ?>>
-                    <?php echo esc_html($font['label']); ?>
-                  </option>
-                <?php endforeach; ?>
+                <?php $this->display_font_options($header_font); ?>
               </select>
               <button type="button" id="g-reset-header-font"
                 class="g-tooltip-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -1347,11 +1370,7 @@ class Folio extends Page
               <select id="g-body-font" name="body_font"
                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
                 <option value=""><?php esc_html_e('Theme default', 'enrove-folios'); ?></option>
-                <?php foreach ($available_fonts as $font_key => $font): ?>
-                  <option value="<?php echo esc_attr($font_key); ?>" <?php selected($body_font, $font_key); ?>>
-                    <?php echo esc_html($font['label']); ?>
-                  </option>
-                <?php endforeach; ?>
+                <?php $this->display_font_options($body_font); ?>
               </select>
               <button type="button" id="g-reset-body-font"
                 class="g-tooltip-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -1362,6 +1381,11 @@ class Folio extends Page
             </div>
           </div>
           <p class="m-0 text-xs text-gray-500"><?php esc_html_e('Primary font styles titles and headings. Secondary font styles the body text.', 'enrove-folios'); ?></p>
+          <?php if (Font_Dialog::can_add()): ?>
+          <div class="g-font-pickers__add">
+            <button type="button" class="button-link" data-enrove-font-open aria-haspopup="dialog"><?php esc_html_e('Not listed? Add a font', 'enrove-folios'); ?></button>
+          </div>
+          <?php endif; ?>
           <?php $this->display_font_availability_hint(); ?>
         </div>
         <div>

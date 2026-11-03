@@ -2049,6 +2049,13 @@ body.enrove .g-font-hint .dashicons {
   color: var(--g-text-muted);
 }
 
+/* Folio editor, under the font pickers, administrators only: the way to a
+   font the pickers do not list, at the hint's size. */
+body.enrove .g-font-pickers__add .button-link {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 /* Settings: removing what was downloaded. Set apart from the actions above by
    a rule, so undoing the download does not read as another way to do it. */
 .g-settings-remove {

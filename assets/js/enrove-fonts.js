@@ -809,3 +809,40 @@
     if (button) button.disabled = true;
   });
 })();
+
+// ── The folio editor's font pickers ────────────────────────────────────────
+// A font added from the editor joins both pickers at once, under Added fonts,
+// without a reload that would lose unsaved changes. Neither picker's choice
+// changes: one link serves both, and the toast says where the font is.
+(function () {
+  var cfg = window.ENROVE_FONTS;
+  var selects = ['g-header-font', 'g-body-font'].map(function (id) {
+    return document.getElementById(id);
+  }).filter(Boolean);
+  if (!cfg || !selects.length) return;
+
+  document.addEventListener('enrove:font-added', function (e) {
+    var font = e.detail;
+    if (!font || !font.key) return;
+
+    selects.forEach(function (select) {
+      var exists = Array.prototype.some.call(select.options, function (option) {
+        return option.value === font.key;
+      });
+      if (exists) return;
+
+      var group = select.querySelector('optgroup[data-enrove-added-fonts]');
+      if (!group) {
+        group = document.createElement('optgroup');
+        group.label = cfg.i18n.addedGroup;
+        group.setAttribute('data-enrove-added-fonts', '');
+        select.appendChild(group);
+      }
+
+      var option = document.createElement('option');
+      option.value = font.key;
+      option.textContent = font.label;
+      group.appendChild(option);
+    });
+  });
+})();

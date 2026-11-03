@@ -13,8 +13,10 @@ if (!defined('ABSPATH')) {
 /**
  * The Add a font dialog, and the request that adds a Google Fonts family.
  *
- * Opened from Settings → Fonts, and (from 0.8) from a folio's font pickers,
- * so it is its own class rather than part of either page. Administrators only:
+ * Opened from Settings → Fonts and from the folio editor, under its font
+ * pickers, so it is its own class rather than part of either page. In the
+ * editor it is printed in the admin footer, outside the folio's form, whose
+ * fields it would otherwise join. Administrators only:
  * a family is site-wide, and adding one downloads files.
  *
  * Google Fonts is two screens in one frame (the dialog-screens pattern): find
@@ -302,17 +304,33 @@ class Font_Dialog
       Font_Library::set_source(Font_Library::SOURCE_GOOGLE);
     }
 
-    $message = $source === Font_Library::SOURCE_SYSTEM
-      ? sprintf(
-        /* translators: %s: font family name. */
-        __('%s added, and folios now use web fonts. Choose it as a folio’s primary or secondary font.', 'enrove-folios'),
-        $entry['label']
-      )
-      : sprintf(
-        /* translators: %s: font family name. */
-        __('%s added. Choose it as a folio’s primary or secondary font.', 'enrove-folios'),
-        $entry['label']
-      );
+    // In the folio editor the pickers are beside the dialog, so the message
+    // names them; on Settings it says where they are.
+    if ($context === self::CONTEXT_FOLIO) {
+      $message = $source === Font_Library::SOURCE_SYSTEM
+        ? sprintf(
+          /* translators: %s: font family name. */
+          __('%s added, and folios now use web fonts. Choose it under Primary font or Secondary font.', 'enrove-folios'),
+          $entry['label']
+        )
+        : sprintf(
+          /* translators: %s: font family name. */
+          __('%s added. Choose it under Primary font or Secondary font.', 'enrove-folios'),
+          $entry['label']
+        );
+    } else {
+      $message = $source === Font_Library::SOURCE_SYSTEM
+        ? sprintf(
+          /* translators: %s: font family name. */
+          __('%s added, and folios now use web fonts. Choose it as a folio’s primary or secondary font.', 'enrove-folios'),
+          $entry['label']
+        )
+        : sprintf(
+          /* translators: %s: font family name. */
+          __('%s added. Choose it as a folio’s primary or secondary font.', 'enrove-folios'),
+          $entry['label']
+        );
+    }
 
     // Settings reloads to list the font, so its message waits for the next
     // page; the folio editor shows it at once.
@@ -396,6 +414,7 @@ class Font_Dialog
       // The whole request, files and fields: past it PHP drops everything.
       'maxRequestBytes' => (int) wp_convert_hr_to_bytes((string) ini_get('post_max_size')),
       'i18n' => array(
+        'addedGroup' => __('Added fonts', 'enrove-folios'),
         /* translators: 1: file name, 2: its size, such as 48 KB. */
         'fileLabel' => __('%1$s, %2$s', 'enrove-folios'),
         /* translators: %s: file name. */
