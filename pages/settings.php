@@ -776,7 +776,7 @@ class Settings extends Page
 
     $this->set_tab_notice('success', $source === \Enrove\Themes\Font_Library::SOURCE_SYSTEM
       ? __('Folios now use system fonts.', 'enrove-folios')
-      : __('Folios now use their theme fonts.', 'enrove-folios'));
+      : __('Folios now use the fonts listed on this tab.', 'enrove-folios'));
     $this->redirect_to_fonts_tab();
   }
 
@@ -820,9 +820,10 @@ class Settings extends Page
   }
 
   /**
-   * Delete the downloaded fonts and forget the font choice. Cheap to undo — a
-   * press of Download Fonts brings them back — so it is a quiet link with no
-   * confirmation step, and the toast says what happened.
+   * Delete the built-in fonts' downloads and forget the font choice
+   * (Font_Library::remove_builtin()). Cheap to undo, as Download Fonts puts
+   * them back, so the Built-in fonts row's delete does not ask first, and the
+   * toast says what happened.
    */
   public function handle_fonts_remove()
   {
@@ -832,11 +833,11 @@ class Settings extends Page
       wp_die(esc_html__('You do not have permission to modify settings.', 'enrove-folios'));
     }
 
-    $removed = \Enrove\Themes\Font_Library::remove_downloaded();
+    $removed = \Enrove\Themes\Font_Library::remove_builtin();
 
     $this->set_tab_notice('success', sprintf(
       /* translators: %s: number of font families removed. */
-      _n('Removed %s font family. Folios use system fonts until you download them again.', 'Removed %s font families. Folios use system fonts until you download them again.', $removed, 'enrove-folios'),
+      _n('Deleted the files of %s built-in font family. Folios use system fonts in its place until you download it again.', 'Deleted the files of %s built-in font families. Folios use system fonts in their place until you download them again.', $removed, 'enrove-folios'),
       number_format_i18n($removed)
     ));
     $this->redirect_to_fonts_tab();
@@ -903,90 +904,25 @@ class Settings extends Page
   }
 
   /**
-   * Settings → Fonts: one card for every family a folio can use. A status line
-   * says where they stand, with the actions that state needs; the list below
-   * names them, the built-in families as one row and each added family as its
-   * own, as core's Font Library groups theme fonts and custom ones.
+   * Settings → Fonts: one card for every family a folio can use. Each action
+   * sits at the end of what it acts on: Add a Font at the list's head;
+   * downloading, the switch to system fonts and deleting at each family's
+   * row. Core's Font Library groups theme fonts and custom ones the same way.
    */
   public function display_fonts_fields()
   {
-    $fonts = \Enrove\Themes\Font_Library::status();
     $system = \Enrove\Themes\Font_Library::source() === \Enrove\Themes\Font_Library::SOURCE_SYSTEM;
-    $missing = !empty($fonts['missing']);
     $this->toast_tab_notice($this->take_tab_notice());
-
-    if ($system) {
-      $status = __('Folios use system fonts, the ones the dashboard uses.', 'enrove-folios');
-    } elseif (!$missing) {
-      $status = __('All the fonts below are on this site.', 'enrove-folios');
-    } elseif ($fonts['present'] === 0) {
-      $status = __('The fonts are not on this site yet, so folios use system fonts.', 'enrove-folios');
-    } else {
-      $status = __('Some fonts are not on this site yet. Folios use system fonts in their place until you download them.', 'enrove-folios');
-    }
     ?>
 <section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4 g-settings-card">
   <div>
     <h3 class="m-0 text-sm font-semibold text-gray-800"><?php esc_html_e('Folio Fonts', 'enrove-folios'); ?></h3>
-    <p class="mt-1 mb-0 text-sm text-gray-600">
+    <p class="mt-1 mb-0 text-sm text-gray-600 g-settings-card__lead">
       <?php esc_html_e('Themes are typeset in open-licence fonts from Google Fonts, and you can add your own. Every font is served from this site, so readers’ browsers never contact Google.', 'enrove-folios'); ?>
     </p>
   </div>
 
-  <div class="g-settings-status">
-    <div class="g-settings-status__text">
-      <p class="g-settings-status__line"><?php echo esc_html($status); ?></p>
-      <?php if ($missing): ?>
-      <p class="g-settings-status__note"><?php esc_html_e('Download Fonts fetches them from fonts.googleapis.com and fonts.gstatic.com into your uploads folder. Google sees your server’s IP address, never a reader’s.', 'enrove-folios'); ?></p>
-      <?php endif; ?>
-    </div>
-
-    <div class="g-settings-actions">
-      <?php if ($missing): ?>
-      <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
-        <?php wp_nonce_field('enrove_download_fonts', 'enrove_nonce'); ?>
-        <input type="hidden" name="action" value="download_enrove_fonts" />
-        <button type="submit" id="enrove-download-fonts" class="button button-primary">
-          <?php esc_html_e('Download Fonts', 'enrove-folios'); ?>
-        </button>
-      </form>
-      <?php elseif ($system): ?>
-      <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
-        <?php wp_nonce_field('enrove_set_font_source', 'enrove_nonce'); ?>
-        <input type="hidden" name="action" value="set_enrove_font_source" />
-        <input type="hidden" name="font_source" value="<?php echo esc_attr(\Enrove\Themes\Font_Library::SOURCE_GOOGLE); ?>" />
-        <button type="submit" class="button button-primary">
-          <?php esc_html_e('Use These Fonts', 'enrove-folios'); ?>
-        </button>
-      </form>
-      <?php endif; ?>
-
-      <?php if (!$system): ?>
-      <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
-        <?php wp_nonce_field('enrove_set_font_source', 'enrove_nonce'); ?>
-        <input type="hidden" name="action" value="set_enrove_font_source" />
-        <input type="hidden" name="font_source" value="<?php echo esc_attr(\Enrove\Themes\Font_Library::SOURCE_SYSTEM); ?>" />
-        <button type="submit" class="button button-secondary">
-          <?php esc_html_e('Use System Fonts', 'enrove-folios'); ?>
-        </button>
-      </form>
-      <?php endif; ?>
-    </div>
-  </div>
-
-  <?php $this->display_font_list($fonts['missing']); ?>
-
-  <div class="g-settings-footer">
-    <button type="button" class="button button-secondary" data-enrove-font-open><?php esc_html_e('Add a Font', 'enrove-folios'); ?></button>
-
-    <?php if ($fonts['present'] > 0): ?>
-    <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
-      <?php wp_nonce_field('enrove_remove_fonts', 'enrove_nonce'); ?>
-      <input type="hidden" name="action" value="remove_enrove_fonts" />
-      <button type="submit" class="button-link g-remove-link"><?php esc_html_e('Remove Downloaded Fonts', 'enrove-folios'); ?></button>
-    </form>
-    <?php endif; ?>
-  </div>
+  <?php $this->display_font_list(\Enrove\Themes\Font_Library::status()['missing'], $system); ?>
 </section>
 <?php
     Font_Dialog::render();
@@ -994,18 +930,28 @@ class Settings extends Page
 
   /**
    * The families a folio can use: the built-in ones as one row, as nobody
-   * chose them one by one and none can be removed, then each added family.
-   * A row says it is not on this site only when it is not; the status line
-   * above says what folios do meanwhile.
+   * chose them one by one, then each added family. A row says it is not on
+   * this site only when it is not, and the built-in row says what folios do
+   * meanwhile. Use System Fonts is the other answer to Download Fonts's
+   * question, whether to fetch from Google, and the rarer one, so it waits in
+   * that button's menu, or in a menu of its own once nothing is missing. While
+   * it is on, Use These Fonts takes its place as the row's one button, and the
+   * note says it covers the added fonts too.
+   * Each row's delete sits at its end: the built-in row's deletes
+   * its downloaded files at once, as Download Fonts puts them back, and an
+   * added family's asks first, as it changes the folios that chose it.
    *
    * @param string[] $missing Font_Library::status()['missing'].
+   * @param bool     $system  Whether folios use system fonts.
    */
-  private function display_font_list(array $missing)
+  private function display_font_list(array $missing, bool $system)
   {
     $added = \Enrove\Themes\Added_Fonts::all();
-    $added_families = array_map(array(\Enrove\Themes\Added_Fonts::class, 'family'), $added);
-    $builtin = array_values(array_diff(\Enrove\Themes\Font_Library::families(), $added_families));
+    $builtin = \Enrove\Themes\Font_Library::builtin_families();
     $builtin_missing = count(array_intersect($builtin, $missing));
+    // Download Fonts fetches every missing family, an added one whose
+    // download failed included, so it shows while anything is missing.
+    $missing = !empty($missing);
     // The separator is WordPress 6.0's; the plugin runs on 5.9.
     $separator = function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ';
     $using = array();
@@ -1033,54 +979,143 @@ class Settings extends Page
       $builtin_detail[] = sprintf(__('%s not downloaded', 'enrove-folios'), number_format_i18n($builtin_missing));
     }
     ?>
-  <ul class="g-added-fonts" aria-label="<?php esc_attr_e('Fonts folios can use', 'enrove-folios'); ?>">
-    <li class="g-added-fonts__item">
-      <span class="g-added-fonts__text">
-        <span class="g-added-fonts__name"><?php esc_html_e('Built-in fonts', 'enrove-folios'); ?></span>
-        <span class="g-added-fonts__detail"><?php echo esc_html(implode(' · ', $builtin_detail)); ?></span>
-      </span>
-    </li>
-    <?php foreach ($added as $entry):
-      $styles = array_map(static function ($style) use ($weights) {
-        $name = $weights[rtrim($style, 'i')] ?? rtrim($style, 'i');
-        /* translators: %s: weight name, such as Bold. */
-        return substr($style, -1) === 'i' ? sprintf(__('%s Italic', 'enrove-folios'), $name) : $name;
-      }, $entry['styles']);
-      $using[$entry['key']] = \Enrove\Themes\Added_Fonts::folios_using($entry['key']);
-      $in_use = count($using[$entry['key']]);
-      $is_upload = $entry['source'] === \Enrove\Themes\Added_Fonts::SOURCE_UPLOAD;
+  <div class="g-settings-list">
+    <div class="g-settings-list__head">
+      <h4 id="g-font-list-title" class="g-settings-list__title"><?php esc_html_e('Available fonts', 'enrove-folios'); ?></h4>
+      <button type="button" class="button button-secondary" data-enrove-font-open><?php esc_html_e('Add a Font', 'enrove-folios'); ?></button>
+    </div>
 
-      $detail = array(
-        $is_upload ? __('Uploaded', 'enrove-folios') : __('Google Fonts', 'enrove-folios'),
-        implode($separator, $styles),
-        $in_use > 0
-          /* translators: %s: number of folios. */
-          ? sprintf(_n('Used by %s folio', 'Used by %s folios', $in_use, 'enrove-folios'), number_format_i18n($in_use))
-          : __('Not used yet', 'enrove-folios'),
-      );
-      if (!\Enrove\Themes\Font_Library::has(\Enrove\Themes\Added_Fonts::family($entry))) {
-        $detail[] = $is_upload ? __('Files missing', 'enrove-folios') : __('Not downloaded', 'enrove-folios');
-      }
-      ?>
-    <li class="g-added-fonts__item">
-      <span class="g-added-fonts__text">
-        <span class="g-added-fonts__name"><?php echo esc_html($entry['label']); ?></span>
-        <span class="g-added-fonts__detail"><?php echo esc_html(implode(' · ', $detail)); ?></span>
-      </span>
-      <button type="button" class="button-link g-remove-link" aria-haspopup="dialog"
-        data-enrove-font-remove-open="<?php echo esc_attr('g-font-remove-' . $entry['key']); ?>"
-        aria-label="<?php echo esc_attr(sprintf(
+    <ul class="g-added-fonts" aria-labelledby="g-font-list-title">
+      <li class="g-added-fonts__item">
+        <span class="g-added-fonts__text">
+          <span class="g-added-fonts__name"><?php esc_html_e('Built-in fonts', 'enrove-folios'); ?></span>
+          <span class="g-added-fonts__detail"><?php echo esc_html(implode(' · ', $builtin_detail)); ?></span>
+          <?php if ($system): ?>
+          <span class="g-added-fonts__note"><?php esc_html_e('Folios use system fonts, the ones the dashboard uses, in place of every font on this list, the added ones too.', 'enrove-folios'); ?></span>
+          <?php elseif ($builtin_missing > 0): ?>
+          <span class="g-added-fonts__note"><?php esc_html_e('Until they are downloaded, folios use system fonts in their place. Download Fonts fetches them from fonts.googleapis.com and fonts.gstatic.com into your uploads folder; Google sees your server’s IP address, never a reader’s.', 'enrove-folios'); ?></span>
+          <?php endif; ?>
+        </span>
+        <div class="g-added-fonts__actions">
+        <form id="g-font-source-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post"<?php echo $system ? '' : ' hidden'; ?>>
+          <?php wp_nonce_field('enrove_set_font_source', 'enrove_nonce'); ?>
+          <input type="hidden" name="action" value="set_enrove_font_source" />
+          <input type="hidden" name="font_source" value="<?php echo esc_attr($system ? \Enrove\Themes\Font_Library::SOURCE_GOOGLE : \Enrove\Themes\Font_Library::SOURCE_SYSTEM); ?>" />
+          <?php if ($system): ?>
+          <button type="submit" class="button button-secondary"><?php esc_html_e('Use These Fonts', 'enrove-folios'); ?></button>
+          <?php endif; ?>
+        </form>
+        <?php if (!$system && $missing): ?>
+        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+          <?php wp_nonce_field('enrove_download_fonts', 'enrove_nonce'); ?>
+          <input type="hidden" name="action" value="download_enrove_fonts" />
+          <div class="g-split-button g-split-button--end" data-enrove-menu>
+            <button type="submit" id="enrove-download-fonts" class="button button-primary g-split-button__main"><?php esc_html_e('Download Fonts', 'enrove-folios'); ?></button>
+            <button type="button" class="button button-primary g-split-button__toggle" data-enrove-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="g-font-download-menu" aria-label="<?php esc_attr_e('Other choices', 'enrove-folios'); ?>" title="<?php esc_attr_e('Other choices', 'enrove-folios'); ?>">
+              <span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
+            </button>
+            <div class="g-menu" id="g-font-download-menu" role="menu" aria-label="<?php esc_attr_e('Other choices', 'enrove-folios'); ?>" hidden>
+              <?php $this->print_font_source_item(); ?>
+            </div>
+          </div>
+        </form>
+        <?php elseif (!$system): ?>
+        <div class="g-icon-menu" data-enrove-menu>
+          <button type="button" class="g-icon-button g-tooltip-button" data-enrove-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="g-font-builtin-menu" aria-label="<?php esc_attr_e('More actions for the built-in fonts', 'enrove-folios'); ?>" data-tooltip-text="<?php esc_attr_e('More actions', 'enrove-folios'); ?>" data-tooltip-keeps-label>
+            <span class="dashicons dashicons-ellipsis" aria-hidden="true"></span>
+          </button>
+          <div class="g-menu" id="g-font-builtin-menu" role="menu" aria-label="<?php esc_attr_e('More actions for the built-in fonts', 'enrove-folios'); ?>" hidden>
+            <?php $this->print_font_source_item(); ?>
+          </div>
+        </div>
+        <?php endif; ?>
+        <?php if ($builtin_missing < count($builtin)): ?>
+        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+          <?php wp_nonce_field('enrove_remove_fonts', 'enrove_nonce'); ?>
+          <input type="hidden" name="action" value="remove_enrove_fonts" />
+          <?php $this->print_remove_icon_button(__('Delete downloaded files', 'enrove-folios'), __('Delete the built-in fonts’ downloaded files', 'enrove-folios'), array('type' => 'submit')); ?>
+        </form>
+        <?php endif; ?>
+        </div>
+      </li>
+      <?php foreach ($added as $entry):
+        $styles = array_map(static function ($style) use ($weights) {
+          $name = $weights[rtrim($style, 'i')] ?? rtrim($style, 'i');
+          /* translators: %s: weight name, such as Bold. */
+          return substr($style, -1) === 'i' ? sprintf(__('%s Italic', 'enrove-folios'), $name) : $name;
+        }, $entry['styles']);
+        $using[$entry['key']] = \Enrove\Themes\Added_Fonts::folios_using($entry['key']);
+        $in_use = count($using[$entry['key']]);
+        $is_upload = $entry['source'] === \Enrove\Themes\Added_Fonts::SOURCE_UPLOAD;
+
+        $detail = array(
+          $is_upload ? __('Uploaded', 'enrove-folios') : __('Google Fonts', 'enrove-folios'),
+          implode($separator, $styles),
+          $in_use > 0
+            /* translators: %s: number of folios. */
+            ? sprintf(_n('Used by %s folio', 'Used by %s folios', $in_use, 'enrove-folios'), number_format_i18n($in_use))
+            : __('Not used yet', 'enrove-folios'),
+        );
+        if (!\Enrove\Themes\Font_Library::has(\Enrove\Themes\Added_Fonts::family($entry))) {
+          $detail[] = $is_upload ? __('Files missing', 'enrove-folios') : __('Not downloaded', 'enrove-folios');
+        }
+        ?>
+      <li class="g-added-fonts__item">
+        <span class="g-added-fonts__text">
+          <span class="g-added-fonts__name"><?php echo esc_html($entry['label']); ?></span>
+          <span class="g-added-fonts__detail"><?php echo esc_html(implode(' · ', $detail)); ?></span>
+        </span>
+        <?php
+        $this->print_remove_icon_button(
+          __('Remove', 'enrove-folios'),
           /* translators: %s: font family name. */
-          __('Remove %s', 'enrove-folios'),
-          $entry['label']
-        )); ?>"><?php esc_html_e('Remove', 'enrove-folios'); ?></button>
-    </li>
-    <?php endforeach; ?>
-  </ul>
+          sprintf(__('Remove %s', 'enrove-folios'), $entry['label']),
+          array(
+            'aria-haspopup' => 'dialog',
+            'data-enrove-font-remove-open' => 'g-font-remove-' . $entry['key'],
+          )
+        );
+        ?>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+  </div>
 <?php
     foreach ($added as $entry) {
       $this->display_remove_font_dialog($entry, $using[$entry['key']]);
     }
+  }
+
+  /**
+   * An icon-only delete: a bin, a tooltip naming the action for the eye, and
+   * an accessible name that says what it deletes. Quiet until hovered.
+   *
+   * @param string               $tooltip Short, shown on hover and focus.
+   * @param string               $label   The accessible name, in full.
+   * @param array<string,string> $attrs   Further attributes; `type` defaults to button.
+   */
+  /**
+   * The menu item that switches folios to system fonts. It submits the
+   * hidden source form by its id, as it sits inside Download Fonts's form.
+   */
+  private function print_font_source_item()
+  {
+    echo '<button type="submit" form="g-font-source-form" class="g-menu__item" role="menuitem" tabindex="-1">' . esc_html__('Use System Fonts', 'enrove-folios') . '</button>';
+  }
+
+  private function print_remove_icon_button(string $tooltip, string $label, array $attrs = array())
+  {
+    $attrs = array_merge(array('type' => 'button'), $attrs, array(
+      'class' => 'g-icon-button g-icon-button--remove g-tooltip-button',
+      'aria-label' => $label,
+      'data-tooltip-text' => $tooltip,
+      'data-tooltip-keeps-label' => '',
+    ));
+    echo '<button';
+    foreach ($attrs as $name => $value) {
+      echo ' ' . esc_attr($name) . '="' . esc_attr($value) . '"';
+    }
+    echo '><span class="dashicons dashicons-trash" aria-hidden="true"></span></button>';
   }
 
   /**
@@ -1259,7 +1294,7 @@ class Settings extends Page
         <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
           <?php wp_nonce_field('enrove_remove_sample_photos', 'enrove_nonce'); ?>
           <input type="hidden" name="action" value="remove_enrove_sample_photos" />
-          <button type="submit" class="button-link g-remove-link"><?php esc_html_e('Remove Downloaded Photos', 'enrove-folios'); ?></button>
+          <?php $this->print_remove_icon_button(__('Delete downloaded photos', 'enrove-folios'), __('Delete the downloaded sample photos', 'enrove-folios'), array('type' => 'submit')); ?>
         </form>
         <?php endif; ?>
       </div>

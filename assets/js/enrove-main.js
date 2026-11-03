@@ -1981,6 +1981,11 @@ jQuery(function () {
     createAdaptiveTooltip(this)
   })
 
+  // Settings: the icon-only deletes on downloaded and added items.
+  jQuery('.g-icon-button.g-tooltip-button').each(function () {
+    createAdaptiveTooltip(this)
+  })
+
   // ── Theme Picker Preview Overlay ────────────────────────────────────────────
 
   // Shared by the Add New theme picker, the folio editor's Change theme dialog

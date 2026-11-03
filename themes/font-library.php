@@ -487,10 +487,65 @@ class Font_Library
   }
 
   /**
+   * The families the plugin itself uses, the built-in fonts and the themes'
+   * defaults: families() less the Google families an administrator added.
+   *
+   * @return string[]
+   */
+  public static function builtin_families(): array
+  {
+    $added = array_map(array(Added_Fonts::class, 'family'), Added_Fonts::all());
+
+    return array_values(array_diff(static::families(), $added));
+  }
+
+  /**
+   * Delete the built-in families' downloads and forget the font choice, so
+   * the setup dialog offers it again; the delete on Settings → Fonts' Built-in
+   * fonts row. The Google families an administrator added keep their files,
+   * as each has its own row and its own Remove. Everything else in the folder
+   * goes, so a family no theme asks for any more does not linger.
+   *
+   * @return int The number of built-in families that were on this site.
+   */
+  public static function remove_builtin(): int
+  {
+    $removed = count(array_filter(static::builtin_families(), static function ($family) {
+      return static::has($family);
+    }));
+
+    $keep = array();
+    foreach (Added_Fonts::all() as $entry) {
+      $family = Added_Fonts::family($entry);
+      if (!static::is_uploaded($family)) {
+        $keep[] = static::slug($family);
+      }
+    }
+
+    $dir = static::dir();
+    if ($dir !== '' && is_dir($dir)) {
+      foreach ((array) glob($dir . '*') as $file) {
+        if (!is_string($file) || !is_file($file)) {
+          continue;
+        }
+        // A family's files are <slug>.css and <slug>-<n>.woff2.
+        $slug = (string) preg_replace('/(-\d+\.woff2|\.css)$/', '', basename($file));
+        if (!in_array($slug, $keep, true)) {
+          wp_delete_file($file);
+        }
+      }
+    }
+
+    delete_option(self::SOURCE_OPTION);
+
+    return $removed;
+  }
+
+  /**
    * Delete every downloaded family and forget the font choice, which puts the
    * site back where a fresh install starts: nothing on disk, nothing asked, so
    * the setup dialog's entry points offer the choice again. Only this plugin's
-   * own folder under uploads is touched.
+   * own folder under uploads is touched. Reset's part.
    *
    * @return int The number of families that were on this site.
    */

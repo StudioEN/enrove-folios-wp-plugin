@@ -2878,8 +2878,11 @@ body.enrove .g-added-fonts {
   border-radius: 6px;
 }
 
+/* Wraps once the text would fall under 200px, so a row's button drops below
+   its text on a phone; a bin is narrow enough to stay beside it. */
 body.enrove .g-added-fonts__item {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   margin: 0;
@@ -2888,25 +2891,52 @@ body.enrove .g-added-fonts__item {
 
 .g-added-fonts__text {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 200px;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 
-/* A removal that is easy to undo or asks first: quiet until wanted, as Delete
-   is in core's lists, and red on hover. */
-body.enrove .g-remove-link {
+/* An icon-only action (Settings: the bin on a downloaded or added item). No
+   frame until hovered, so a column of them does not add a column of boxes;
+   its tooltip names it. The remove variant warms to red, as it deletes. */
+body.enrove .g-icon-button {
   flex: none;
-  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--g-text-muted);
-  text-decoration: none;
+  cursor: pointer;
 }
 
-body.enrove .g-remove-link:hover,
-body.enrove .g-remove-link:focus-visible {
+body.enrove .g-icon-button .dashicons {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
+  line-height: 18px;
+}
+
+body.enrove .g-icon-button:hover {
+  background: var(--g-gray-5);
+  color: var(--g-text);
+}
+
+body.enrove .g-icon-button:focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 1px;
+}
+
+body.enrove .g-icon-button--remove:hover,
+body.enrove .g-icon-button--remove:focus-visible {
+  background: var(--g-red-0);
   color: var(--g-red-60);
-  text-decoration: underline;
 }
 
 /* Remove a font: a sentence, the folios it changes and a note, so the
@@ -2918,6 +2948,15 @@ body.enrove .g-remove-link:focus-visible {
 .g-font-remove__status {
   margin-left: 6px;
   font-size: 12px;
+  color: var(--g-text-muted);
+}
+
+/* A row's standing condition and what its action does, under its detail. */
+.g-added-fonts__note {
+  max-width: 72ch;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 18px;
   color: var(--g-text-muted);
 }
 
@@ -2944,6 +2983,33 @@ body.enrove .g-added-fonts__item + .g-added-fonts__item {
   display: flex;
   flex-direction: column;
   gap: 16px;
+}
+
+/* Settings: a row's actions open their menus under their right edge, as
+   they sit at the row's end. */
+body.enrove .g-split-button--end .g-menu {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+/* The built-in row's controls wrap as one, so its two icons stay together.
+   A narrow gap, as an icon button's empty frame already spaces it. */
+.g-added-fonts__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+body.enrove .g-icon-menu {
+  position: relative;
+  flex: none;
+}
+
+/* Settings: a card's lead paragraph starts where it would under a bare
+   heading, as its own top margin would add to the heading's. */
+body.enrove .g-settings-card__lead {
+  margin-top: 0;
 }
 
 /* Settings: where something stands, one line, with the actions that state
@@ -2976,14 +3042,28 @@ body.enrove .g-settings-status__note {
   color: var(--g-text-muted);
 }
 
-/* Settings: the card's last row, its main action first and a quiet removal
-   at the far end. */
-.g-settings-footer {
+/* Settings: a list with a heading, and the action that adds to it at the
+   heading's end, where the status row above keeps its buttons. */
+.g-settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.g-settings-list__head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 24px;
+}
+
+body.enrove .g-settings-list__title {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--g-text);
 }
 
 /* Settings: a row of forms whose buttons read as one group. */
