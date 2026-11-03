@@ -49,7 +49,7 @@ class First_Run
    * Seconds each step of a download may spend before it stops starting new
    * files. Short, so the progress bar moves; the dialog asks again for the rest.
    */
-  const STEP_BUDGET = 6;
+  const STEP_BUDGET = 3;
 
   const ITEMS = array('fonts', 'photos');
 
@@ -323,6 +323,37 @@ class First_Run
   }
 
   /**
+   * Config for assets/js/enrove-download.js, which runs the steps for this
+   * dialog and for Download Fonts and Download Photos on Settings.
+   *
+   * @return array
+   */
+  public static function download_script_settings(): array
+  {
+    return array(
+      'ajaxUrl' => admin_url('admin-ajax.php'),
+      'nonce' => wp_create_nonce(self::NONCE),
+      'i18n' => array(
+        'preparing' => __('Starting…', 'enrove-folios'),
+        'downloading' => __('Downloading…', 'enrove-folios'),
+        'finishing' => __('Finishing…', 'enrove-folios'),
+        /* translators: 1: font families downloaded so far, 2: font families in total. */
+        'fonts' => __('%1$s of %2$s font families', 'enrove-folios'),
+        /* translators: 1: photos downloaded so far, 2: photos in total. */
+        'photos' => __('%1$s of %2$s photos', 'enrove-folios'),
+        'startedFonts' => __('Downloading the fonts.', 'enrove-folios'),
+        'startedPhotos' => __('Downloading the photos.', 'enrove-folios'),
+        /* translators: %s: the reason the download failed. */
+        'failed' => __('Stopped: %s', 'enrove-folios'),
+        'network' => __('The server did not answer. Check your connection and try again.', 'enrove-folios'),
+        'expired' => __('This page has been open too long. Reload it and try again.', 'enrove-folios'),
+        'stalled' => __('The download stopped making progress. Try again, or check that the uploads folder is writable.', 'enrove-folios'),
+        'leaveWarning' => __('Downloads are still running. Leave anyway?', 'enrove-folios'),
+      ),
+    );
+  }
+
+  /**
    * Config for assets/js/enrove-setup.js.
    *
    * @param bool $auto_open
@@ -331,8 +362,6 @@ class First_Run
   public static function script_settings(bool $auto_open): array
   {
     return array(
-      'ajaxUrl' => admin_url('admin-ajax.php'),
-      'nonce' => wp_create_nonce(self::NONCE),
       'autoOpen' => $auto_open,
       'i18n' => array(
         /* translators: 1: files downloaded so far, 2: files in total. */
@@ -351,8 +380,6 @@ class First_Run
         /* translators: %s: the reason the download failed. */
         'failed' => __('Stopped: %s', 'enrove-folios'),
         'network' => __('The server did not answer. Check your connection and try again.', 'enrove-folios'),
-        'expired' => __('This page has been open too long. Reload it and try again.', 'enrove-folios'),
-        'stalled' => __('The download stopped making progress. Try again, or check that the uploads folder is writable.', 'enrove-folios'),
         'finished' => __('Setup finished. Folios now use their full fonts and photos.', 'enrove-folios'),
         'finishedDeclined' => __('Setup finished.', 'enrove-folios'),
         'leaveWarning' => __('Downloads are still running. Leave anyway?', 'enrove-folios'),
@@ -594,7 +621,6 @@ class First_Run
     $show_progress = $settled || $item['state'] === 'partial';
     $total = (int) $item['total'];
     $present = $item['state'] === 'ready' ? $total : (int) $item['present'];
-    $pct = $total > 0 ? (int) round($present / $total * 100) : 0;
 
     if ($item['state'] === 'ready') {
       $status_text = $copy['ready'];
@@ -628,10 +654,8 @@ class First_Run
           </label>
         </div>
         <div class="g-setup__progress"<?php echo $show_progress ? '' : ' hidden'; ?>>
-          <div class="g-setup__bar" role="progressbar" aria-label="<?php echo esc_attr($copy['bar_label']); ?>"
-            aria-valuemin="0" aria-valuemax="<?php echo esc_attr((string) $total); ?>" aria-valuenow="<?php echo esc_attr((string) $present); ?>">
-            <span class="g-setup__bar-fill" style="width: <?php echo esc_attr((string) $pct); ?>%"></span>
-          </div>
+          <progress class="g-progress g-setup__bar" aria-label="<?php echo esc_attr($copy['bar_label']); ?>"
+            max="<?php echo esc_attr((string) max(1, $total)); ?>" value="<?php echo esc_attr((string) $present); ?>"></progress>
           <p class="g-setup__status" data-enrove-setup-status><?php echo esc_html($status_text); ?></p>
         </div>
       </fieldset>

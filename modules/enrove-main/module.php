@@ -136,15 +136,28 @@ class Module extends BaseModule
 			);
 		}
 
+		// The stepped downloads: Download Fonts and Download Photos on Settings,
+		// and the first-run dialog below, which depends on it.
+		$offers_setup = \Enrove\Setup\First_Run::should_offer()
+			|| ($current_page === \Enrove\Pages\Overview::PAGE_ID && \Enrove\Setup\First_Run::should_offer_return());
+		if ($current_page === \Enrove\Pages\Settings::PAGE_ID || ($current_page !== '' && $offers_setup)) {
+			$enrove_download_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-download.js';
+			$enrove_download_js_version = file_exists($enrove_download_js_path) ? (string) filemtime($enrove_download_js_path) : ENROVE_VERSION;
+			wp_enqueue_script('enrove-download', $this->get_js_assets_url('enrove-download'), [], $enrove_download_js_version, true);
+			wp_add_inline_script(
+				'enrove-download',
+				'window.ENROVE_DOWNLOAD = ' . wp_json_encode(\Enrove\Setup\First_Run::download_script_settings(), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
+				'before'
+			);
+		}
+
 		// First-run setup, on Enrove's own admin pages (not the list tables or
 		// the block editor) while fonts or photos are undecided; and on
 		// Overview, whose panel is the way back, while one is declined.
-		$offers_setup = \Enrove\Setup\First_Run::should_offer()
-			|| ($current_page === \Enrove\Pages\Overview::PAGE_ID && \Enrove\Setup\First_Run::should_offer_return());
 		if ($current_page !== '' && $offers_setup) {
 			$enrove_setup_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-setup.js';
 			$enrove_setup_js_version = file_exists($enrove_setup_js_path) ? (string) filemtime($enrove_setup_js_path) : ENROVE_VERSION;
-			wp_enqueue_script('enrove-setup', $this->get_js_assets_url('enrove-setup'), ['enrove-dialog', 'enrove-toast'], $enrove_setup_js_version, true);
+			wp_enqueue_script('enrove-setup', $this->get_js_assets_url('enrove-setup'), ['enrove-dialog', 'enrove-toast', 'enrove-download'], $enrove_setup_js_version, true);
 
 			// Not over the Add New dialog that All Folios opens from a link.
 			// Opens by itself only while something is undecided, never to revisit

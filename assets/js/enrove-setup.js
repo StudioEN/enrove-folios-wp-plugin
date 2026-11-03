@@ -1,8 +1,9 @@
 // ── First-run setup dialog ─────────────────────────────────────────────────
 // Asks, once, whether this site should download the theme fonts and the
-// sample photos, then runs the downloads as a series of short requests so the
-// progress is visible and a slow host never times out. The markup, and each
-// item's starting state, come from \Enrove\Setup\First_Run::render_dialog().
+// sample photos, then runs the downloads through window.enroveDownload
+// (enrove-download.js), a series of short requests so the progress is visible
+// and a slow host never times out. The markup, and each item's starting
+// state, come from \Enrove\Setup\First_Run::render_dialog().
 //
 // Closing the dialog never cancels anything. A download already running keeps
 // going on this page, and the "Finish setup" entries ([data-enrove-setup-open])
@@ -12,7 +13,8 @@
 (function () {
   var cfg = window.ENROVE_SETUP;
   var modal = document.getElementById('g-setup-modal');
-  if (!cfg || !modal || typeof window.enroveDialog !== 'function') return;
+  var downloads = window.enroveDownload;
+  if (!cfg || !modal || !downloads || typeof window.enroveDialog !== 'function') return;
 
   var t = cfg.i18n || {};
   var items = Array.prototype.slice.call(modal.querySelectorAll('[data-enrove-setup-item]'));
@@ -23,13 +25,7 @@
 
   var dialog = window.enroveDialog(modal);
 
-  function format(template) {
-    var args = Array.prototype.slice.call(arguments, 1);
-    return String(template).replace(/%(\d+)\$s|%s/g, function (match, index) {
-      var value = index ? args[index - 1] : args.shift();
-      return value === undefined ? '' : String(value);
-    });
-  }
+  var format = downloads.format;
 
   function announce(message) {
     if (!live) return;
@@ -82,17 +78,14 @@
 
   function setProgress(item, present, total) {
     var bar = item.querySelector('.g-setup__bar');
-    var fill = item.querySelector('.g-setup__bar-fill');
     var status = item.querySelector('[data-enrove-setup-status]');
-    var pct = total > 0 ? Math.round((present / total) * 100) : 0;
 
     item.setAttribute('data-present', String(present));
     if (bar) {
       bar.hidden = false;
-      bar.setAttribute('aria-valuenow', String(present));
-      bar.setAttribute('aria-valuemax', String(total));
+      bar.max = total || 1;
+      bar.value = present;
     }
-    if (fill) fill.style.width = pct + '%';
     if (status) status.textContent = format(t.progress, present, total);
   }
 
@@ -190,34 +183,9 @@
   // ── Requests ───────────────────────────────────────────────────────────
 
   function post(action, item) {
-    var body = new FormData();
-    body.append('action', action);
-    body.append('nonce', cfg.nonce);
-    body.append('item', itemName(item));
-
-    return fetch(cfg.ajaxUrl, { method: 'POST', credentials: 'same-origin', body: body })
-      .then(function (response) {
-        return response.json().catch(function () {
-          return { success: false, data: { message: t.network } };
-        });
-      })
-      .then(function (json) {
-        // admin-ajax answers a stale nonce with a bare -1.
-        return json === -1 ? { success: false, data: { message: t.expired } } : json;
-      })
-      .then(function (json) {
-        if (!json || !json.success) {
-          throw new Error((json && json.data && json.data.message) || t.network);
-        }
-        return json.data;
-      }, function (error) {
-        if (error && error.message && error.message !== 'Failed to fetch') throw error;
-        throw new Error(t.network);
-      });
+    return downloads.post(action, itemName(item));
   }
 
-  // One step at a time until the item is on disk, the server reports a
-  // failure, or a step makes no progress.
   function download(item) {
     item.classList.remove('is-error');
     showProgress(item);
@@ -231,30 +199,12 @@
     setProgress(item, present, total);
     if (present === 0 && status) status.textContent = t.preparing;
 
-    function step(before) {
-      return post('enrove_first_run_step', item).then(function (data) {
-        setProgress(item, data.present, data.total);
-
-        if (data.state === 'ready') {
-          settle(item, 'ready');
-          return;
-        }
-        if (data.failed > 0) {
-          serverFailed = true;
-          fail(item, data.error);
-          return;
-        }
-        // Only ask again when the last step got somewhere: a file that
-        // "downloads" but never counts as present would otherwise loop.
-        if (data.remaining > 0 && data.present > before) {
-          return step(data.present);
-        }
-        serverFailed = true;
-        fail(item, t.stalled);
-      });
-    }
-
-    return step(present).catch(function (error) {
+    return downloads.run(itemName(item), present, function (data) {
+      setProgress(item, data.present, data.total);
+    }).then(function () {
+      settle(item, 'ready');
+    }, function (error) {
+      serverFailed = !!error.serverFailed;
       fail(item, error.message);
     }).then(function () {
       // The first step recorded "download" as the choice. If the server could

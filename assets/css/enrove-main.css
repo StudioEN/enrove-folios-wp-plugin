@@ -1925,24 +1925,110 @@ body.enrove .g-choice input[type="radio"] {
   gap: 6px;
 }
 
-.g-setup__bar {
+.g-setup__item[data-state="ready"] .g-setup__bar {
+  --g-progress-fill: var(--g-green-40);
+}
+
+/* A download's progress (the first-run dialog, Download Fonts and Download
+   Photos on Settings): a native <progress>, so it is announced as one, drawn
+   as a 4px track. Its fill is styled through each engine's own
+   pseudo-element, one rule each, as a rule naming both is dropped whole.
+   Without a value it is indeterminate: a short segment slides along the
+   track, in track units (cqi), until the first step reports. */
+body.enrove .g-progress {
+  --g-progress-fill: var(--g-accent);
+  --g-progress-indeterminate-duration: 1.5s;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
   height: 4px;
-  overflow: hidden;
+  margin: 0;
+  overflow: clip;
+  border: 0 solid;
   border-radius: 999px;
   background: var(--g-surface-alt);
+  color: var(--g-progress-fill);
+  appearance: none;
+  container-type: inline-size;
 }
 
-.g-setup__bar-fill {
-  display: block;
-  width: 0;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--g-accent);
-  transition: width 0.4s ease;
+body.enrove .g-progress::-webkit-progress-bar {
+  background: transparent;
 }
 
-.g-setup__item[data-state="ready"] .g-setup__bar-fill {
-  background: var(--g-green-40);
+body.enrove .g-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--g-progress-fill);
+  transition: inline-size 0.4s ease;
+  animation: var(--g-progress-animation, none);
+}
+
+body.enrove .g-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--g-progress-fill);
+  animation: var(--g-progress-animation, none);
+}
+
+body.enrove .g-progress:indeterminate {
+  --g-progress-animation: g-progress-indeterminate var(--g-progress-indeterminate-duration) infinite linear;
+}
+
+body.enrove .g-progress:indeterminate:dir(rtl) {
+  --g-progress-animation: g-progress-indeterminate var(--g-progress-indeterminate-duration) infinite linear reverse;
+}
+
+@keyframes g-progress-indeterminate {
+  from, to {
+    inline-size: 30%;
+    margin-right: auto;
+  }
+  from { translate: -100%; }
+  to { translate: 100cqi; }
+}
+
+/* Slower, never stopped: a still bar would read as a stalled one. */
+@media (prefers-reduced-motion: reduce) {
+  body.enrove .g-progress {
+    --g-progress-indeterminate-duration: 10s;
+  }
+
+  body.enrove .g-progress::-webkit-progress-value {
+    transition: none;
+  }
+}
+
+/* Settings: a download's bar and count, under the item it fetches, shown
+   from the press until the tab reloads, or with the reason if it stops. */
+.g-download-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 320px;
+  margin-top: 10px;
+}
+
+.g-download-progress[hidden] {
+  display: none;
+}
+
+.g-download-progress__text {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--g-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.g-download-progress.is-error {
+  max-width: 72ch;
+}
+
+.g-download-progress.is-error .g-progress {
+  --g-progress-fill: var(--g-red-60);
+  max-width: 320px;
+}
+
+.g-download-progress.is-error .g-download-progress__text {
+  color: var(--g-red-60);
 }
 
 body.enrove .g-setup__status {
@@ -3095,7 +3181,6 @@ body.enrove .g-settings-list__title {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .g-setup__bar-fill,
   .g-setup__item,
   .g-choice {
     transition: none;

@@ -913,6 +913,7 @@ class Settings extends Page
   {
     $system = \Enrove\Themes\Font_Library::source() === \Enrove\Themes\Font_Library::SOURCE_SYSTEM;
     $this->toast_tab_notice($this->take_tab_notice());
+    $this->toast_finished_download('fonts');
     ?>
 <section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4 g-settings-card">
   <div>
@@ -995,6 +996,7 @@ class Settings extends Page
           <?php elseif ($builtin_missing > 0): ?>
           <span class="g-added-fonts__note"><?php esc_html_e('Until they are downloaded, folios use system fonts in their place. Download Fonts fetches them from fonts.googleapis.com and fonts.gstatic.com into your uploads folder; Google sees your server’s IP address, never a reader’s.', 'enrove-folios'); ?></span>
           <?php endif; ?>
+          <?php if (!$system && $missing) { $this->print_download_progress('fonts', __('Downloading fonts', 'enrove-folios')); } ?>
         </span>
         <div class="g-added-fonts__actions">
         <form id="g-font-source-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post"<?php echo $system ? '' : ' hidden'; ?>>
@@ -1006,11 +1008,11 @@ class Settings extends Page
           <?php endif; ?>
         </form>
         <?php if (!$system && $missing): ?>
-        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" data-enrove-download="fonts">
           <?php wp_nonce_field('enrove_download_fonts', 'enrove_nonce'); ?>
           <input type="hidden" name="action" value="download_enrove_fonts" />
           <div class="g-split-button g-split-button--end" data-enrove-menu>
-            <button type="submit" id="enrove-download-fonts" class="button button-primary g-split-button__main"><?php esc_html_e('Download Fonts', 'enrove-folios'); ?></button>
+            <button type="submit" id="enrove-download-fonts" class="button button-primary g-split-button__main" data-enrove-download-label="<?php esc_attr_e('Download Fonts', 'enrove-folios'); ?>"><?php esc_html_e('Download Fonts', 'enrove-folios'); ?></button>
             <button type="button" class="button button-primary g-split-button__toggle" data-enrove-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="g-font-download-menu" aria-label="<?php esc_attr_e('Other choices', 'enrove-folios'); ?>" title="<?php esc_attr_e('Other choices', 'enrove-folios'); ?>">
               <span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
             </button>
@@ -1094,6 +1096,55 @@ class Settings extends Page
    * @param string               $label   The accessible name, in full.
    * @param array<string,string> $attrs   Further attributes; `type` defaults to button.
    */
+  /**
+   * A download's bar and count, hidden until its button is pressed
+   * (assets/js/enrove-download.js). It starts where the files stand, so a
+   * download stopped earlier picks up from its count, and it holds the
+   * address the tab reloads at once the download is done.
+   *
+   * @param string $item  'fonts' or 'photos', as First_Run's step takes.
+   * @param string $label The bar's accessible name.
+   */
+  private function print_download_progress(string $item, string $label)
+  {
+    $status = \Enrove\Setup\First_Run::status()[$item];
+    $tab = $item === 'photos' ? 'imagery' : 'fonts';
+    ?>
+          <span class="g-download-progress" data-enrove-download-progress="<?php echo esc_attr($item); ?>" hidden
+            data-total="<?php echo esc_attr((string) $status['total']); ?>" data-present="<?php echo esc_attr((string) $status['present']); ?>"
+            data-done-url="<?php echo esc_url($this->get_settings_tab_url($tab, array('downloaded' => $item))); ?>">
+            <progress class="g-progress" max="<?php echo esc_attr((string) max(1, $status['total'])); ?>" aria-label="<?php echo esc_attr($label); ?>"></progress>
+            <span class="g-download-progress__text" data-enrove-download-text></span>
+            <span class="screen-reader-text" role="status" data-enrove-download-live></span>
+          </span>
+    <?php
+  }
+
+  /**
+   * Report a download finished on this page (enrove-download.js reloads
+   * the tab with ?downloaded=), from what is on disk now, not from anything
+   * the address says about it.
+   *
+   * @param string $item 'fonts' or 'photos'.
+   */
+  private function toast_finished_download(string $item)
+  {
+    if (Request::key('downloaded') !== $item) {
+      return;
+    }
+
+    $status = \Enrove\Setup\First_Run::status()[$item];
+    if ($status['state'] !== 'ready') {
+      return;
+    }
+
+    \Enrove\Toast::success($item === 'photos'
+      /* translators: %s: number of photos. */
+      ? sprintf(__('All %s photos are on this site.', 'enrove-folios'), number_format_i18n($status['total']))
+      /* translators: %s: number of font families. */
+      : sprintf(__('All %s font families are on this site.', 'enrove-folios'), number_format_i18n($status['total'])), array('downloaded'));
+  }
+
   /**
    * The menu item that switches folios to system fonts. It submits the
    * hidden source form by its id, as it sits inside Download Fonts's form.
@@ -1231,6 +1282,9 @@ class Settings extends Page
     // The "helpers are missing" warning below stays inline: it describes the
     // standing state of this screen, not something the operator just did.
     $this->toast_tab_notice($notice);
+    if ($available) {
+      $this->toast_finished_download('photos');
+    }
     ?>
 <div class="space-y-4">
   <?php if (!$available): ?>
@@ -1276,15 +1330,16 @@ class Settings extends Page
           // or the missing Remove reads as a fault. ?>
         <p class="g-settings-status__note"><?php esc_html_e('They come with this copy of the plugin, so there is nothing to download or remove.', 'enrove-folios'); ?></p>
         <?php endif; ?>
+        <?php if ($photos_missing) { $this->print_download_progress('photos', __('Downloading photos', 'enrove-folios')); } ?>
       </div>
 
       <?php if ($photos_missing || $photos_downloaded > 0): ?>
       <div class="g-settings-actions">
         <?php if ($photos_missing): ?>
-        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+        <form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" data-enrove-download="photos">
           <?php wp_nonce_field('enrove_download_sample_photos', 'enrove_nonce'); ?>
           <input type="hidden" name="action" value="download_enrove_sample_photos" />
-          <button type="submit" id="enrove-download-sample-photos" class="button button-primary">
+          <button type="submit" id="enrove-download-sample-photos" class="button button-primary" data-enrove-download-label="<?php esc_attr_e('Download Photos', 'enrove-folios'); ?>">
             <?php esc_html_e('Download Photos', 'enrove-folios'); ?>
           </button>
         </form>
