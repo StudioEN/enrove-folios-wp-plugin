@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Any Google Fonts family can be added to a site and chosen for a folio, alongside the fonts built in. On Settings → Fonts, **Add a Font** opens a search of the 1,726 families Google Fonts offers, matched in the browser from a list that ships with the plugin, so typing a name sends nothing anywhere. Choosing a family shows its styles, with Regular and Bold ticked, or the nearest weights the family has, and any others can be added. Pressing Add font downloads it to the site, as Download Fonts does the theme fonts, so readers never contact Google. A family already in the font list shows as already available. A family whose download fails is not kept. On a site set to system fonts the button reads **Switch and add**, and the dialog says first that adding the font switches folios to web fonts. Added families are listed on the same tab, and Download Fonts fetches them again after Remove Downloaded Fonts.
+
 ## [0.7.0] - 2026-11-01
 
 ### Added

@@ -334,6 +334,29 @@ class Font_Library
   }
 
   /**
+   * Fetch one family now: an administrator adding it on Settings → Fonts.
+   * Runs only from that press, like download_missing().
+   *
+   * @param string $family A css2 fragment.
+   * @return string '' on success, otherwise the reason it failed.
+   */
+  public static function download_family(string $family): string
+  {
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+
+    $dir = static::dir();
+    if ($dir === '' || !wp_mkdir_p($dir)) {
+      return sprintf(
+        /* translators: %s: directory path. */
+        __('Could not create %s.', 'enrove-folios'),
+        $dir !== '' ? $dir : 'uploads/' . self::UPLOAD_SUBDIR
+      );
+    }
+
+    return static::download($family);
+  }
+
+  /**
    * Fetch one family: its stylesheet from the CSS API, then every woff2 file
    * it names, then the stylesheet again, rewritten to name the local copies.
    *

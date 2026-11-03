@@ -150,6 +150,8 @@ class Plugin
 		// printed by the enrove-main module on Enrove's own screens.
 		if (is_admin()) {
 			\Enrove\Setup\First_Run::instance();
+			// The Add a font dialog's request; the pages that offer it print it.
+			\Enrove\Pages\Font_Dialog::instance();
 		}
 
 		$this->menu_manager->register_actions();

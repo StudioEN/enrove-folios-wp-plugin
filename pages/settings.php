@@ -947,7 +947,72 @@ class Settings extends Page
     </div>
     <?php endif; ?>
   </section>
+
+  <?php $this->display_added_fonts(); ?>
 </div>
+<?php
+    Font_Dialog::render();
+  }
+
+  /**
+   * The families an administrator added, and the way to add another.
+   */
+  private function display_added_fonts()
+  {
+    $added = \Enrove\Themes\Added_Fonts::all();
+    $weights = array(
+      '100' => __('Thin', 'enrove-folios'),
+      '200' => __('Extra Light', 'enrove-folios'),
+      '300' => __('Light', 'enrove-folios'),
+      '400' => __('Regular', 'enrove-folios'),
+      '500' => __('Medium', 'enrove-folios'),
+      '600' => __('Semibold', 'enrove-folios'),
+      '700' => __('Bold', 'enrove-folios'),
+      '800' => __('Extra Bold', 'enrove-folios'),
+      '900' => __('Black', 'enrove-folios'),
+    );
+    ?>
+  <section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4 space-y-4">
+    <div>
+      <h3 class="m-0 text-sm font-semibold text-gray-800"><?php esc_html_e('Added Fonts', 'enrove-folios'); ?></h3>
+      <p class="mt-1 mb-0 text-sm text-gray-600">
+        <?php esc_html_e('Add any Google Fonts family, and choose it for a folio alongside the fonts built in. Like the theme fonts, it is downloaded to your site, so readers never contact Google.', 'enrove-folios'); ?>
+      </p>
+    </div>
+
+    <?php if (empty($added)): ?>
+    <p class="g-added-fonts__empty"><?php esc_html_e('No fonts added yet.', 'enrove-folios'); ?></p>
+    <?php else: ?>
+    <ul class="g-added-fonts">
+      <?php foreach ($added as $entry):
+        $styles = array_map(static function ($style) use ($weights) {
+          $name = $weights[rtrim($style, 'i')] ?? rtrim($style, 'i');
+          /* translators: %s: weight name, such as Bold. */
+          return substr($style, -1) === 'i' ? sprintf(__('%s Italic', 'enrove-folios'), $name) : $name;
+        }, $entry['styles']);
+        ?>
+      <li class="g-added-fonts__item">
+        <span class="g-added-fonts__name"><?php echo esc_html($entry['label']); ?></span>
+        <span class="g-added-fonts__detail">
+          <?php
+          echo esc_html(sprintf(
+            /* translators: 1: where the font came from, such as Google Fonts, 2: its styles, such as Regular, Bold. */
+            __('%1$s · %2$s', 'enrove-folios'),
+            $entry['source'] === \Enrove\Themes\Added_Fonts::SOURCE_GOOGLE ? __('Google Fonts', 'enrove-folios') : __('Uploaded', 'enrove-folios'),
+            // The separator is WordPress 6.0's; the plugin runs on 5.9.
+            implode(function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ', $styles)
+          ));
+          ?>
+        </span>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+
+    <div class="g-settings-actions">
+      <button type="button" class="button button-secondary" data-enrove-font-open><?php esc_html_e('Add a Font', 'enrove-folios'); ?></button>
+    </div>
+  </section>
 <?php
   }
 

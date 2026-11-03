@@ -97,6 +97,20 @@ class Module extends BaseModule
 			wp_enqueue_script('enrove-reset', $this->get_js_assets_url('enrove-reset'), ['enrove-dialog'], $enrove_reset_js_version, true);
 		}
 
+		// The Add a font dialog, which Settings → Fonts prints. It does nothing
+		// on a tab without the dialog, and the family index it searches loads
+		// only when the dialog opens.
+		if ($current_page === \Enrove\Pages\Settings::PAGE_ID && \Enrove\Pages\Font_Dialog::can_add()) {
+			$enrove_fonts_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-fonts.js';
+			$enrove_fonts_js_version = file_exists($enrove_fonts_js_path) ? (string) filemtime($enrove_fonts_js_path) : ENROVE_VERSION;
+			wp_enqueue_script('enrove-fonts', $this->get_js_assets_url('enrove-fonts'), ['enrove-dialog', 'enrove-toast'], $enrove_fonts_js_version, true);
+			wp_add_inline_script(
+				'enrove-fonts',
+				'window.ENROVE_FONTS = ' . wp_json_encode(\Enrove\Pages\Font_Dialog::script_settings(\Enrove\Pages\Font_Dialog::CONTEXT_SETTINGS), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
+				'before'
+			);
+		}
+
 		// The Import posts and pages picker, a dialog on the folio editor and the
 		// Add New dialog's second screen on All Folios, and the hidden converter it hands
 		// classic posts to. The block library that converts them loads only
