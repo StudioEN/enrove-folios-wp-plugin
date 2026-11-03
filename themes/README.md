@@ -394,9 +394,16 @@ written into its own CSS.
 `Font_Loader::resolve()` for each of `header` and `body`:
 
 1. the folio's own choice — `header_font` / `body_font` meta, validated against
-   `Utils::get_supported_primary_fonts()` (legacy single `fonts` meta is the fallback for both);
+   `Utils::get_supported_primary_fonts()` (legacy single `fonts` meta is the fallback for both). That
+   list is the families every site has, then any an administrator added on *Enrove → Settings → Fonts*
+   (`Enrove\Themes\Added_Fonts`): a Google Fonts family, downloaded like the others, or a typeface
+   uploaded as files into `uploads/enrove-folios/fonts-uploaded/`;
 2. the theme's `setup.php` default;
 3. nothing — the fallback stack in your CSS applies.
+
+So a folio's font can be any family, with only the weights its administrator chose: often just Regular
+and Bold. Set type through the variables below, and let a weight the family lacks fall to the nearest
+one rather than designing around a light or black that may not be there.
 
 Whatever wins, each distinct family that has been downloaded is enqueued from uploads as its own
 stylesheet, handle `enrove-folio-font-<slug>`; one that has not loads nothing. Then these variables are

@@ -23,6 +23,7 @@ Folios render through their own self-contained themes, not your site's WordPress
 * **Sample content** for every theme, so a new folio starts as a finished example you can write over.
 * **Start from what you have:** copy existing posts and pages into a new or existing folio. Posts written in the classic editor are converted to blocks on the way in.
 * **Save as PDF:** the whole folio as one document in your browser's print window, with its cover, a contents page and real, selectable text. Offer it to readers, folio by folio, if you like.
+* **Your own typefaces:** add any Google Fonts family, or upload a typeface's own WOFF2, WOFF, TTF or OTF files, and choose it for a folio alongside the fonts built in. Either way it is served from your own site.
 * **Password-protected folios**, with a reading gate styled to match the theme.
 * **Collection tags** to organise folios, plus quick edit and duplication from the All Folios list.
 * **Configurable URLs:** folios live under a base path you choose, for example `/folio/your-title/`.
@@ -39,6 +40,8 @@ This plugin uses two third-party services. Neither receives anything about your 
 = Google Fonts =
 
 Folio themes set their type in open-licence fonts from Google Fonts. Folios never load them from Google: they are served from your own site, so your readers' browsers do not contact Google. An administrator fetches them by pressing **Download Fonts** on Enrove → Settings → Fonts, or by choosing to download them in the **Finish setting up Enrove Folios** dialog that opens the first time an administrator visits an Enrove screen. That sends one request per font family to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com` (about 110 files, 4 MB) from **your server**. Google receives your server's IP address and the names of the fonts requested. The dialog only offers the download: nothing is fetched until one of those buttons is pressed, and until then folios use system fonts. The fonts are then served from your own uploads folder.
+
+An administrator can also add another Google Fonts family with **Add a Font** on the same tab, or under a folio's font pickers. Searching for a family sends nothing anywhere, as the list of families ships with the plugin. Pressing **Add font** fetches that one family in the same way, from your server: one request to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com`. Uploading a typeface's own files sends nothing to anyone.
 
 * Terms of service: https://developers.google.com/fonts/terms
 * Privacy policy: https://policies.google.com/privacy
@@ -77,6 +80,12 @@ A folio theme is a small folder with a manifest, a cover template, a page templa
 = Why do my folios use system fonts? =
 
 The theme fonts have not been downloaded to your site yet. Press Download Fonts on Enrove → Settings → Fonts. Folios load their fonts from your own site rather than from Google, so readers are never sent to a third party.
+
+= Can I use my own fonts? =
+
+Yes. On Enrove → Settings → Fonts, or under a folio's font pickers, **Add a Font** adds any Google Fonts family, or takes a typeface's own files: one WOFF2, WOFF, TTF or OTF file for each style. An added font appears in every folio's Primary font and Secondary font pickers.
+
+Fonts are licensed, and you are responsible for the licence of any typeface you upload. Its licence must allow it on a website, and in PDFs made from your folios, which embed the font. A desktop licence often does not. Enrove Folios asks you to confirm this when you upload, and does not check licences. Google Fonts families are open-licensed and need no such confirmation.
 
 = Which browsers can save a folio as a PDF? =
 
@@ -177,6 +186,7 @@ Enrove Folios is licensed under the GPLv2 or later. It includes or uses:
 * **eicons** icon font (5.21.0) by Elementor, distributed under the GPLv3 as part of the Elementor plugin. Some glyphs are based on Font Awesome 4.7.0, licensed under the SIL Open Font License 1.1. https://github.com/elementor/elementor-icons
 * **Tailwind CSS**, compiled into assets/build, licensed under the MIT licence. https://tailwindcss.com
 * **Google Fonts** typefaces, fetched on request (not bundled) and served from your own site, each under the SIL Open Font License or Apache License 2.0.
+* **The list of Google Fonts families** in `assets/data/google-fonts.json` (names, categories and styles, no font files) is taken from the font collection WordPress.org publishes for WordPress's own Font Library, https://s.w.org/images/fonts/wp-6.7/collections/google-fonts-with-preview.json.
 * **Pexels photos**, fetched on request (not bundled), under the Pexels licence. Each photo is credited to its photographer on Enrove → Settings → Imagery.
 
 = Source code and build =

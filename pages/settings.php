@@ -1378,7 +1378,7 @@ class Settings extends Page
       </h4>
       <ul class="m-0 pl-5 list-disc space-y-1 text-sm text-gray-600">
         <li>
-          <?php esc_html_e('Google Fonts — only when an administrator chooses to download them, in the setup dialog or on the Fonts tab. The fonts are fetched once from fonts.googleapis.com and fonts.gstatic.com into your uploads folder, and Google sees your server’s IP address. Folios then load them from your own site, so readers never contact Google.', 'enrove-folios'); ?>
+          <?php esc_html_e('Google Fonts — only when an administrator chooses to download them, in the setup dialog or on the Fonts tab, or adds a Google Fonts family with Add a Font. The fonts are fetched once from fonts.googleapis.com and fonts.gstatic.com into your uploads folder, and Google sees your server’s IP address. Searching for a family to add sends nothing, as the list ships with the plugin. Folios then load fonts from your own site, so readers never contact Google.', 'enrove-folios'); ?>
         </li>
         <li>
           <?php esc_html_e('Pexels images — only when an administrator chooses to download them, in the setup dialog or on the Imagery tab. The photos are fetched once from images.pexels.com into your uploads folder, and Pexels sees your server’s IP address. After that they are served from your own site.', 'enrove-folios'); ?>
