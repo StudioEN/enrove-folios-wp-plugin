@@ -2056,17 +2056,7 @@ body.enrove .g-font-pickers__add .button-link {
   line-height: 1.5;
 }
 
-/* Settings: removing what was downloaded. Set apart from the actions above by
-   a rule, so undoing the download does not read as another way to do it. */
-.g-settings-remove {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding-top: 16px;
-  border-top: 1px solid var(--g-border);
-}
-
+/* Settings → Reset: the button that opens the reset confirmation. */
 body.enrove .g-settings-remove__button {
   color: var(--g-red-50);
   border-color: var(--g-red-40);
@@ -2077,14 +2067,6 @@ body.enrove .g-settings-remove__button:focus {
   color: var(--g-red-60);
   border-color: var(--g-red-50);
   background: var(--g-red-0);
-}
-
-body.enrove .g-settings-remove__note {
-  margin: 0;
-  max-width: 64ch;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--g-text-muted);
 }
 
 /* Reset (Settings → Reset). The dialog posts, so a form wraps the frame's
@@ -2912,17 +2894,17 @@ body.enrove .g-added-fonts__item {
   min-width: 0;
 }
 
-/* Quiet until wanted, as Delete is in core's lists; red on hover, since it
-   opens a confirmation that deletes files. */
-body.enrove .g-added-fonts__remove {
+/* A removal that is easy to undo or asks first: quiet until wanted, as Delete
+   is in core's lists, and red on hover. */
+body.enrove .g-remove-link {
   flex: none;
   font-size: 13px;
   color: var(--g-text-muted);
   text-decoration: none;
 }
 
-body.enrove .g-added-fonts__remove:hover,
-body.enrove .g-added-fonts__remove:focus-visible {
+body.enrove .g-remove-link:hover,
+body.enrove .g-remove-link:focus-visible {
   color: var(--g-red-60);
   text-decoration: underline;
 }
@@ -2956,11 +2938,52 @@ body.enrove .g-added-fonts__item + .g-added-fonts__item {
   color: var(--g-text-muted);
 }
 
-body.enrove .g-added-fonts__empty {
+/* Settings: a card whose parts are spaced by a gap, as core's margins on
+   lists and paragraphs outrank space-y-* (see CLAUDE.md). */
+.g-settings-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Settings: where something stands, one line, with the actions that state
+   needs beside it. Stacks when they no longer fit. */
+.g-settings-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.g-settings-status__text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+body.enrove .g-settings-status__line {
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
+  color: var(--g-text);
+}
+
+body.enrove .g-settings-status__note {
+  margin: 4px 0 0;
+  max-width: 72ch;
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--g-text-muted);
+}
+
+/* Settings: the card's last row, its main action first and a quiet removal
+   at the far end. */
+.g-settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 /* Settings: a row of forms whose buttons read as one group. */

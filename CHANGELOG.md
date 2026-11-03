@@ -8,6 +8,9 @@
 - Each added font is listed with how many folios use it, and **Remove** beside it opens a confirmation naming those folios, with a link to each. They take their theme's font in its place, and keep their choice, so adding the font again gives it back to them. The confirmation says what removing deletes: a Google Fonts family's downloaded files, which come back by adding it again, or an uploaded family's own files, which have to be uploaded again.
 - In the folio editor, added fonts are listed under their own heading in the Primary font and Secondary font pickers, and administrators have **Not listed? Add a font** below them, which opens the same dialog. A font added there joins both pickers at once, without leaving the editor.
 
+### Changed
+- Settings → Fonts is one card instead of two. A line says where the fonts stand, with the button that state needs beside it (Download Fonts, Use System Fonts, or **Use These Fonts**, formerly Use Theme Fonts), in place of the grey status panel. Below it the fonts folios can use are listed together: the built-in families as one row, then each added font, and a row whose files are not on the site says so. **Add a Font** is under the list, and **Remove Downloaded Fonts** is a quiet link beside it, its consequences in the toast that follows rather than a paragraph under it. The Sample Photos card on Settings → Imagery is laid out the same way, and its removal is a quiet link too.
+
 ## [0.7.0] - 2026-11-01
 
 ### Added
