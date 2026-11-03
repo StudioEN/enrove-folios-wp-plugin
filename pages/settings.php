@@ -976,7 +976,7 @@ class Settings extends Page
     <div>
       <h3 class="m-0 text-sm font-semibold text-gray-800"><?php esc_html_e('Added Fonts', 'enrove-folios'); ?></h3>
       <p class="mt-1 mb-0 text-sm text-gray-600">
-        <?php esc_html_e('Add any Google Fonts family, and choose it for a folio alongside the fonts built in. Like the theme fonts, it is downloaded to your site, so readers never contact Google.', 'enrove-folios'); ?>
+        <?php esc_html_e('Add any Google Fonts family, or upload the files of a typeface you have a licence for, and choose it for a folio alongside the fonts built in. Either way it is served from your site, so readers never contact Google.', 'enrove-folios'); ?>
       </p>
     </div>
 

@@ -2392,14 +2392,207 @@ body.enrove .g-font-add__screen:not([hidden]) {
   min-height: 0;
 }
 
+/* Where the font comes from, then the search: the toggle first, so it stays
+   put when Upload files hides the search beside it. */
 .g-font-add__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   flex-shrink: 0;
   padding: 14px 20px 6px;
 }
 
+.g-font-add__controls[hidden] {
+  display: none;
+}
+
 body.enrove .g-font-add__search {
-  width: 100%;
+  flex: 1 1 220px;
+  min-width: 0;
   margin: 0;
+}
+
+body.enrove .g-font-add__search[hidden] {
+  display: none;
+}
+
+/* ── Upload files: a short form in the first screen's place ── */
+
+body.enrove .g-font-add__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 20px 20px;
+}
+
+.g-font-add__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+.g-font-add__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+body.enrove .g-font-add__label {
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--g-text-muted);
+}
+
+body.enrove .g-font-add__input {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* One dashed area that takes a drop, holding the real button. */
+.g-font-add__drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 14px;
+  border: 1px dashed var(--g-border);
+  border-radius: 8px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.g-font-add__drop.is-over {
+  border-color: var(--g-accent);
+  background: rgba(var(--g-accent-rgb), 0.04);
+}
+
+/* Hidden from sight, not from the keyboard: the label beside it is the
+   button people see, so it shows the input's focus. */
+.g-font-add__file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+body.enrove .g-font-add__file-input:focus-visible + .button {
+  box-shadow: 0 0 0 1px var(--g-surface), 0 0 0 3px var(--g-accent);
+}
+
+.g-font-add__drop-hint {
+  flex: 1 1 240px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--g-text-muted);
+}
+
+body.enrove .g-font-add__files {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--g-border);
+  border-radius: 6px;
+}
+
+body.enrove .g-font-add__files[hidden] {
+  display: none;
+}
+
+body.enrove .g-font-add__file {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 28px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 8px 8px 8px 12px;
+}
+
+body.enrove .g-font-add__file + .g-font-add__file {
+  border-top: 1px solid var(--g-border);
+}
+
+.g-font-add__file-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.g-font-add__file-name {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--g-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.g-font-add__file-detail {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--g-text-muted);
+}
+
+.g-font-add__file.is-error .g-font-add__file-detail {
+  color: var(--g-red-60);
+}
+
+body.enrove .g-font-add__file-style {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.g-font-add__file.is-error .g-font-add__file-style {
+  border-color: var(--g-red-50);
+}
+
+body.enrove .g-font-add__file-remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--g-text-muted);
+  cursor: pointer;
+}
+
+body.enrove .g-font-add__file-remove:hover {
+  background: var(--g-surface-alt);
+  color: var(--g-text);
+}
+
+body.enrove .g-font-add__file-remove:focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 1px;
+}
+
+body.enrove .g-font-add__licence {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--g-text);
+  cursor: pointer;
+}
+
+body.enrove .g-font-add__licence input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin: 2px 0 0;
 }
 
 .g-font-add__body {
@@ -2594,6 +2787,20 @@ body.enrove .g-font-add__status.is-error {
 
   .g-font-add__styles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .g-font-add__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The style takes the row under the file's name. */
+  body.enrove .g-font-add__file {
+    grid-template-columns: minmax(0, 1fr) 28px;
+  }
+
+  body.enrove .g-font-add__file-style {
+    grid-column: 1;
+    grid-row: 2;
   }
 
   /* As Import's: footers stack in reverse here, so the status sorts last

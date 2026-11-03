@@ -223,13 +223,14 @@ class Added_Fonts
   // ── Writing ────────────────────────────────────────────────────────────
 
   /**
-   * Add a family to the list. Files are the caller's business: a Google
-   * family is downloaded after this, an upload's files are written before.
+   * The entry these fields would make, checked as add() checks it, without
+   * keeping it. An upload is checked with this before its files are written,
+   * so a name that is taken costs no files.
    *
    * @param array $fields label, source, category, styles.
-   * @return string|\WP_Error The new entry's key.
+   * @return array|\WP_Error The entry.
    */
-  public static function add(array $fields)
+  public static function prepare(array $fields)
   {
     $fields['key'] = static::key_for((string) ($fields['source'] ?? ''), (string) ($fields['label'] ?? ''));
     $fields['added'] = time();
@@ -249,6 +250,23 @@ class Added_Fonts
         __('%s is already available to folios.', 'enrove-folios'),
         $taken
       ));
+    }
+
+    return $entry;
+  }
+
+  /**
+   * Add a family to the list. Files are the caller's business: a Google
+   * family is downloaded after this, an upload's files are written before.
+   *
+   * @param array $fields label, source, category, styles.
+   * @return string|\WP_Error The new entry's key.
+   */
+  public static function add(array $fields)
+  {
+    $entry = static::prepare($fields);
+    if (is_wp_error($entry)) {
+      return $entry;
     }
 
     $entries = static::all();

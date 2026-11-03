@@ -44,6 +44,22 @@ class Font_Library
    */
   const UPLOAD_PREFIX = 'upload:';
 
+  /**
+   * The font files an upload may be, by the four bytes each opens with: the
+   * extension it is stored under, and the format() CSS names it by. TrueType
+   * has two signatures, the second from old Mac fonts.
+   */
+  const UPLOAD_FORMATS = array(
+    'wOF2' => array('woff2', 'woff2'),
+    'wOFF' => array('woff', 'woff'),
+    'OTTO' => array('otf', 'opentype'),
+    "\x00\x01\x00\x00" => array('ttf', 'truetype'),
+    'true' => array('ttf', 'truetype'),
+  );
+
+  /** Bytes one uploaded font file may have. Text faces are 20–500 KB. */
+  const UPLOAD_MAX_BYTES = 10485760;
+
   /** The CSS API a download asks, and the only host a font file may come from. */
   const API_BASE = 'https://fonts.googleapis.com/css2';
   const FILE_HOST = 'fonts.gstatic.com';
@@ -494,6 +510,176 @@ class Font_Library
     delete_option(self::SOURCE_OPTION);
 
     return $removed;
+  }
+
+  /**
+   * What a font file is, from its header: its signature, and a field each
+   * format's header holds that a file only borrowing the signature will not
+   * match. WOFF and WOFF2 record the file's whole length in bytes 8–11; a
+   * TrueType or OpenType file (an sfnt) counts its tables in bytes 4–5, and
+   * each has a 16-byte record after the 12-byte header.
+   *
+   * @param string $bytes The whole file.
+   * @return array{0: string, 1: string}|null Extension and CSS format(), or
+   *         null when it is not a font this accepts.
+   */
+  public static function font_format(string $bytes): ?array
+  {
+    $signature = substr($bytes, 0, 4);
+    if (!isset(self::UPLOAD_FORMATS[$signature]) || strlen($bytes) < 12) {
+      return null;
+    }
+
+    if ($signature === 'wOF2' || $signature === 'wOFF') {
+      $length = unpack('N', substr($bytes, 8, 4));
+      return (int) $length[1] === strlen($bytes) ? self::UPLOAD_FORMATS[$signature] : null;
+    }
+
+    $tables = unpack('n', substr($bytes, 4, 2));
+    $tables = (int) $tables[1];
+
+    return $tables > 0 && strlen($bytes) >= 12 + 16 * $tables ? self::UPLOAD_FORMATS[$signature] : null;
+  }
+
+  /**
+   * Store an uploaded family: each file in its own folder under a name this
+   * class gives it, then a stylesheet naming them, written last so that it
+   * existing still means the family is all there. Anything that fails takes
+   * the folder with it.
+   *
+   * What a file is comes from its header (font_format()), not its name or
+   * the browser's word for it: hosts' MIME detection disagrees about fonts
+   * (font/sfnt, application/font-sfnt, application/octet-stream), so
+   * wp_handle_upload()'s own type test is off and this check stands in for
+   * it. The stored name is never the uploaded one, so nothing but
+   * `<slug>-<style>.<woff2|woff|otf|ttf>` can reach the folder.
+   *
+   * @param string $family   'upload:<slug>'.
+   * @param string $css_name The name its @font-face rules declare.
+   * @param array<string, array> $files Style ('400', '700i') => one file in
+   *                         $_FILES' shape (name, type, tmp_name, error, size).
+   * @return string '' on success, otherwise the reason it failed.
+   */
+  public static function store_upload(string $family, string $css_name, array $files): string
+  {
+    $dir = static::uploaded_dir($family);
+    $slug = static::slug($family);
+    if ($dir === '' || $slug === '' || empty($files)) {
+      return __('The font could not be stored.', 'enrove-folios');
+    }
+
+    require_once ABSPATH . 'wp-admin/includes/file.php';
+
+    // Whatever an earlier attempt left behind goes first.
+    static::remove_family($family);
+    if (!wp_mkdir_p($dir)) {
+      return sprintf(
+        /* translators: %s: directory path. */
+        __('Could not create %s.', 'enrove-folios'),
+        $dir
+      );
+    }
+
+    $fs = static::filesystem();
+    $url = trailingslashit(dirname(static::css_url($family)));
+    $faces = array();
+    $error = '';
+
+    $to_folder = static function ($uploads) use ($dir, $url) {
+      $uploads['path'] = untrailingslashit($dir);
+      $uploads['url'] = untrailingslashit($url);
+      $uploads['subdir'] = '';
+      $uploads['error'] = false;
+      return $uploads;
+    };
+
+    foreach ($files as $style => $file) {
+      $style = (string) $style;
+      $shown = sanitize_file_name((string) ($file['name'] ?? ''));
+
+      if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name'])) {
+        $error = sprintf(
+          /* translators: %s: file name. */
+          __('%s did not arrive. Try adding it again.', 'enrove-folios'),
+          $shown
+        );
+        break;
+      }
+
+      if ((int) ($file['size'] ?? 0) > self::UPLOAD_MAX_BYTES) {
+        $error = sprintf(
+          /* translators: 1: file name, 2: largest size allowed, such as 10 MB. */
+          __('%1$s is larger than %2$s.', 'enrove-folios'),
+          $shown,
+          size_format(self::UPLOAD_MAX_BYTES)
+        );
+        break;
+      }
+
+      $kind = static::font_format((string) $fs->get_contents($file['tmp_name']));
+      if ($kind === null) {
+        $error = sprintf(
+          /* translators: %s: file name. */
+          __('%s is not a WOFF2, WOFF, TTF or OTF font.', 'enrove-folios'),
+          $shown
+        );
+        break;
+      }
+
+      list($extension, $format) = $kind;
+      $name = $slug . '-' . $style . '.' . $extension;
+
+      add_filter('upload_dir', $to_folder, PHP_INT_MAX);
+      $result = wp_handle_upload($file, array(
+        'test_form' => false,
+        'test_type' => false,
+        'unique_filename_callback' => static function () use ($name) {
+          return $name;
+        },
+      ));
+      remove_filter('upload_dir', $to_folder, PHP_INT_MAX);
+
+      if (!is_array($result) || isset($result['error']) || empty($result['file']) || basename((string) $result['file']) !== $name) {
+        $error = sprintf(
+          /* translators: 1: file name, 2: the reason WordPress gave. */
+          __('%1$s could not be stored: %2$s', 'enrove-folios'),
+          $shown,
+          is_array($result) && isset($result['error']) ? (string) $result['error'] : __('unknown error.', 'enrove-folios')
+        );
+        break;
+      }
+
+      $faces[$style] = array($name, $format);
+    }
+
+    if ($error === '') {
+      $css = '/* ' . $css_name . ', uploaded to this site. */' . "\n";
+      foreach ($faces as $style => $face) {
+        $css .= sprintf(
+          "@font-face {\n  font-family: '%s';\n  font-style: %s;\n  font-weight: %d;\n  font-display: swap;\n  src: url(%s) format('%s');\n}\n",
+          $css_name,
+          substr($style, -1) === 'i' ? 'italic' : 'normal',
+          (int) $style,
+          $face[0],
+          $face[1]
+        );
+      }
+
+      $mode = defined('FS_CHMOD_FILE') ? FS_CHMOD_FILE : (fileperms(ABSPATH . 'index.php') & 0777 | 0644);
+      if (!$fs->put_contents(static::css_path($family), $css, $mode)) {
+        $error = sprintf(
+          /* translators: %s: file path. */
+          __('Could not write %s.', 'enrove-folios'),
+          static::css_path($family)
+        );
+      }
+    }
+
+    if ($error !== '') {
+      static::remove_family($family);
+    }
+
+    return $error;
   }
 
   /**
