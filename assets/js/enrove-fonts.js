@@ -763,3 +763,49 @@
 
   renderFiles();
 })();
+
+// ── Remove an added font (Settings → Fonts) ───────────────────────────────
+// One server-rendered confirmation per added family, each its own form, so
+// this only opens and closes them; removing is a plain form post.
+(function () {
+  if (typeof window.enroveDialog !== 'function') return;
+
+  var dialogs = {};
+
+  function dialogFor(id) {
+    if (!dialogs[id]) {
+      var modal = document.getElementById(id);
+      if (!modal || !modal.hasAttribute('data-enrove-font-remove')) return null;
+      dialogs[id] = { modal: modal, dialog: window.enroveDialog(modal) };
+    }
+    return dialogs[id];
+  }
+
+  document.addEventListener('click', function (e) {
+    var target = e.target instanceof Element ? e.target : null;
+    if (!target) return;
+
+    var open = target.closest('[data-enrove-font-remove-open]');
+    if (open) {
+      var found = dialogFor(open.getAttribute('data-enrove-font-remove-open'));
+      if (found) found.dialog.open();
+      return;
+    }
+
+    var close = target.closest('[data-enrove-font-remove-close]');
+    var modal = close ? close.closest('[data-enrove-font-remove]') : null;
+    if (modal && dialogs[modal.id]) dialogs[modal.id].dialog.close();
+  });
+
+  // One press, one removal.
+  document.addEventListener('submit', function (e) {
+    var form = e.target instanceof HTMLFormElement ? e.target : null;
+    if (!form || !form.closest('[data-enrove-font-remove]')) return;
+    var button = form.querySelector('[type="submit"]');
+    if (button && button.disabled) {
+      e.preventDefault();
+      return;
+    }
+    if (button) button.disabled = true;
+  });
+})();

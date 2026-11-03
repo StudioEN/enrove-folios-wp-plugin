@@ -321,6 +321,35 @@ class Added_Fonts
     static::$cache = null;
   }
 
+  /**
+   * The folios that chose a family for either role, by title: what removing
+   * it would change. Trashed folios are left out; one restored later simply
+   * takes its theme's font.
+   *
+   * @param string $key
+   * @return \WP_Post[]
+   */
+  public static function folios_using(string $key): array
+  {
+    if ($key === '') {
+      return array();
+    }
+
+    return get_posts(array(
+      'post_type' => 'enrove_folio',
+      'post_status' => array_values(array_diff(array_keys(get_post_stati()), array('auto-draft', 'trash', 'inherit'))),
+      'posts_per_page' => -1,
+      'no_found_rows' => true,
+      'orderby' => 'title',
+      'order' => 'ASC',
+      'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- the font keys live only in folio meta; run on Settings → Fonts, once per added family, of which a site has a handful.
+        'relation' => 'OR',
+        array('key' => 'header_font', 'value' => $key),
+        array('key' => 'body_font', 'value' => $key),
+      ),
+    ));
+  }
+
   // ── Checking ───────────────────────────────────────────────────────────
 
   /**

@@ -2891,10 +2891,45 @@ body.enrove .g-added-fonts {
 
 body.enrove .g-added-fonts__item {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 12px;
   margin: 0;
   padding: 10px 12px;
+}
+
+.g-added-fonts__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* Quiet until wanted, as Delete is in core's lists; red on hover, since it
+   opens a confirmation that deletes files. */
+body.enrove .g-added-fonts__remove {
+  flex: none;
+  font-size: 13px;
+  color: var(--g-text-muted);
+  text-decoration: none;
+}
+
+body.enrove .g-added-fonts__remove:hover,
+body.enrove .g-added-fonts__remove:focus-visible {
+  color: var(--g-red-60);
+  text-decoration: underline;
+}
+
+/* Remove a font: a sentence, the folios it changes and a note, so the
+   Publish confirmation's narrower frame. */
+.g-font-remove__dialog {
+  width: 520px;
+}
+
+.g-font-remove__status {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--g-text-muted);
 }
 
 body.enrove .g-added-fonts__item + .g-added-fonts__item {

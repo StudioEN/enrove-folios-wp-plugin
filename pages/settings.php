@@ -65,6 +65,7 @@ class Settings extends Page
     $this->add_post_action('download_enrove_fonts', 'handle_fonts_download');
     $this->add_post_action('set_enrove_font_source', 'handle_font_source');
     $this->add_post_action('remove_enrove_fonts', 'handle_fonts_remove');
+    $this->add_post_action('remove_enrove_added_font', 'handle_added_font_remove');
     $this->add_post_action('remove_enrove_sample_photos', 'handle_sample_photos_remove');
     $this->add_post_action('reset_enrove_folios', 'handle_plugin_reset');
 
@@ -780,6 +781,45 @@ class Settings extends Page
   }
 
   /**
+   * Remove one added family and its files. The folios that chose it keep
+   * their choice and take their theme's font until it is added again
+   * (Added_Fonts::remove()).
+   */
+  public function handle_added_font_remove()
+  {
+    // The nonce names the family, so its key is read first.
+    $key = isset($_POST['font_key']) ? sanitize_key(wp_unslash($_POST['font_key'])) : '';
+    check_admin_referer('enrove_remove_font_' . $key, 'enrove_nonce');
+
+    if (!current_user_can('manage_options')) {
+      wp_die(esc_html__('You do not have permission to modify settings.', 'enrove-folios'));
+    }
+
+    $entry = \Enrove\Themes\Added_Fonts::get($key);
+    if ($entry === null) {
+      $this->set_tab_notice('error', __('That font was already removed.', 'enrove-folios'));
+      $this->redirect_to_fonts_tab();
+    }
+
+    $count = count(\Enrove\Themes\Added_Fonts::folios_using($key));
+    \Enrove\Themes\Added_Fonts::remove($key);
+
+    $this->set_tab_notice('success', $count > 0
+      ? sprintf(
+        /* translators: 1: font family name, 2: number of folios. */
+        _n('%1$s removed. %2$s folio now uses its theme’s font.', '%1$s removed. %2$s folios now use their themes’ fonts.', $count, 'enrove-folios'),
+        $entry['label'],
+        number_format_i18n($count)
+      )
+      : sprintf(
+        /* translators: %s: font family name. */
+        __('%s removed.', 'enrove-folios'),
+        $entry['label']
+      ));
+    $this->redirect_to_fonts_tab();
+  }
+
+  /**
    * Delete the downloaded fonts and forget the font choice. Cheap to undo — a
    * press of Download Fonts brings them back — so there is no confirmation
    * step; the button's own note says what happens.
@@ -942,7 +982,7 @@ class Settings extends Page
         </button>
       </form>
       <p class="g-settings-remove__note">
-        <?php esc_html_e('Deletes the font files from your uploads folder and forgets your font choice, so Enrove Folios asks again. Folios use system fonts until the fonts are downloaded again.', 'enrove-folios'); ?>
+        <?php esc_html_e('Deletes the downloaded font files, those of Google Fonts families you added included, and forgets your font choice, so Enrove Folios asks again. Added families stay listed below and come back with the next download. Fonts you uploaded are kept. Until the download, folios use system fonts where they would use a downloaded one.', 'enrove-folios'); ?>
       </p>
     </div>
     <?php endif; ?>
@@ -960,6 +1000,7 @@ class Settings extends Page
   private function display_added_fonts()
   {
     $added = \Enrove\Themes\Added_Fonts::all();
+    $using = array();
     $weights = array(
       '100' => __('Thin', 'enrove-folios'),
       '200' => __('Extra Light', 'enrove-folios'),
@@ -990,20 +1031,35 @@ class Settings extends Page
           /* translators: %s: weight name, such as Bold. */
           return substr($style, -1) === 'i' ? sprintf(__('%s Italic', 'enrove-folios'), $name) : $name;
         }, $entry['styles']);
+        $using[$entry['key']] = \Enrove\Themes\Added_Fonts::folios_using($entry['key']);
+        $in_use = count($using[$entry['key']]);
         ?>
       <li class="g-added-fonts__item">
-        <span class="g-added-fonts__name"><?php echo esc_html($entry['label']); ?></span>
-        <span class="g-added-fonts__detail">
-          <?php
-          echo esc_html(sprintf(
-            /* translators: 1: where the font came from, such as Google Fonts, 2: its styles, such as Regular, Bold. */
-            __('%1$s · %2$s', 'enrove-folios'),
-            $entry['source'] === \Enrove\Themes\Added_Fonts::SOURCE_GOOGLE ? __('Google Fonts', 'enrove-folios') : __('Uploaded', 'enrove-folios'),
-            // The separator is WordPress 6.0's; the plugin runs on 5.9.
-            implode(function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ', $styles)
-          ));
-          ?>
+        <span class="g-added-fonts__text">
+          <span class="g-added-fonts__name"><?php echo esc_html($entry['label']); ?></span>
+          <span class="g-added-fonts__detail">
+            <?php
+            echo esc_html(sprintf(
+              /* translators: 1: where the font came from, such as Google Fonts, 2: its styles, such as Regular, Bold, 3: how many folios use it, such as Used by 2 folios. */
+              __('%1$s · %2$s · %3$s', 'enrove-folios'),
+              $entry['source'] === \Enrove\Themes\Added_Fonts::SOURCE_GOOGLE ? __('Google Fonts', 'enrove-folios') : __('Uploaded', 'enrove-folios'),
+              // The separator is WordPress 6.0's; the plugin runs on 5.9.
+              implode(function_exists('wp_get_list_item_separator') ? wp_get_list_item_separator() : ', ', $styles),
+              $in_use > 0
+                /* translators: %s: number of folios. */
+                ? sprintf(_n('Used by %s folio', 'Used by %s folios', $in_use, 'enrove-folios'), number_format_i18n($in_use))
+                : __('Not used yet', 'enrove-folios')
+            ));
+            ?>
+          </span>
         </span>
+        <button type="button" class="button-link g-added-fonts__remove" aria-haspopup="dialog"
+          data-enrove-font-remove-open="<?php echo esc_attr('g-font-remove-' . $entry['key']); ?>"
+          aria-label="<?php echo esc_attr(sprintf(
+            /* translators: %s: font family name. */
+            __('Remove %s', 'enrove-folios'),
+            $entry['label']
+          )); ?>"><?php esc_html_e('Remove', 'enrove-folios'); ?></button>
       </li>
       <?php endforeach; ?>
     </ul>
@@ -1013,6 +1069,102 @@ class Settings extends Page
       <button type="button" class="button button-secondary" data-enrove-font-open><?php esc_html_e('Add a Font', 'enrove-folios'); ?></button>
     </div>
   </section>
+<?php
+    foreach ($added as $entry) {
+      $this->display_remove_font_dialog($entry, $using[$entry['key']]);
+    }
+  }
+
+  /**
+   * Remove one added family: what changes, then the answer. The folios that
+   * chose it are named, as they are what the removal changes, and the note
+   * says what removing deletes and how to undo it, which differs by source:
+   * a Google family downloads again, an upload has to be uploaded again.
+   *
+   * @param array     $entry  Added_Fonts entry.
+   * @param \WP_Post[] $folios Added_Fonts::folios_using() for it.
+   */
+  private function display_remove_font_dialog(array $entry, array $folios)
+  {
+    $id = 'g-font-remove-' . $entry['key'];
+    $count = count($folios);
+    $is_upload = $entry['source'] === \Enrove\Themes\Added_Fonts::SOURCE_UPLOAD;
+    ?>
+<div id="<?php echo esc_attr($id); ?>" class="g-theme-details g-font-remove" role="dialog" aria-modal="true"
+  aria-labelledby="<?php echo esc_attr($id . '-title'); ?>" data-enrove-font-remove hidden>
+  <div class="g-theme-details__backdrop" data-enrove-font-remove-close></div>
+  <div class="g-theme-details__dialog g-font-remove__dialog" tabindex="-1">
+    <form class="g-dialog-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+      <?php wp_nonce_field('enrove_remove_font_' . $entry['key'], 'enrove_nonce'); ?>
+      <input type="hidden" name="action" value="remove_enrove_added_font" />
+      <input type="hidden" name="font_key" value="<?php echo esc_attr($entry['key']); ?>" />
+      <div class="g-theme-details__header">
+        <h2 id="<?php echo esc_attr($id . '-title'); ?>" class="g-theme-details__title">
+          <?php
+          echo esc_html(sprintf(
+            /* translators: %s: font family name. */
+            __('Remove %s?', 'enrove-folios'),
+            $entry['label']
+          ));
+          ?>
+        </h2>
+        <button type="button" class="g-theme-details__close" data-enrove-font-remove-close
+          aria-label="<?php esc_attr_e('Close', 'enrove-folios'); ?>">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="g-theme-details__body g-dialog-confirm">
+        <p class="g-dialog-confirm__lead">
+          <?php
+          echo esc_html($count > 0
+            ? sprintf(
+              /* translators: 1: number of folios, 2: font family name. */
+              _n('%1$s folio uses %2$s. It will use its theme’s font instead:', '%1$s folios use %2$s. They will use their themes’ fonts instead:', $count, 'enrove-folios'),
+              number_format_i18n($count),
+              $entry['label']
+            )
+            : sprintf(
+              /* translators: %s: font family name. */
+              __('No folio uses %s.', 'enrove-folios'),
+              $entry['label']
+            ));
+          ?>
+        </p>
+        <?php if ($count > 0): ?>
+        <ul class="g-dialog-confirm__list">
+          <?php foreach ($folios as $folio):
+            $status = get_post_status_object($folio->post_status);
+            ?>
+          <li>
+            <a href="<?php echo esc_url(Folio::get_edit_url((int) $folio->ID)); ?>"><?php echo esc_html($folio->post_title !== '' ? $folio->post_title : __('(no title)', 'enrove-folios')); ?></a>
+            <?php if ($folio->post_status !== 'publish' && $status): ?>
+            <span class="g-font-remove__status"><?php echo esc_html($status->label); ?></span>
+            <?php endif; ?>
+          </li>
+          <?php endforeach; ?>
+        </ul>
+        <?php endif; ?>
+        <div class="g-dialog-confirm__notice<?php echo $is_upload ? ' g-dialog-confirm__notice--danger' : ''; ?>">
+          <p>
+            <?php
+            if ($is_upload) {
+              esc_html_e('Its uploaded files are deleted from your site, and nothing can fetch them again. To use it again, upload the files again: the folios that chose it get it back.', 'enrove-folios');
+            } else {
+              esc_html_e('Its downloaded files are deleted from your site. Add it again from Google Fonts at any time, and the folios that chose it get it back.', 'enrove-folios');
+            }
+            ?>
+          </p>
+        </div>
+      </div>
+      <div class="g-theme-details__footer">
+        <button type="button" class="button button-secondary" data-enrove-font-remove-close><?php esc_html_e('Cancel', 'enrove-folios'); ?></button>
+        <button type="submit" class="button g-dialog-confirm__destroy"><?php esc_html_e('Remove font', 'enrove-folios'); ?></button>
+      </div>
+    </form>
+  </div>
+</div>
 <?php
   }
 
@@ -1350,6 +1502,7 @@ class Settings extends Page
           ?>
         </li>
         <li><?php esc_html_e('Deletes the downloaded fonts and photos from your uploads folder and forgets your choices about them.', 'enrove-folios'); ?></li>
+        <li><?php esc_html_e('Removes the fonts you added, and deletes the files of those you uploaded.', 'enrove-folios'); ?></li>
         <li><?php esc_html_e('Shows the setup dialog to every administrator again.', 'enrove-folios'); ?></li>
 <?php
   }
