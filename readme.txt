@@ -4,7 +4,7 @@ Tags: ebook, newsletter, portfolio, publishing, documents
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 0.7.1
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,17 +12,19 @@ Write multi-page folios (ebooks, newsletters, magazines, proposals) in the block
 
 == Description ==
 
-Enrove Folios turns WordPress into a place to write and publish longer, multi-page pieces: an ebook, a newsletter issue, a magazine, a portfolio, a client proposal. A **folio** is a cover plus an ordered set of pages. You write every page in the block editor you already know, and the folio's theme decides whether it reads as a book, a newsletter or a pitch.
+Enrove Folios turns WordPress into a place to write and publish longer, multi-page pieces: an ebook, a newsletter issue, a magazine, a portfolio, a client proposal, a landing page or a small site of its own. A **folio** is a cover plus an ordered set of pages. You write every page in the block editor you already know, and the folio's theme decides whether it reads as a book, a newsletter or a pitch.
 
-Folios render through their own self-contained themes, not your site's WordPress theme, so a folio looks the same whatever your site looks like, and changing your site's theme never breaks one.
+A folio has its own theme, separate from your site's. Most use one of Enrove's folio themes, which are self-contained, so the folio looks the same whatever your site looks like. A folio can also use a WordPress block theme installed on your site, while the site itself keeps its own. Either way, changing your site's theme does not change your folios.
 
 = What you get =
 
 * **Five built-in folio themes:** Folio Starter, Enrove eBook, Enrove Newsletter, Enrove Magazine and Enrove Proposal. Each has its own cover, page layout, typography and, where it helps, its own content blocks.
-* **A dedicated folio editor:** add, reorder and edit pages, set the cover, logo and typefaces, and preview the result before publishing.
-* **Sample content** for every theme, so a new folio starts as a finished example you can write over.
+* **WordPress themes for folios:** give a folio any installed block theme an administrator has allowed, with the folio's own name, logo and menu in place of the site's. Start from a landing page, a microsite or a blank page. Needs WordPress 6.6 or later.
+* **A dedicated folio editor:** add, reorder and edit pages, and set the cover, logo and details.
+* **Customize with a live preview:** choose a folio's fonts, and on a WordPress theme its style, colors, header and footer, beside the real pages at desktop or phone size. Readers see nothing until you save.
+* **Sample content** for every folio theme, so a new folio starts as a finished example you can write over.
 * **Start from what you have:** copy existing posts and pages into a new or existing folio. Posts written in the classic editor are converted to blocks on the way in.
-* **Save as PDF:** the whole folio as one document in your browser's print window, with its cover, a contents page and real, selectable text. Offer it to readers, folio by folio, if you like.
+* **Save as PDF:** the whole folio as one document in your browser's print window, with its cover, a contents page and real, selectable text. Offer it to readers, folio by folio, if you like. Available for folios on a folio theme.
 * **Your own typefaces:** add any Google Fonts family, or upload a typeface's own WOFF2, WOFF, TTF or OTF files, and choose it for a folio alongside the fonts built in. Either way it is served from your own site.
 * **Password-protected folios**, with a reading gate styled to match the theme.
 * **Collection tags** to organise folios, plus quick edit and duplication from the All Folios list.
@@ -31,7 +33,7 @@ Folios render through their own self-contained themes, not your site's WordPress
 
 = Privacy =
 
-Enrove Folios collects nothing: no analytics, no usage tracking, no telemetry, and nothing is ever sent to StudioEN. Settings → Privacy lists every request the plugin makes. There are two, and both are described under External services below.
+Enrove Folios collects nothing: no analytics, no usage tracking, no telemetry, and nothing is ever sent to StudioEN. Settings → Privacy lists every request the plugin makes. There are two, and both are described under External services below. A folio on a WordPress theme also runs that theme's own code, and what the theme loads from other companies, if anything, is up to the theme.
 
 == External services ==
 
@@ -67,7 +69,15 @@ The developers choose these photos with the Pexels API (`api.pexels.com`), their
 
 = Does a folio use my site's theme? =
 
-No. A folio is rendered by its folio theme alone, as a standalone page, so it looks the same on any site. Your site's theme still controls the rest of your site.
+No, each folio has a theme of its own. On a folio theme it is a standalone page that looks the same on any site. On a WordPress theme it uses the theme chosen for that folio. Your site's theme still controls the rest of your site.
+
+= Can a folio use a WordPress theme? =
+
+Yes, on WordPress 6.6 or later. The theme must be a block theme installed on your site, and it does not need to be active. An administrator allows it for folios on Enrove → Themes, under WordPress themes, and it can then be chosen for a new folio or an existing one. Older "classic" themes cannot be used, and Save as PDF is for folio themes only.
+
+= What happens if I delete a WordPress theme that a folio uses? =
+
+The folio needs that theme to stay installed and allowed. Without it, readers see a notice instead of the folio, and All Folios marks the folio. Nothing in the folio is lost: install the theme again, or choose another one for the folio. If you stop allowing a theme on Enrove → Themes, its published and scheduled folios go back to draft, and you can pick their new theme there.
 
 = Why are there no photos in the sample content? =
 
@@ -109,7 +119,12 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Changelog ==
 
-= 0.7.1 =
+= 1.0.0 =
+* A folio can use a WordPress block theme installed on your site, while the site keeps its own. It shows its own name, logo and menu, and can have its own style, colors and fonts. Needs WordPress 6.6 or later, and an administrator chooses which themes folios may use.
+* Start a folio on a WordPress theme blank, as a **landing page** or as a **microsite**, or from existing posts and pages.
+* **Customize**, a new tab in the folio editor, shows the folio's design settings beside a live preview, at desktop or phone size. Nothing changes for readers until you press Save. A folio's fonts moved there from Setup.
+* **Add a Font**: add any Google Fonts family, or upload a typeface's own files, on Settings → Fonts or in a folio's Customize tab. Both are served from your own site.
+* Download Fonts and Download Photos show their progress, and Settings → Fonts is simpler.
 * Security: saving a password-protected folio in the folio editor no longer removes its password. If you use folio passwords, check them in Quick Edit on All Folios after updating; one already removed is not brought back.
 * Fixed: the plugin stopped with a parse error on PHP 7.1 to 7.4.
 
@@ -168,8 +183,8 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Upgrade Notice ==
 
-= 0.7.1 =
-Security fix: saving a password-protected folio removed its password. If you use folio passwords, check them on All Folios after updating. Also fixes PHP 7.1 to 7.4.
+= 1.0.0 =
+Security fix: saving a password-protected folio removed its password. If you use folio passwords, check them on All Folios after updating. Also new: folios on WordPress block themes, a Customize tab with a live preview, and your own fonts.
 
 = 0.7.0 =
 Save a folio as a PDF through your browser's print window, and offer readers the same from the folio's contents menu. Sample content gets its photos back.

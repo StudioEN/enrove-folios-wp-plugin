@@ -2,7 +2,7 @@
 
 Create, manage, and publish beautiful digital literature directly within WordPress — ebooks, newsletters, product catalogs, portfolios, proposals, and more. Enrove Folios provides custom themes, access permissions, dynamic previews, and a dedicated folio builder interface powered by the Block Editor.
 
-A "Folio" is a general-purpose multi-page document container; the theme you pick determines whether it reads as an ebook, newsletter, portfolio, proposal, or another format.
+A "Folio" is a general-purpose multi-page document container; the theme you pick determines whether it reads as an ebook, newsletter, portfolio, proposal, landing page, or another format.
 
 - **Plugin URI:** https://enrove.studioen.us/
 - **Author:** [StudioEN](https://studioen.us/)
@@ -13,13 +13,17 @@ A "Folio" is a general-purpose multi-page document container; the theme you pick
 - Custom post types for Folios and Folio Pages, organized with a flat Collection Tags taxonomy
 - A dedicated Folio editor and Add New Folio flow, with Quick Edit support from the All Folios list
 - Multiple built-in themes (Folio Starter, Enrove eBook, Enrove Newsletter, Enrove Magazine, Enrove Proposal), each with cover/page/setup templates
+- Folios on an installed WordPress block theme, with their own name, logo, menu and styles, while the site keeps its theme (WordPress 6.6+)
+- A Customize tab with a live preview of the folio, saved only when you press Save
+- Any Google Fonts family, or an uploaded typeface, served from the site itself
+- Folios saved as PDF through the browser's print window (folio themes only)
 - Folio duplication, password-protected folios, custom logo and typeface support
 - Configurable Folio URL routing/permalinks
 - Collects nothing: no analytics, no telemetry, no phone-home (Settings → Privacy states what the plugin does and does not send)
 
 ## Requirements
 
-- WordPress 5.9 or later
+- WordPress 5.9 or later (6.6 or later for folios on a WordPress theme)
 - PHP 7.1 or later
 
 ## Development
@@ -107,6 +111,7 @@ required "Photos provided by Pexels" link. Do not remove these.
 | `pages/` | Admin page templates (All Folios, Folio editor, Settings, Themes, etc.) |
 | `list-tables/` | WP_List_Table implementations for the admin list views |
 | `themes/` | Self-contained folio themes (`cover.php`, `page.php`, `setup.php`, `theme.css` per theme) |
+| `wp-themes/` | Folios on a WordPress block theme: choosing, switching to and styling it |
 | `modules/` | Feature modules |
 | `menu/` | Admin menu registration |
 | `fields/` | Custom meta field helpers |

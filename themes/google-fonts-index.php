@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
  * the family does not have, so the index's name and styles are the ones
  * used, never the request's.
  *
- * @since 0.8.0
+ * @since 1.0.0
  */
 class Google_Fonts_Index
 {

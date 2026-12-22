@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
+### Security
+- Saving a password-protected folio in the folio editor no longer removes its password. The password is set in Quick Edit on All Folios, and the editor, which has no field for it, saved an empty one every time, autosaves included, so a protected folio opened to anyone with the link and nothing said so. If you use folio passwords, check them on All Folios after updating: one already removed is not brought back.
+
 ### Added
 - A folio can use a ready-made WordPress block theme, installed on the site but not active, while the site itself keeps its own. The folio shows its own name, logo and menu in place of the site's, opens on its first page, and can have a style variation of the theme, colours and fonts of its own. The page editor shows the same theme. Password protection, drafts and private folios work as they do in every folio. Needs WordPress 6.6 or later. Saving as a PDF stays with Enrove Folios' own themes.
 - **Enrove → Themes** has two views, **Folio themes** and **WordPress themes**, each with the number of themes in it. The second lists the block themes installed on the site, each with how many folios use it. Selecting its picture previews it. For administrators each is labelled **Allowed** or **Not allowed**, and its menu has **Preview**, **Allow for folios** and **Stop allowing**. They can preview a theme before allowing it. Stopping a theme that folios use names those folios and asks for their new theme, from either kind, or leaves it to be chosen in each folio. Published and scheduled ones go back to draft, so readers never meet a folio without its theme, or in one nobody has checked. A theme that folios use but is no longer installed is named there.
@@ -24,13 +29,6 @@
 
 ### Fixed
 - Changing tab in a theme's preview, such as from Landing page to Microsite, no longer flashes the WordPress admin menu over it. Recent versions of WordPress animate that menu, and the preview's own tab animation set it off.
-
-## [0.7.1] - 2026-12-22
-
-### Security
-- Saving a password-protected folio in the folio editor no longer removes its password. The password is set in Quick Edit on All Folios, and the editor, which has no field for it, saved an empty one every time, autosaves included, so a protected folio opened to anyone with the link and nothing said so. If you use folio passwords, check them on All Folios after updating: one already removed is not brought back.
-
-### Fixed
 - The plugin loads on PHP 7.1 to 7.4, which its readme has always said it supports. One of its namespaces was called `List`, a reserved word that PHP allows there only from 8.0, so on PHP 7 the plugin stopped with a parse error as soon as it was active. The namespace is now `List_Tables` and its folder `list-tables/`.
 
 ## [0.7.0] - 2026-11-01

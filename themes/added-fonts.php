@@ -34,7 +34,7 @@ if (!defined('ABSPATH')) {
  *   styles    The faces it has: '400', '700', '400i'…
  *   added     When it was added (Unix time).
  *
- * @since 0.8.0
+ * @since 1.0.0
  */
 class Added_Fonts
 {

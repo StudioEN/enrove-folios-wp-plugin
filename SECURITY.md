@@ -13,5 +13,4 @@ You should get a reply within a week. Once a fix is released, the report is cred
 
 ## Supported versions
 
-Only the latest release receives security fixes. Enrove Folios is in beta, so please
-update before reporting.
+Only the latest release receives security fixes, so please update before reporting.

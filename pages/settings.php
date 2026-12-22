@@ -1457,6 +1457,9 @@ class Settings extends Page
         </li>
         <?php if ($this->key_settings) { $this->key_settings->display_privacy_item(); } ?>
       </ul>
+      <p class="m-0 text-sm text-gray-600">
+        <?php esc_html_e('A folio on a WordPress theme also runs that theme’s own code. Enrove Folios does not control what such a theme loads from other companies, so check with its author.', 'enrove-folios'); ?>
+      </p>
     </div>
   </section>
 </div>

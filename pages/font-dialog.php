@@ -31,7 +31,7 @@ if (!defined('ABSPATH')) {
  * file per style and a licence confirmation. The server checks the name
  * before it writes a file, and the files by their contents, not their names.
  *
- * @since 0.8.0
+ * @since 1.0.0
  */
 class Font_Dialog
 {
