@@ -257,8 +257,9 @@ class Add_New extends Page
    * [data-theme-kind-panel] elements of the same [data-theme-kinds].
    *
    * @param string $selected 'folio' or 'wordpress'.
+   * @param array  $counts   Number of themes listed under each kind; a kind left out shows none.
    */
-  public static function display_theme_kinds(string $selected): void
+  public static function display_theme_kinds(string $selected, array $counts): void
   {
     $kinds = array(
       'folio' => __('Folio themes', 'enrove-folios'),
@@ -269,7 +270,12 @@ class Add_New extends Page
       <?php foreach ($kinds as $kind => $label): ?>
         <label class="g-import__type">
           <input type="radio" name="enrove_theme_kind" value="<?php echo esc_attr($kind); ?>" data-theme-kind <?php checked($selected, $kind); ?> />
-          <span><?php echo esc_html($label); ?></span>
+          <span>
+            <?php echo esc_html($label); ?>
+            <?php if (isset($counts[$kind])): ?>
+              <span class="g-import__type-count">(<?php echo esc_html(number_format_i18n($counts[$kind])); ?>)</span>
+            <?php endif; ?>
+          </span>
         </label>
       <?php endforeach; ?>
     </div>
@@ -295,7 +301,7 @@ class Add_New extends Page
 
     $has_kinds = $kind === 'wordpress' || $wp_themes || (Catalog::is_supported() && $can_allow);
     if ($has_kinds) {
-      self::display_theme_kinds($kind);
+      self::display_theme_kinds($kind, array('folio' => count($themes), 'wordpress' => count($wp_themes)));
     }
 
     $groups = array('folio' => $themes);

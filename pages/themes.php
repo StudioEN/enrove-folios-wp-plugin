@@ -308,6 +308,12 @@ class Themes extends Page
 		$folio_counts = $this->get_folio_counts_by_theme();
 		$kind = Request::choice('theme_kind', array('folio', 'wordpress'), 'folio');
 		$default_theme_id = (string) get_option('enrove_default_theme_id', '');
+		$kind_counts = array('folio' => count($all_themes));
+		$wp_themes = array();
+		if (Catalog::is_supported()) {
+			$wp_themes = current_user_can(Catalog::CAPABILITY) ? Catalog::get_installed() : Catalog::get_usable();
+			$kind_counts['wordpress'] = count($wp_themes);
+		}
 		?>
 		<div class="space-y-4">
 
@@ -315,7 +321,7 @@ class Themes extends Page
 
 			<section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4" data-theme-kinds>
 				<h2 class="screen-reader-text"><?php esc_html_e('Your Themes', 'enrove-folios'); ?></h2>
-				<?php Add_New::display_theme_kinds($kind); ?>
+				<?php Add_New::display_theme_kinds($kind, $kind_counts); ?>
 
 				<div class="g-themes-kind" data-theme-kind-panel="folio"<?php echo $kind === 'folio' ? '' : ' hidden'; ?>>
 				<p class="g-themes-kind__desc"><?php esc_html_e('Built for documents: a cover, contents and Save as PDF. Select one for details.', 'enrove-folios'); ?></p>
@@ -372,7 +378,7 @@ class Themes extends Page
 				</div>
 
 				<div class="g-themes-kind" data-theme-kind-panel="wordpress"<?php echo $kind === 'wordpress' ? '' : ' hidden'; ?>>
-					<?php $this->display_wp_themes(); ?>
+					<?php $this->display_wp_themes($wp_themes); ?>
 				</div>
 			</section>
 		</div>
@@ -381,8 +387,12 @@ class Themes extends Page
 		$this->display_details_modal($all_themes, $folio_counts);
 	}
 
-	/** The site's block themes, each with the checkbox that lets folios use it. */
-	private function display_wp_themes()
+	/**
+	 * The site's block themes, each with the checkbox that lets folios use it.
+	 *
+	 * @param \WP_Theme[] $themes Those this user is shown, by folder name.
+	 */
+	private function display_wp_themes(array $themes)
 	{
 		if (!Catalog::is_supported()) {
 			?>
@@ -398,7 +408,6 @@ class Themes extends Page
 		$allowed = Catalog::get_allowed();
 		$installed = Catalog::get_installed();
 		$counts = Catalog::count_folios();
-		$themes = $can_allow ? $installed : Catalog::get_usable();
 		$classic_count = count(wp_get_themes(array('errors' => false, 'allowed' => true))) - count($installed);
 		$missing = array_diff_key($counts, $installed);
 		?>
