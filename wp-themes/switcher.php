@@ -95,7 +95,9 @@ class Switcher
 	/** Keeps the folio's copy, and has core store the site's again over itself. */
 	public static function store_block_styles($value)
 	{
-		set_transient(static::get_block_styles_key(), $value, WEEK_IN_SECONDS);
+		if (!Preview::is_active()) {
+			set_transient(static::get_block_styles_key(), $value, WEEK_IN_SECONDS);
+		}
 
 		$read_folio_copy = array(static::class, 'read_block_styles');
 		remove_filter('pre_transient_wp_styles_for_blocks', $read_folio_copy);

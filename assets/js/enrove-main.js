@@ -2132,11 +2132,7 @@ jQuery(function () {
       const $overlay = jQuery(
         '<div id="g-tpp-overlay" class="g-tpp-overlay" role="dialog" aria-modal="true" aria-label="Theme preview" hidden>' +
           '<div class="g-tpp-header">' +
-            '<div class="g-tpp-tabs" role="tablist">' +
-              '<button class="g-tpp-tab is-active" role="tab" aria-selected="true"  data-view="cover" data-page-index="0">Cover</button>' +
-              '<button class="g-tpp-tab"            role="tab" aria-selected="false" data-view="page"  data-page-index="0">Page 1</button>' +
-              '<button class="g-tpp-tab"            role="tab" aria-selected="false" data-view="page"  data-page-index="1">Page 2</button>' +
-            '</div>' +
+            '<div class="g-tpp-tabs" role="tablist"></div>' +
             '<button class="g-tpp-close" aria-label="Close preview">' +
               '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">' +
                 '<path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>' +
@@ -2155,6 +2151,29 @@ jQuery(function () {
       const iframeEl    = document.getElementById('g-tpp-iframe')
       const iframeWrap  = document.getElementById('g-tpp-iframe-wrap')
       let   currentThemeId = null
+
+      // A folio theme shows its cover and two pages, a WordPress theme the two
+      // starters. The microsite's own menu leads to its other pages.
+      const folioThemeTabs = [
+        { view: 'cover', page: 0, label: wp.i18n.__('Cover', 'enrove-folios') },
+        { view: 'page', page: 0, label: wp.i18n.__('Page 1', 'enrove-folios') },
+        { view: 'page', page: 1, label: wp.i18n.__('Page 2', 'enrove-folios') }
+      ]
+      const wordPressThemeTabs = [
+        { view: 'landing', page: 0, label: wp.i18n.__('Landing page', 'enrove-folios') },
+        { view: 'microsite', page: 0, label: wp.i18n.__('Microsite', 'enrove-folios') }
+      ]
+
+      function showTabs(tabs, active) {
+        const list = $overlay.find('.g-tpp-tabs').empty()
+        tabs.forEach(function (tab) {
+          jQuery('<button type="button" class="g-tpp-tab" role="tab"></button>')
+            .attr({ 'data-view': tab.view, 'data-page-index': tab.page, 'aria-selected': String(tab === active) })
+            .toggleClass('is-active', tab === active)
+            .text(tab.label)
+            .appendTo(list)
+        })
+      }
 
       function buildPreviewUrl(themeId, view, pageIndex) {
         return previewBaseUrl +
@@ -2189,9 +2208,11 @@ jQuery(function () {
         currentThemeId = String(jQuery(this).data('theme-id') || '')
         if (!currentThemeId) return
 
-        // Reset to Cover tab.
-        $overlay.find('.g-tpp-tab').removeClass('is-active').attr('aria-selected', 'false')
-        $overlay.find('.g-tpp-tab[data-view="cover"]').addClass('is-active').attr('aria-selected', 'true')
+        // The first tab, or the starter chosen in the Add New dialog.
+        const tabs = isWordPressTheme(currentThemeId) ? wordPressThemeTabs : folioThemeTabs
+        const starter = jQuery(this).closest('form').find('input[name="starter"]:checked').val()
+        const firstTab = tabs.find(function (tab) { return tab.view === starter }) || tabs[0]
+        showTabs(tabs, firstTab)
 
         // Show overlay (remove hidden attr so CSS transition fires).
         overlayEl.removeAttribute('hidden')
@@ -2200,7 +2221,7 @@ jQuery(function () {
         })
         document.body.style.overflow = 'hidden'
 
-        loadIframe('cover', 0)
+        loadIframe(firstTab.view, firstTab.page)
         $overlay.find('.g-tpp-close').trigger('focus')
       })
 

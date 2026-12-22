@@ -15,7 +15,8 @@ if (!defined('ABSPATH')) {
  * right after. Query vars do not exist yet at that point, so the address is
  * read from REQUEST_URI, as WP::parse_request() does. **A request can name a
  * folio or a page, never a theme**: the theme comes from what the folio stores,
- * and only if an administrator has allowed it. What the visitor may see is
+ * and only if an administrator has allowed it. The theme picker's preview is the
+ * exception, for signed-in authors and still only allowed themes (Preview). What the visitor may see is
  * decided later, in choose_page(), by the same rules as every other folio.
  *
  * A folio on one of Enrove's own themes stops in resolve() and keeps the route
@@ -144,9 +145,10 @@ class Resolver
 			return $folio_id > 0 ? array(self::REST, $folio_id, 0) : null;
 		}
 
-		// The theme picker's preview shows one of Enrove's own themes.
+		// The theme picker's preview. Of one of Enrove's own themes, it is Plugin's.
 		if (isset($vars['enrove_theme_preview'])) {
-			return null;
+			$found = Preview::read_request();
+			return $found ? array_merge(array(self::FRONT), $found) : null;
 		}
 
 		if ($id('folio_id') > 0) {

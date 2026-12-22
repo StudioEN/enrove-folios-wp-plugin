@@ -299,7 +299,7 @@ class Plugin
 		add_action('template_redirect', function () {
 			// Theme picker preview: editors only, with the picker's nonce. The
 			// template reads no request data; it is handed what this checked.
-			if (Utils::get_route_var('enrove_theme_preview') !== '') {
+			if (Utils::get_route_var('enrove_theme_preview') !== '' && !Resolver::is_rendering()) {
 				$preview = $this->read_theme_preview_request();
 				if (is_int($preview)) {
 					status_header($preview);

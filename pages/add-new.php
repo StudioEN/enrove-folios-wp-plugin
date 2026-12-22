@@ -213,8 +213,6 @@ class Add_New extends Page
    */
   public static function display_theme_card(string $id, array $theme, bool $selected, bool $is_tab_stop): void
   {
-    // Preview opens a folio theme on sample content; WordPress themes have none.
-    $has_preview = Catalog::read_choice($id) === '';
     // Radius and border width are the stylesheet's — the inner corners are
     // derived from them there. Only the border colour changes per state, and
     // enrove-main.js swaps exactly these classes when the selection moves.
@@ -241,10 +239,6 @@ class Add_New extends Page
     echo esc_html__('Selected', 'enrove-folios');
     echo '</span>';
     echo '</button>';
-    if (!$has_preview) {
-      echo '</div>';
-      return;
-    }
     /* translators: %s: theme name */
     echo '<button type="button" class="g-theme-preview-btn" data-theme-id="' . esc_attr($id) . '" aria-label="' . esc_attr(sprintf(__('Preview %s theme', 'enrove-folios'), $theme['name'])) . '">';
     echo esc_html__('Preview', 'enrove-folios');
