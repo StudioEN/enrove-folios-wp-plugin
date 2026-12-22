@@ -16,6 +16,7 @@ use Enrove\Utils\Utils;
 use Enrove\Themes\Customize_Preview;
 use Enrove\Wp_Themes\Catalog;
 use Enrove\Wp_Themes\Design;
+use Enrove\Wp_Themes\Publish_Guard;
 
 
 
@@ -173,6 +174,7 @@ class Folio extends Page
       $this->publish_confirm = array(
         'kind' => $is_published ? 'unpublish' : 'publish',
         'count' => $page_count,
+        'problem' => Publish_Guard::get_problem($folio_id, 'publish') !== '' ? Catalog::get_problem_message($folio_id) : '',
       );
       $publish_button_attrs['data-enrove-publish-confirm'] = '';
       $publish_button_attrs['aria-haspopup'] = 'dialog';
@@ -392,6 +394,12 @@ class Folio extends Page
       && !Folio_Page_Publishing::is_folio_live((int) get_post_meta($post_id, 'folio_id', true))
     ) {
       esc_html_e('Publish the folio first. Its pages go live with it.', 'enrove-folios');
+      wp_die();
+    }
+
+    // Nor does a folio go live in a theme it cannot use (Wp_Themes\Publish_Guard).
+    if ($post['post_type'] === 'enrove_folio' && Publish_Guard::get_problem($post_id, $requested_status) !== '') {
+      echo esc_html(Catalog::get_problem_message($post_id));
       wp_die();
     }
 
@@ -659,6 +667,11 @@ class Folio extends Page
       return;
     }
     if ($wp_theme !== '') {
+      // Publish_Guard would keep it unpublished without a word; this says why.
+      if (Publish_Guard::get_problem($id, $post_status) !== '' && $wp_theme === $stored_wp_theme) {
+        wp_send_json(array('code' => 409, 'message' => Catalog::get_problem_message($id)));
+        return;
+      }
       $theme_id = Catalog::THEME_ID;
     } else {
       $theme_id = $theme_choice !== '' ? sanitize_key($theme_choice) : $fields->theme_id;
@@ -2790,7 +2803,13 @@ class Folio extends Page
     }
 
     $count = (int) $this->publish_confirm['count'];
-    if ($this->publish_confirm['kind'] === 'unpublish') {
+    $is_blocked = $this->publish_confirm['problem'] !== '';
+    if ($is_blocked) {
+      $title = __('This folio can’t be published yet', 'enrove-folios');
+      $lead = $this->publish_confirm['problem'];
+      $notes = array();
+      $confirm = __('Choose another theme', 'enrove-folios');
+    } elseif ($this->publish_confirm['kind'] === 'unpublish') {
       $title = __('Unpublish this folio?', 'enrove-folios');
       $lead = $count > 0
         ? sprintf(
@@ -2835,15 +2854,24 @@ class Folio extends Page
         </div>
         <div id="g-publish-desc" class="g-theme-details__body g-dialog-confirm">
           <p class="g-dialog-confirm__lead"><?php echo esc_html($lead); ?></p>
+          <?php if ($notes): ?>
           <ul class="g-dialog-confirm__list">
             <?php foreach ($notes as $note): ?>
               <li><?php echo esc_html($note); ?></li>
             <?php endforeach; ?>
           </ul>
+          <?php endif; ?>
         </div>
         <div class="g-theme-details__footer">
           <button type="button" class="button button-secondary" data-enrove-publish-close><?php esc_html_e('Cancel', 'enrove-folios'); ?></button>
+          <?php if (!$is_blocked): ?>
           <button type="button" class="button button-primary" data-enrove-publish-go><?php echo esc_html($confirm); ?></button>
+          <?php elseif ($this->current_tab() === 'setup'): ?>
+          <?php /* Closes this dialog and opens Change theme. */ ?>
+          <button type="button" class="button button-primary" data-enrove-publish-close data-theme-picker-open><?php echo esc_html($confirm); ?></button>
+          <?php else: ?>
+          <a class="button button-primary" href="<?php echo esc_url(self::get_edit_url((int) $this->folio->ID)); ?>"><?php echo esc_html($confirm); ?></a>
+          <?php endif; ?>
         </div>
       </div>
     </div>

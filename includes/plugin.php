@@ -17,6 +17,7 @@ use Enrove\Themes\Themes_Manager;
 use Enrove\Themes\Theme_Blocks;
 use Enrove\Themes\Site_Theme_Isolation;
 use Enrove\Utils\Utils;
+use Enrove\Wp_Themes\Publish_Guard;
 use Enrove\Wp_Themes\Resolver;
 
 if (!defined('ABSPATH')) {
@@ -264,6 +265,7 @@ class Plugin
 		Customize_Preview::register();
 		// A folio on a WordPress theme: chosen before WordPress loads a theme.
 		Resolver::register();
+		Publish_Guard::register();
 
 		add_filter('admin_body_class', function ($classes) {
 			$classes .= ' enrove';

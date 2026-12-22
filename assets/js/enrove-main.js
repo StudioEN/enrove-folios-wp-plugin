@@ -986,6 +986,10 @@ jQuery(function () {
         savingText: savingLabel,
         savedText: savedLabel,
         errorText: errorLabel
+      }).done(function (result) {
+        if (result && result.code !== 0 && result.message && window.enroveShowToggletip) {
+          window.enroveShowToggletip(publishBtn[0], { message: result.message, type: 'error', duration: 8000 })
+        }
       }).always(function () {
         isManualSave = false
         publishBtn.text(originalLabel)
