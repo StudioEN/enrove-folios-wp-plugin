@@ -65,9 +65,9 @@ jQuery(function () {
   // each page passes its own onSelect.
   const themeCardSelector = '.g-folio__themes .g-folio__theme-option'
 
-  function markThemeCardSelected(card, moveFocus) {
-    const selected = jQuery(card)
-    const cards = selected.closest('.g-folio__themes').find('.g-folio__theme-option')
+  // No card selected: Tab reaches the first.
+  function clearThemeCards(group) {
+    const cards = jQuery(group).find('.g-folio__theme-option')
 
     // hover:border-gray-300 rides along with the resting border colour. It
     // used to be set in the markup only, so the card the page opened on lost
@@ -78,6 +78,14 @@ jQuery(function () {
       .attr('aria-checked', 'false')
       .attr('tabindex', '-1')
     cards.find('.active-badge').addClass('hidden')
+    cards.first().attr('tabindex', '0')
+  }
+
+  function markThemeCardSelected(card, moveFocus) {
+    const selected = jQuery(card)
+    const group = selected.closest('.g-folio__themes')
+    clearThemeCards(group)
+    group.find('.g-folio__theme-option').attr('tabindex', '-1')
 
     selected
       .removeClass('border-gray-200 hover:border-gray-300')
@@ -89,6 +97,11 @@ jQuery(function () {
     if (moveFocus) {
       selected.trigger('focus')
     }
+  }
+
+  // Card values of WordPress themes start with this (Catalog::CHOICE_PREFIX).
+  function isWordPressTheme(themeId) {
+    return String(themeId || '').indexOf('wordpress-theme:') === 0
   }
 
   function bindThemeCards(onSelect) {
@@ -124,6 +137,28 @@ jQuery(function () {
         select(nextCard)
       }
     })
+  }
+
+  // Folio themes | WordPress themes (Add_New::display_theme_kinds()): shows the
+  // panels of the chosen kind, then tells whoever holds the cards.
+  function showThemeKind(root, kind) {
+    jQuery(root).find('[data-theme-kind]').each(function () {
+      this.checked = this.value === kind
+    })
+    jQuery(root).find('[data-theme-kind-panel]').each(function () {
+      this.hidden = this.getAttribute('data-theme-kind-panel') !== kind
+    })
+  }
+
+  jQuery(document).on('change', '[data-theme-kind]', function () {
+    const root = jQuery(this).closest('[data-theme-kinds]')
+    showThemeKind(root, this.value)
+    root.trigger('enrove:theme-kind', [this.value])
+  })
+
+  // The card chosen among those of the kind on show, if there is one.
+  function visibleSelectedCard(root) {
+    return jQuery(root).find('[data-theme-kind-panel]').not('[hidden]').find('.g-folio__theme-option[aria-checked="true"]').first()
   }
 
   // Hover/focus tooltip for icon-only controls. Lives at the top of the file,
@@ -652,7 +687,7 @@ jQuery(function () {
       return
     }
 
-    const nonFolioSaveScopeSelector = '#pages-filter, [data-tab-content-id="pages"]'
+    const nonFolioSaveScopeSelector = '#pages-filter, [data-tab-content-id="pages"], [data-theme-kind-control]'
 
     function isWithinNonFolioSaveScope(element) {
       return jQuery(element).closest(nonFolioSaveScopeSelector).length > 0
@@ -1385,6 +1420,15 @@ jQuery(function () {
       let lastFocusedElement = null
       let stagedThemeId = ''
 
+      // What readers lose between a folio theme and a WordPress theme, either
+      // way (Folio::get_theme_kind_impact()).
+      let kindImpact = {}
+      try {
+        kindImpact = JSON.parse(modal.attr('data-theme-kind-impact') || '{}') || {}
+      } catch (error) {
+        kindImpact = {}
+      }
+
       // Pages whose blocks belong to each theme, as finished sentences keyed
       // by the theme being left (Folio::get_theme_switch_impact()).
       let blockImpact = {}
@@ -1404,8 +1448,10 @@ jQuery(function () {
         }).first()
       }
 
+      // A theme that can no longer be chosen has no card; the Setup tab names it.
       function themeName(themeId) {
-        return String(findCard(themeId).data('theme-name') || themeId)
+        const name = findCard(themeId).data('theme-name')
+        return String(name || (themeId === currentThemeId() ? jQuery('[data-theme-summary-name]').first().text() : themeId))
       }
 
       function fillName(attribute, themeId) {
@@ -1433,7 +1479,13 @@ jQuery(function () {
 
       // What leaving themeId takes off the folio, one sentence per line.
       function impactOfLeaving(themeId) {
-        const items = Array.isArray(blockImpact[themeId]) ? blockImpact[themeId].slice() : []
+        const leavesWordPress = isWordPressTheme(themeId)
+        const items = leavesWordPress === isWordPressTheme(stagedThemeId)
+          ? []
+          : (kindImpact[leavesWordPress ? 'to_folio' : 'to_wordpress'] || []).slice()
+        if (Array.isArray(blockImpact[themeId])) {
+          items.push.apply(items, blockImpact[themeId])
+        }
         if (themeId === 'enrove-proposal' && hasProposalDetails()) {
           items.push(String(confirmBox.attr('data-proposal-details') || ''))
         }
@@ -1498,9 +1550,16 @@ jQuery(function () {
       function stage(themeId) {
         stagedThemeId = themeId
         applyButton.prop('disabled', themeId === currentThemeId())
-        modal.find('[data-theme-staged-name]').text(themeName(themeId))
         showPickScreen()
       }
+
+      // Each kind keeps its own selection, so what Switch theme would do is
+      // always the card in view; with none, there is nothing to switch to.
+      modal.on('enrove:theme-kind', function () {
+        const card = visibleSelectedCard(modal)
+        stagedThemeId = card.length ? String(card.data('theme-id')) : currentThemeId()
+        applyButton.prop('disabled', stagedThemeId === currentThemeId())
+      })
 
       function apply() {
         const themeId = stagedThemeId
@@ -1536,9 +1595,13 @@ jQuery(function () {
         lastFocusedElement = document.activeElement
         const current = currentThemeId()
         const currentCard = findCard(current)
+        modal.find('.g-folio__themes').each(function () {
+          clearThemeCards(this)
+        })
         if (currentCard.length) {
           markThemeCardSelected(currentCard, false)
         }
+        showThemeKind(modal, isWordPressTheme(current) ? 'wordpress' : 'folio')
         stage(current)
 
         modalEl.removeAttribute('hidden')
@@ -1648,9 +1711,70 @@ jQuery(function () {
     syncThemeSpecificCustomizationFields()
     syncSelectedThemeSummary()
 
-    jQuery('#g-active-theme-id').on('change', function () {
+    // To or from a WordPress theme, the Setup tab, the header and the Pages tab
+    // all differ, so the page is loaded again once the change is saved.
+    let savedThemeId = String(jQuery('#g-active-theme-id').val() || '')
+
+    function saveThemeAndReload(field) {
+      clearTimeout(autosaveTimer)
+      isManualSave = true
+      const themeId = field.value
+      const restore = function () {
+        isManualSave = false
+        field.value = savedThemeId
+        refreshSaveButton()
+      }
+
+      ajax('auto_save_enrove_folio', {
+        reload: true,
+        savingText: wp.i18n.__('Switching theme…', 'enrove-folios'),
+        savedText: wp.i18n.__('Theme switched', 'enrove-folios'),
+        errorText: wp.i18n.__('Theme not switched', 'enrove-folios')
+      }).done(function (result) {
+        if (result && result.code === 0) {
+          savedThemeId = themeId
+        } else {
+          restore()
+        }
+      }).fail(restore)
+    }
+
+    jQuery('#g-active-theme-id').on('change', function (event) {
+      if (isWordPressTheme(this.value) || isWordPressTheme(savedThemeId)) {
+        // The form's own change handler would autosave as well.
+        event.stopPropagation()
+        saveThemeAndReload(this)
+        return
+      }
+      savedThemeId = this.value
       syncThemeSpecificCustomizationFields()
       syncSelectedThemeSummary()
+    })
+
+    // Colours: the text field holds the value, and the swatch picks one.
+    folioForm.on('input', '[data-color-swatch]', function () {
+      jQuery(this).removeClass('is-empty').closest('[data-color-field]').find('[data-color-value]').val(this.value).trigger('input')
+    })
+    folioForm.on('input change', '[data-color-value]', function (event) {
+      let value = this.value.trim()
+      if (event.type === 'change') {
+        if (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) {
+          value = '#' + value
+          this.value = value
+          jQuery(this).trigger('input')
+        }
+        if (value !== '' && !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
+          this.setAttribute('aria-invalid', 'true')
+        }
+      } else {
+        this.removeAttribute('aria-invalid')
+      }
+      const swatch = jQuery(this).closest('[data-color-field]').find('[data-color-swatch]')
+      const isColor = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)
+      swatch.toggleClass('is-empty', !isColor)
+      if (isColor) {
+        swatch.val(value.length === 4 ? value.replace(/[0-9a-f]/gi, '$&$&') : value)
+      }
     })
 
     bindThemeCards(function (card) {
@@ -1672,12 +1796,19 @@ jQuery(function () {
       })
     }
 
-    bindThemeCards(function (card) {
-      const selectedThemeId = card.data('theme-id')
+    const addNewForm = jQuery('#g-add-new-theme-id').closest('form')
 
-      jQuery('[name="themeId"]').val(selectedThemeId)
-      jQuery('#g-folio-selected-theme-name').text(card.data('theme-name') || '')
+    function chooseNewTheme(card) {
+      const selectedThemeId = card.length ? String(card.data('theme-id')) : ''
+
+      jQuery('#g-add-new-theme-id').val(selectedThemeId)
+      addNewForm.find('button[type="submit"]').prop('disabled', selectedThemeId === '')
       syncAddNewThemeSpecificFields(selectedThemeId)
+    }
+
+    bindThemeCards(chooseNewTheme)
+    addNewForm.on('enrove:theme-kind', function () {
+      chooseNewTheme(visibleSelectedCard(addNewForm))
     })
 
     const initialSelectedCard = jQuery(themeCardSelector + '[aria-checked="true"]').first()

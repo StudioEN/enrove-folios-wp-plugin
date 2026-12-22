@@ -9,6 +9,7 @@ use Enrove\Pages\Overview;
 use Enrove\Pages\Page;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
+use Enrove\Wp_Themes\Catalog;
 
 if (!defined('ABSPATH')) {
 	exit; // Exit if accessed directly.
@@ -313,6 +314,43 @@ class All_Folios extends Page
 		return Request::key('theme_id');
 	}
 
+	/** The folder name of the WordPress theme the list is filtered by, or ''. */
+	private function get_current_wp_theme_filter()
+	{
+		return Catalog::sanitize_slug(Request::text('wp_theme'));
+	}
+
+	/** Query arguments for the theme filter, and none when there is no filter. */
+	private function get_theme_filter_query()
+	{
+		$wp_theme = $this->get_current_wp_theme_filter();
+		if ($wp_theme !== '') {
+			return array('meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Which WordPress theme a folio uses is meta; one page of 20 folios.
+				array('key' => 'theme_id', 'value' => Catalog::THEME_ID),
+				array('key' => Catalog::META_THEME, 'value' => $wp_theme),
+			));
+		}
+
+		$theme_id = $this->get_current_theme_filter();
+
+		// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- theme_id is how a folio names its theme; filtering by it is a meta query by design.
+		return $theme_id !== '' ? array('meta_key' => 'theme_id', 'meta_value' => $theme_id) : array();
+	}
+
+	/**
+	 * Sorted by theme, folios on WordPress themes come together, and this puts
+	 * them in the order of those themes.
+	 */
+	public function sort_wp_themes($orderby, $query)
+	{
+		global $wpdb;
+
+		return $orderby . $wpdb->prepare(
+			", (SELECT wp_theme.meta_value FROM {$wpdb->postmeta} wp_theme WHERE wp_theme.post_id = {$wpdb->posts}.ID AND wp_theme.meta_key = %s LIMIT 1)",
+			Catalog::META_THEME
+		) . ($query->get('order') === 'ASC' ? ' ASC' : ' DESC');
+	}
+
 	private function get_status_counts()
 	{
 		// 'readable', as on core's lists: someone else's private folios count
@@ -382,13 +420,7 @@ class All_Folios extends Page
 			$query_args['s'] = $search;
 		}
 
-		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- theme_id is how a folio names its theme; filtering by it is a meta query by design.
-		$theme_filter = $this->get_current_theme_filter();
-		if ($theme_filter !== '') {
-			$query_args['meta_key'] = 'theme_id';
-			$query_args['meta_value'] = $theme_filter;
-		}
-		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		$query_args = array_merge($query_args, $this->get_theme_filter_query());
 
 		$collection_tags = $this->get_current_collection_tags();
 		if (!empty($collection_tags)) {
@@ -402,7 +434,15 @@ class All_Folios extends Page
 			);
 		}
 
-		return new \WP_Query($query_args);
+		if ($orderby !== 'theme_name') {
+			return new \WP_Query($query_args);
+		}
+
+		add_filter('posts_orderby', array($this, 'sort_wp_themes'), 10, 2);
+		$query = new \WP_Query($query_args);
+		remove_filter('posts_orderby', array($this, 'sort_wp_themes'));
+
+		return $query;
 	}
 
 	private function get_page_counts_for_folio_ids($folio_ids)
@@ -473,13 +513,7 @@ class All_Folios extends Page
 			$ids_query_args['s'] = $search;
 		}
 
-		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- theme_id is how a folio names its theme; filtering by it is a meta query by design.
-		$theme_filter = $this->get_current_theme_filter();
-		if ($theme_filter !== '') {
-			$ids_query_args['meta_key'] = 'theme_id';
-			$ids_query_args['meta_value'] = $theme_filter;
-		}
-		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.SlowDBQuery.slow_db_query_meta_value
+		$ids_query_args = array_merge($ids_query_args, $this->get_theme_filter_query());
 
 		$collection_tags = $this->get_current_collection_tags();
 		if (!empty($collection_tags)) {
@@ -547,6 +581,7 @@ class All_Folios extends Page
 			'orderby' => $column,
 			'order' => $next_order,
 			'theme_id' => $this->get_current_theme_filter(),
+			'wp_theme' => $this->get_current_wp_theme_filter(),
 			'collection_tag' => $this->get_collection_tag_query_arg($this->get_current_collection_tags()),
 		), function ($value) {
 			return $value !== null;
@@ -633,6 +668,7 @@ class All_Folios extends Page
 			'order' => $order !== 'DESC' ? $order : null,
 			'paged' => $paged > 1 ? $paged : null,
 			'theme_id' => $this->get_current_theme_filter(),
+			'wp_theme' => $this->get_current_wp_theme_filter(),
 			'collection_tag' => $this->get_collection_tag_query_arg($this->get_current_collection_tags()),
 			'bulk_action' => $action,
 			'bulk_count' => $updated_count,
@@ -1129,6 +1165,7 @@ class All_Folios extends Page
 						'orderby' => $orderby !== 'modified' ? $orderby : null,
 						'order' => $order !== 'DESC' ? $order : null,
 						'theme_id' => $this->get_current_theme_filter(),
+						'wp_theme' => $this->get_current_wp_theme_filter(),
 						'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
 					), function ($value) {
 						return $value !== null;
@@ -1179,6 +1216,7 @@ class All_Folios extends Page
 							'orderby' => $orderby !== 'modified' ? $orderby : null,
 							'order' => $order !== 'DESC' ? $order : null,
 							'theme_id' => $this->get_current_theme_filter(),
+							'wp_theme' => $this->get_current_wp_theme_filter(),
 							'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
 							'paged' => '%#%',
 						), function ($value) {
@@ -1287,7 +1325,6 @@ class All_Folios extends Page
 							$post_id = (int) $post->ID;
 							$post_status = (string) get_post_status($post_id);
 							$title = get_the_title($post_id);
-							$theme_id = (string) get_post_meta($post_id, 'theme_id', true);
 							$edit_url = Folio::get_edit_url($post_id);
 							$pages_url = $this->get_folio_pages_url($post_id);
 							$page_count = (int) ($page_counts[$post_id] ?? 0);
@@ -1402,12 +1439,7 @@ class All_Folios extends Page
 								<td class="<?php echo esc_attr($this->column_classes('theme_name', $hidden_columns)); ?>"
 									data-colname="<?php esc_attr_e('Theme Name', 'enrove-folios'); ?>">
 									<?php
-									$all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
-									if (isset($all_themes[$theme_id])) {
-										echo esc_html($all_themes[$theme_id]['name']);
-									} else {
-										echo esc_html($theme_id) . ' ' . esc_html__('(Unknown)', 'enrove-folios');
-									}
+									echo wp_kses_post(Folio_List_Table::get_theme_name_html($post_id));
 									?>
 								</td>
 								<td class="<?php echo esc_attr($this->column_classes('collection_tags', $hidden_columns)); ?>"
@@ -1519,6 +1551,7 @@ class All_Folios extends Page
 							'orderby' => $orderby !== 'modified' ? $orderby : null,
 							'order' => $order !== 'DESC' ? $order : null,
 							'theme_id' => $this->get_current_theme_filter(),
+							'wp_theme' => $this->get_current_wp_theme_filter(),
 							'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
 							'paged' => '%#%',
 						), function ($value) {

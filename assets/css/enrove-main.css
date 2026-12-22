@@ -1062,16 +1062,6 @@ body.enrove .g-tooltip-button[data-tooltip-placement="right"].is-tooltip-visible
   scrollbar-gutter: stable;
 }
 
-.g-folio__themes-desc {
-  margin: 0;
-  color: var(--g-gray-90);
-}
-
-.g-folio__themes-selected {
-  margin: 8px 0 0;
-  color: var(--g-gray-70);
-}
-
 .g-folio__theme-option {
   appearance: none;
   -webkit-appearance: none;
@@ -1140,6 +1130,22 @@ body.enrove .g-tooltip-button[data-tooltip-placement="right"].is-tooltip-visible
 .g-folio__themes {
   scrollbar-width: thin;
   scrollbar-color: var(--g-gray-20) var(--g-gray-5);
+}
+
+/* Without WordPress themes to choose there is no control above the cards. */
+[data-theme-kind-control] + [data-theme-kind-panel] .g-folio__themes,
+[data-theme-kind-panel] + [data-theme-kind-panel] .g-folio__themes {
+  margin-top: 10px;
+}
+
+.g-folio__themes-empty {
+  margin-top: 20px;
+}
+
+/* A WordPress theme's screenshot is a page from its top; the crop keeps that. */
+.g-folio__theme-option[data-theme-id^="wordpress-theme:"] img,
+.g-themes-card--wp .g-themes-card-thumb img {
+  object-position: top;
 }
 
 /* Add New footer: the sample-content toggle rides on the leading edge of the
@@ -1404,6 +1410,182 @@ body.enrove .g-folio__sample-info .dashicons {
   color: var(--g-text-muted);
   font-size: 12px;
   white-space: nowrap;
+}
+
+/* A WordPress theme's card is not a button: it holds a link and a checkbox. */
+.g-themes-card--wp {
+  cursor: default;
+}
+
+.g-themes-card--wp:hover {
+  border-color: var(--g-border);
+  box-shadow: none;
+  transform: none;
+}
+
+.g-themes-card--wp:not(.is-allowed) .g-themes-card-thumb img {
+  opacity: 0.55;
+}
+
+.g-themes-card-allow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--g-text);
+}
+
+body.enrove .g-themes-card-allow input {
+  margin: 0;
+}
+
+.g-themes-kind {
+  margin-top: 16px;
+}
+
+.g-themes-kind[hidden] {
+  display: none;
+}
+
+.g-themes-kind__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.g-themes-kind__head .button {
+  flex: none;
+}
+
+body.enrove .g-themes-kind__desc {
+  max-width: 80ch;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--g-text-muted);
+}
+
+.g-themes-kind > .grid,
+.g-themes-kind > .g-themes-empty {
+  margin-top: 16px;
+}
+
+body.enrove .g-themes-kind > .grid + .g-themes-kind__desc {
+  margin-top: 16px;
+}
+
+.g-themes-kind__problem {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--g-yellow-30);
+  border-radius: 8px;
+  background: var(--g-yellow-0);
+  color: var(--g-yellow-70);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.g-themes-kind__problem a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .g-themes-kind__head {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+/* A theme without a screenshot keeps its empty frame, not a broken image. */
+.g-theme-picker-summary__thumb-image[src=""],
+.g-dialog-confirm__thumb[src=""] {
+  visibility: hidden;
+}
+
+/* Which kind of theme a folio is on, or what is wrong with it. */
+.g-theme-note {
+  font-size: 12px;
+  color: var(--g-text-muted);
+}
+
+.g-theme-note--problem,
+body.enrove .g-theme-picker-summary__description.g-theme-note--problem {
+  color: var(--g-red-50);
+}
+
+/* A folio's own colours on a WordPress theme: name, swatch, value. */
+.g-colors {
+  display: grid;
+  gap: 8px;
+}
+
+.g-colors__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.g-colors__row label {
+  flex: 1;
+}
+
+body.enrove .g-colors__swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--g-gray-40);
+  border-radius: 6px;
+  background: none;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+body.enrove .g-colors__swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+body.enrove .g-colors__swatch::-webkit-color-swatch {
+  border: 0;
+}
+
+body.enrove .g-colors__swatch::-moz-color-swatch {
+  border: 0;
+}
+
+/* Nothing chosen: struck through, as an empty swatch would read as white. */
+body.enrove .g-colors__swatch.is-empty {
+  background: linear-gradient(to top right, transparent 47%, var(--g-red-40) 47%, var(--g-red-40) 53%, transparent 53%);
+}
+
+body.enrove .g-colors__swatch.is-empty::-webkit-color-swatch {
+  opacity: 0;
+}
+
+body.enrove .g-colors__swatch.is-empty::-moz-color-swatch {
+  opacity: 0;
+}
+
+body.enrove .g-colors__swatch:focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 2px;
+}
+
+body.enrove .g-colors__value {
+  flex: none;
+  width: 104px;
+  margin: 0;
+}
+
+body.enrove .g-colors__value[aria-invalid="true"] {
+  border-color: var(--g-red-40);
 }
 
 .g-themes-tag {
@@ -2435,7 +2617,7 @@ body.enrove .g-import__status {
   }
 
   .g-import__type {
-    flex: 1 1 0;
+    flex: 1 1 auto;
     text-align: center;
   }
 

@@ -34,6 +34,12 @@ class Catalog
 	/** Block themes need the global styles of WordPress 6.6; below it this is not offered. */
 	const MIN_WP = '6.6';
 
+	/** Who may allow a theme: whoever could activate it, which runs the same code. */
+	const CAPABILITY = 'switch_themes';
+
+	/** What forms send for a WordPress theme: this, then its folder name. */
+	const CHOICE_PREFIX = self::THEME_ID . ':';
+
 	/** First listed page of each folio, for this request. */
 	private static $first_pages = array();
 
@@ -80,16 +86,90 @@ class Catalog
 		update_option(self::OPTION, array_values(array_unique($slugs)));
 	}
 
+	public static function set_is_allowed(string $slug, bool $is_allowed): void
+	{
+		$others = array_diff(static::get_allowed(), array($slug));
+		static::set_allowed($is_allowed ? array_merge($others, array($slug)) : $others);
+	}
+
 	/**
-	 * Installed block themes, by folder name.
+	 * Installed block themes, by folder name. On multisite, only those the
+	 * network lets this site use.
 	 *
 	 * @return \WP_Theme[]
 	 */
 	public static function get_installed(): array
 	{
-		return array_filter(wp_get_themes(array('errors' => false)), static function ($theme) {
+		return array_filter(wp_get_themes(array('errors' => false, 'allowed' => true)), static function ($theme) {
 			return $theme->is_block_theme();
 		});
+	}
+
+	/**
+	 * The themes a folio can be given now, by folder name.
+	 *
+	 * @return \WP_Theme[]
+	 */
+	public static function get_usable(): array
+	{
+		return array_filter(static::get_installed(), static function ($theme) {
+			return static::get_problem($theme->get_stylesheet()) === '';
+		});
+	}
+
+	/** A theme as Themes_Manager describes its own, for a card in a dialog. */
+	public static function describe(\WP_Theme $theme): array
+	{
+		return array(
+			'name' => (string) $theme->get('Name'),
+			'description' => __('WordPress theme. The site itself keeps its own theme.', 'enrove-folios'),
+			'thumbnail_url' => (string) $theme->get_screenshot(),
+		);
+	}
+
+	/** The value a form sends for a WordPress theme. */
+	public static function get_choice(string $slug): string
+	{
+		return self::CHOICE_PREFIX . $slug;
+	}
+
+	/** The folder name in a value a form sent, or '' when it names no WordPress theme. */
+	public static function read_choice(string $choice): string
+	{
+		return strpos($choice, self::CHOICE_PREFIX) === 0 ? static::sanitize_slug(substr($choice, strlen(self::CHOICE_PREFIX))) : '';
+	}
+
+	/**
+	 * How many folios use each WordPress theme, trashed ones left out.
+	 *
+	 * @return int[] By folder name.
+	 */
+	public static function count_folios(): array
+	{
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A GROUP BY count no WP API provides, run once per Themes screen view.
+		$rows = $wpdb->get_results($wpdb->prepare(
+			"SELECT wp_theme.meta_value AS slug, COUNT(*) AS total
+			   FROM {$wpdb->posts} p
+			   INNER JOIN {$wpdb->postmeta} kind ON kind.post_id = p.ID AND kind.meta_key = 'theme_id' AND kind.meta_value = %s
+			   INNER JOIN {$wpdb->postmeta} wp_theme ON wp_theme.post_id = p.ID AND wp_theme.meta_key = %s
+			  WHERE p.post_type = 'enrove_folio'
+			    AND p.post_status NOT IN ('auto-draft', 'trash', 'inherit')
+			  GROUP BY wp_theme.meta_value",
+			self::THEME_ID,
+			self::META_THEME
+		), ARRAY_A);
+
+		return array_map('intval', array_column((array) $rows, 'total', 'slug'));
+	}
+
+	/** A theme's name, or its folder name when it is not installed. */
+	public static function get_name(string $slug): string
+	{
+		$theme = $slug !== '' ? wp_get_theme($slug) : null;
+
+		return $theme && $theme->exists() ? (string) $theme->get('Name') : $slug;
 	}
 
 	/**
@@ -103,7 +183,7 @@ class Catalog
 		}
 
 		$theme = $slug !== '' ? wp_get_theme($slug) : null;
-		if (!$theme || !$theme->exists() || $theme->errors()) {
+		if (!$theme || !$theme->exists() || $theme->errors() || !$theme->is_allowed()) {
 			return 'not_installed';
 		}
 		if (!in_array($slug, static::get_allowed(), true)) {
@@ -164,13 +244,13 @@ class Catalog
 				return sprintf(__('Its WordPress theme, %s, is not installed. Install it again, or choose another theme for the folio.', 'enrove-folios'), $slug);
 			case 'not_allowed':
 				/* translators: %s: a theme's name */
-				return sprintf(__('%s is not allowed for folios. An administrator can allow it on Enrove Folios → Themes.', 'enrove-folios'), wp_get_theme($slug)->get('Name'));
+				return sprintf(__('%s is not allowed for folios. An administrator can allow it on Enrove Folios → Themes.', 'enrove-folios'), static::get_name($slug));
 			case 'not_block_theme':
 				/* translators: %s: a theme's name */
-				return sprintf(__('%s is not a block theme, and folios can use only those.', 'enrove-folios'), wp_get_theme($slug)->get('Name'));
+				return sprintf(__('%s is not a block theme, and folios can use only those.', 'enrove-folios'), static::get_name($slug));
 			case 'requirements':
 				/* translators: %s: a theme's name */
-				return sprintf(__('%s needs a newer version of WordPress or PHP than this site has.', 'enrove-folios'), wp_get_theme($slug)->get('Name'));
+				return sprintf(__('%s needs a newer version of WordPress or PHP than this site has.', 'enrove-folios'), static::get_name($slug));
 		}
 
 		return __('This folio has no pages to show yet.', 'enrove-folios');

@@ -1,9 +1,9 @@
 /**
  * Enrove → Themes.
  *
- * Two independent enhancements, each a no-op when its markup is absent: the
- * theme details dialog on the Themes tab, and the contents rail's
- * current-section marker on the Spec and Playbook tabs. Both used to be
+ * Independent enhancements, each a no-op when its markup is absent: the theme
+ * details dialog and the Allow for folios checkboxes on the Themes tab, and the
+ * contents rail's current-section marker on the Spec and Playbook tabs. Two used to be
  * inline <script> blocks in pages/themes.php; enqueued only on that screen by
  * modules/enrove-main/module.php.
  */
@@ -213,6 +213,77 @@
     }
     if (target.closest('[data-enrove-theme-close]')) {
       dialog.close();
+    }
+  });
+})();
+
+// ── Allow for folios ───────────────────────────────────────────────────────
+// Each checkbox saves as it changes. Turning off a theme that folios use asks
+// first, as their readers lose sight of them.
+(function () {
+  var grid = document.querySelector('[data-wp-themes]');
+  var modal = document.getElementById('g-disallow-theme');
+  if (!grid || !modal || typeof window.enroveDialog !== 'function') return;
+
+  var pending = null;
+  var dialog = window.enroveDialog(modal, {
+    onClose: function () {
+      if (pending) pending.checked = true;
+      pending = null;
+    },
+  });
+
+  function save(box) {
+    var body = new FormData();
+    body.append('action', 'enrove_allow_wp_theme');
+    body.append('enrove_nonce', grid.getAttribute('data-nonce'));
+    body.append('theme', box.getAttribute('data-allow-theme'));
+    body.append('allowed', box.checked ? '1' : '0');
+    box.disabled = true;
+
+    window.fetch(window.ajaxurl, { method: 'POST', credentials: 'same-origin', body: body })
+      .then(function (response) { return response.json(); })
+      .then(function (result) {
+        if (!result || !result.success) throw new Error((result && result.data && result.data.message) || '');
+        box.closest('.g-themes-card').classList.toggle('is-allowed', box.checked);
+        window.enroveShowToast(result.data.message, 'success');
+      })
+      .catch(function (error) {
+        box.checked = !box.checked;
+        // A reply that was not JSON has a message only a developer can read.
+        var message = error instanceof SyntaxError || error instanceof TypeError ? '' : error.message;
+        window.enroveShowToast(message || wp.i18n.__('Could not save. Reload the page and try again.', 'enrove-folios'), 'error', 6000);
+      })
+      .then(function () {
+        box.disabled = false;
+        box.focus();
+      });
+  }
+
+  grid.addEventListener('change', function (event) {
+    var box = event.target.closest('[data-allow-theme]');
+    if (!box) return;
+
+    var warning = box.getAttribute('data-in-use');
+    if (box.checked || !warning) {
+      save(box);
+      return;
+    }
+
+    var title = modal.querySelector('[data-title]');
+    title.textContent = title.getAttribute('data-title').split('%s').join(box.getAttribute('data-theme-name'));
+    modal.querySelector('[data-disallow-lead]').textContent = warning;
+    pending = box;
+    dialog.open();
+  });
+
+  modal.addEventListener('click', function (event) {
+    if (event.target.closest('[data-disallow-close]')) dialog.close();
+    if (event.target.closest('[data-disallow-confirm]') && pending) {
+      var box = pending;
+      pending = null;
+      dialog.close();
+      save(box);
     }
   });
 })();

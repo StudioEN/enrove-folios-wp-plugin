@@ -7,6 +7,8 @@ use Enrove\Menu\Menu_Manager;
 use Enrove\Menu\Add_New_Menu_Item;
 use Enrove\Utils\Request;
 use Enrove\Contents\FolioPage\Import;
+use Enrove\Wp_Themes\Catalog;
+use Enrove\Wp_Themes\Starters;
 
 
 if (!defined('ABSPATH')) {
@@ -57,18 +59,25 @@ class Add_New extends Page
       $default_theme_id = (string) array_key_first($themes);
     }
 
-    $theme_id = isset($_POST['themeId']) ? sanitize_key(wp_unslash($_POST['themeId'])) : $default_theme_id;
-    if (empty($theme_id) || !isset($themes[$theme_id])) {
+    $choice = isset($_POST['themeId']) ? sanitize_text_field(wp_unslash($_POST['themeId'])) : $default_theme_id;
+    $wp_theme = Catalog::read_choice($choice);
+    $starter = $wp_theme !== '' && isset($_POST['starter']) ? sanitize_key(wp_unslash($_POST['starter'])) : Starters::BLANK;
+    $theme_id = $wp_theme !== '' ? Catalog::THEME_ID : sanitize_key($choice);
+    if ($wp_theme !== '' ? Catalog::get_problem($wp_theme) !== '' : !isset($themes[$theme_id])) {
       wp_die(esc_html__('Invalid theme selection.', 'enrove-folios'));
     }
     // Any theme shipping a sample-content.php can be seeded. The definition
     // is null for themes that ship none, which also disables the request.
     $sample_content = \Enrove\Themes\Themes_Manager::get_sample_content($theme_id);
+    $starter_pages = Starters::get_pages($starter);
+    if ($starter_pages) {
+      $sample_content = array('subtitle' => '', 'folio_meta' => Starters::get_folio_meta($starter), 'pages' => $starter_pages);
+    }
     // `seed_sample_content` is the current field; `seed_proposal_sample` is
     // the one this flow used while only enrove-proposal could be seeded, still
     // accepted so a form submitted from a cached page keeps working. The
     // paired hidden input means '0' arrives when the box is unticked.
-    $seed_requested = false;
+    $seed_requested = !empty($starter_pages);
     foreach (array('seed_sample_content', 'seed_proposal_sample') as $field) {
       if (isset($_POST[$field]) && '1' === sanitize_key(wp_unslash($_POST[$field]))) {
         $seed_requested = true;
@@ -115,7 +124,7 @@ class Add_New extends Page
       $title = $import['items'][0]['post']->post_title;
     }
     if ($title === '') {
-      $title = \Enrove\Themes\Themes_Manager::get_default_folio_title($theme_id);
+      $title = $wp_theme !== '' ? Starters::get_folio_title($importing ? Starters::BLANK : $starter) : \Enrove\Themes\Themes_Manager::get_default_folio_title($theme_id);
     }
 
     $fields = array(
@@ -132,6 +141,10 @@ class Add_New extends Page
         'copyright' => '',
       ),
     );
+
+    if ($wp_theme !== '') {
+      $fields['meta_input'][Catalog::META_THEME] = $wp_theme;
+    }
 
     if ($theme_id === 'enrove-proposal') {
       $fields['meta_input']['proposal_show_in_page_nav'] = '1';
@@ -195,10 +208,13 @@ class Add_New extends Page
    * so choosing a theme looks and behaves the same in both. Must sit inside a
    * `.g-folio__themes` radiogroup; enrove-main.js moves the selection.
    *
-   * @param array $theme A Themes_Manager::get_all_themes() entry.
+   * @param array $theme A Themes_Manager::get_all_themes() entry, or Catalog::describe().
+   * @param bool  $is_tab_stop The one card Tab reaches: the selected one, or the first.
    */
-  public static function display_theme_card(string $id, array $theme, bool $selected): void
+  public static function display_theme_card(string $id, array $theme, bool $selected, bool $is_tab_stop): void
   {
+    // Preview opens a folio theme on sample content; WordPress themes have none.
+    $has_preview = Catalog::read_choice($id) === '';
     // Radius and border width are the stylesheet's — the inner corners are
     // derived from them there. Only the border colour changes per state, and
     // enrove-main.js swaps exactly these classes when the selection moves.
@@ -212,9 +228,11 @@ class Add_New extends Page
                data-theme-description="' . esc_attr($theme['description'] ?? '') . '"
                role="radio"
                aria-checked="' . ($selected ? 'true' : 'false') . '"
-               tabindex="' . ($selected ? '0' : '-1') . '">';
+               tabindex="' . ($is_tab_stop ? '0' : '-1') . '">';
     echo '<div class="g-folio__theme-option-thumb overflow-hidden border-b border-gray-200">';
-    echo '<img src="' . esc_url($theme['thumbnail_url']) . '" alt="' . esc_attr($theme['name']) . '" class="object-cover w-full h-full" loading="lazy" />';
+    if ($theme['thumbnail_url'] !== '') {
+      echo '<img src="' . esc_url($theme['thumbnail_url']) . '" alt="" class="object-cover w-full h-full" loading="lazy" />';
+    }
     echo '</div>';
     echo '<div class="g-folio__theme-option-name p-2 text-center text-sm font-medium text-gray-900 bg-gray-50/50">';
     echo esc_html($theme['name']);
@@ -223,6 +241,10 @@ class Add_New extends Page
     echo esc_html__('Selected', 'enrove-folios');
     echo '</span>';
     echo '</button>';
+    if (!$has_preview) {
+      echo '</div>';
+      return;
+    }
     /* translators: %s: theme name */
     echo '<button type="button" class="g-theme-preview-btn" data-theme-id="' . esc_attr($id) . '" aria-label="' . esc_attr(sprintf(__('Preview %s theme', 'enrove-folios'), $theme['name'])) . '">';
     echo esc_html__('Preview', 'enrove-folios');
@@ -230,11 +252,82 @@ class Add_New extends Page
     echo '</div>';
   }
 
+  /**
+   * Folio themes | WordPress themes. enrove-main.js shows the matching
+   * [data-theme-kind-panel] elements of the same [data-theme-kinds].
+   *
+   * @param string $selected 'folio' or 'wordpress'.
+   */
+  public static function display_theme_kinds(string $selected): void
+  {
+    $kinds = array(
+      'folio' => __('Folio themes', 'enrove-folios'),
+      'wordpress' => __('WordPress themes', 'enrove-folios'),
+    );
+    ?>
+    <div class="g-import__types" role="radiogroup" data-theme-kind-control aria-label="<?php esc_attr_e('Kind of theme', 'enrove-folios'); ?>">
+      <?php foreach ($kinds as $kind => $label): ?>
+        <label class="g-import__type">
+          <input type="radio" name="enrove_theme_kind" value="<?php echo esc_attr($kind); ?>" data-theme-kind <?php checked($selected, $kind); ?> />
+          <span><?php echo esc_html($label); ?></span>
+        </label>
+      <?php endforeach; ?>
+    </div>
+    <?php
+  }
+
+  /**
+   * Both kinds of theme to choose from, behind display_theme_kinds(). Without
+   * WordPress themes to offer, the folio themes alone.
+   *
+   * @param string $current      The chosen theme's card value; '' for none.
+   * @param bool   $preselect_wp Select the first WordPress theme, so that its tab opens on a choice.
+   */
+  public static function display_theme_picker(string $current, bool $preselect_wp): void
+  {
+    $themes = \Enrove\Themes\Themes_Manager::get_all_themes();
+    $kind = $current !== '' && !isset($themes[$current]) ? 'wordpress' : 'folio';
+    $can_allow = current_user_can(Catalog::CAPABILITY);
+    $wp_themes = array();
+    foreach (Catalog::get_usable() as $slug => $theme) {
+      $wp_themes[Catalog::get_choice((string) $slug)] = Catalog::describe($theme);
+    }
+
+    $has_kinds = $kind === 'wordpress' || $wp_themes || (Catalog::is_supported() && $can_allow);
+    if ($has_kinds) {
+      self::display_theme_kinds($kind);
+    }
+
+    $groups = array('folio' => $themes);
+    if ($has_kinds) {
+      $groups['wordpress'] = $wp_themes;
+    }
+    foreach ($groups as $group => $cards) {
+      echo '<div data-theme-kind-panel="' . esc_attr($group) . '"' . ($group === $kind ? '' : ' hidden') . '>';
+      if ($cards) {
+        $first = (string) array_key_first($cards);
+        $selected = isset($cards[$current]) ? $current : ($group === 'wordpress' && $preselect_wp ? $first : '');
+        echo '<div class="g-folio__themes" role="radiogroup" aria-label="' . esc_attr($group === 'folio' ? __('Folio themes', 'enrove-folios') : __('WordPress themes', 'enrove-folios')) . '">';
+        foreach ($cards as $id => $theme) {
+          $id = (string) $id;
+          self::display_theme_card($id, $theme, $id === $selected, $id === ($selected !== '' ? $selected : $first));
+        }
+        echo '</div>';
+      } else {
+        echo '<div class="g-themes-empty g-folio__themes-empty"><p>' . esc_html__('No WordPress themes are allowed for folios yet.', 'enrove-folios');
+        if ($can_allow) {
+          echo ' <a href="' . esc_url(Themes::get_kind_url('wordpress')) . '">' . esc_html__('Choose which to allow', 'enrove-folios') . '</a>';
+        }
+        echo '</p></div>';
+      }
+      echo '</div>';
+    }
+  }
+
   public function display__themes()
   {
     $themes = \Enrove\Themes\Themes_Manager::get_all_themes();
     $first_theme_id = '';
-    $first_theme_name = '';
     if (!empty($themes)) {
       $saved_default = (string) get_option('enrove_default_theme_id', '');
       if ($saved_default !== '' && isset($themes[$saved_default])) {
@@ -242,18 +335,12 @@ class Add_New extends Page
       } else {
         $first_theme_id = (string) array_key_first($themes);
       }
-
-      if ($first_theme_id !== '' && isset($themes[$first_theme_id]['name'])) {
-        $first_theme_name = (string) $themes[$first_theme_id]['name'];
-      }
     }
 
     if (empty($themes)) {
       echo '<p>' . esc_html__('No themes available. Please install a theme first.', 'enrove-folios') . '</p>';
       return;
     }
-
-    $theme_count = count($themes);
 
     // One toggle per theme that ships sample-content.php. Only the toggle for
     // the selected theme is visible; enrove-main.js swaps them on selection via
@@ -266,31 +353,11 @@ class Add_New extends Page
       }
     }
 ?>
-<p class="g-folio__themes-desc">
-  <?php
-  $themes_help_text = sprintf(
-    /* translators: %s: number of available themes */
-    _n('Choose a theme to get started. %s theme available.', 'Choose a theme to get started. %s themes available.', $theme_count, 'enrove-folios'),
-    number_format_i18n($theme_count)
-  );
-  echo esc_html($themes_help_text);
-  ?>
-</p>
-<p class="g-folio__themes-selected">
-  <?php echo esc_html__('Selected theme:', 'enrove-folios'); ?>
-  <strong id="g-folio-selected-theme-name"><?php echo esc_html($first_theme_name); ?></strong>
-</p>
-<form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" data-enrove-import-target>
+<form action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post" data-enrove-import-target data-theme-kinds>
   <?php wp_nonce_field('enrove_create_folio_action', 'enrove_nonce'); ?>
   <input type="hidden" name="action" value="enrove_create_folio" />
 
-  <div class="g-folio__themes" role="radiogroup" aria-label="<?php echo esc_attr__('Available themes', 'enrove-folios'); ?>">
-    <?php
-    foreach ($themes as $id => $theme) {
-      self::display_theme_card((string) $id, $theme, $id === $first_theme_id);
-    }
-?>
-  </div>
+  <?php self::display_theme_picker($first_theme_id, true); ?>
   <input type="hidden" id="g-add-new-theme-id" name="themeId" value="<?php echo esc_attr($first_theme_id)?>" />
   <div class="g-folio__theme-button">
     <?php
@@ -329,6 +396,18 @@ class Add_New extends Page
       <?php endif; ?>
     </div>
     <?php endforeach; ?>
+    <?php /* What a folio on a WordPress theme starts with, where a folio theme
+             has its sample content. */ ?>
+    <div class="g-folio__sample-toggle" data-theme-kind-panel="wordpress" hidden>
+      <div class="g-import__types" role="radiogroup" aria-label="<?php esc_attr_e('Start with', 'enrove-folios'); ?>">
+        <?php foreach (Starters::get_labels() as $starter => $label): ?>
+        <label class="g-import__type">
+          <input type="radio" name="starter" value="<?php echo esc_attr($starter); ?>" <?php checked($starter, Starters::BLANK); ?> />
+          <span><?php echo esc_html($label); ?></span>
+        </label>
+        <?php endforeach; ?>
+      </div>
+    </div>
     <?php if (Import::get_post_types()) : ?>
     <?php /* Starting from existing posts takes the sample toggle's place once
              they are selected: a folio starts one way or the other.

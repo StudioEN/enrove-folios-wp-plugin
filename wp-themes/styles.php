@@ -21,6 +21,7 @@ if (!defined('ABSPATH')) {
  */
 class Styles
 {
+	/** Folder name => variation key: each theme has its own, so a folio that changes theme and back keeps its choice. */
 	const META_VARIATION = '_enrove_wp_variation';
 	const META_BACKGROUND = '_enrove_wp_background';
 	const META_TEXT = '_enrove_wp_text';
@@ -83,6 +84,14 @@ class Styles
 		return $variations;
 	}
 
+	/** The key of the variation a folio uses with a theme, or ''. */
+	public static function get_variation(int $folio_id, string $slug): string
+	{
+		$choices = get_post_meta($folio_id, self::META_VARIATION, true);
+
+		return is_array($choices) ? (string) ($choices[$slug] ?? '') : '';
+	}
+
 	/** @return array theme.json data for a folio, with nothing in it when it changes nothing. */
 	public static function get_data(int $folio_id): array
 	{
@@ -93,7 +102,7 @@ class Styles
 
 		$data = array('settings' => array(), 'styles' => array());
 
-		$key = (string) get_post_meta($folio_id, self::META_VARIATION, true);
+		$key = static::get_variation($folio_id, Catalog::get_folio_theme($folio_id));
 		if ($key !== '') {
 			$variations = static::get_variations(wp_get_theme());
 			if (isset($variations[$key])) {

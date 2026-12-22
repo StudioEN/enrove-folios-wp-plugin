@@ -5,6 +5,7 @@ use Enrove\Pages\All_Folios;
 use Enrove\Pages\Folio;
 use Enrove\Pages\Page;
 use Enrove\Utils\Utils;
+use Enrove\Wp_Themes\Catalog;
 
 if (!defined('ABSPATH')) {
   exit;
@@ -48,6 +49,30 @@ class Folio_List_Table extends List_Table {
     );
   }
 
+  /** The Theme Name cell, here and on All Folios: escaped. */
+  public static function get_theme_name_html(int $post_id): string
+  {
+    if (Catalog::is_wp_theme_folio($post_id)) {
+      $slug = Catalog::get_folio_theme($post_id);
+      $problem = Catalog::get_problem($slug);
+      $notes = array(
+        '' => __('WordPress theme', 'enrove-folios'),
+        'not_installed' => __('Not installed', 'enrove-folios'),
+        'not_allowed' => __('Not allowed for folios', 'enrove-folios'),
+      );
+
+      return esc_html(Catalog::get_name($slug)) . '<br><span class="g-theme-note' . ($problem === '' ? '' : ' g-theme-note--problem') . '">'
+        . esc_html($notes[$problem] ?? __('Cannot be used', 'enrove-folios')) . '</span>';
+    }
+
+    $theme_id = (string) get_post_meta($post_id, 'theme_id', true);
+    $all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
+
+    return isset($all_themes[$theme_id])
+      ? esc_html($all_themes[$theme_id]['name'])
+      : esc_html($theme_id) . ' ' . esc_html__('(Unknown)', 'enrove-folios');
+  }
+
   public function column_default($item, $column_name)
   {
     $post = $item;
@@ -55,12 +80,7 @@ class Folio_List_Table extends List_Table {
 
     switch ($column_name) {
       case 'theme_name':
-        $theme_id = (string) get_post_meta($post_id, 'theme_id', true);
-        $all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
-        if (isset($all_themes[$theme_id])) {
-          return esc_html($all_themes[$theme_id]['name']);
-        }
-        return esc_html($theme_id) . ' ' . esc_html__('(Unknown)', 'enrove-folios');
+        return static::get_theme_name_html($post_id);
 
       case 'collection_tags':
         $terms = get_the_terms($post_id, 'enrove_collection_tag');

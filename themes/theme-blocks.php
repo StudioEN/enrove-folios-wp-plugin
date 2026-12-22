@@ -1,6 +1,8 @@
 <?php
 namespace Enrove\Themes;
 
+use Enrove\Wp_Themes\Catalog;
+
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -92,12 +94,14 @@ class Theme_Blocks
         // A page whose folio cannot be found keeps every block: hiding the
         // lot would leave nothing to insert, and guessing would hide the wrong ones.
         $theme_id = static::get_editor_theme_id($page);
-        if ($theme_id === '') {
+        // A WordPress theme styles none of these blocks.
+        $wp_theme = Catalog::get_folio_theme(static::get_editor_folio_id($page));
+        if ($theme_id === '' && $wp_theme === '') {
             return;
         }
 
         $themes = Themes_Manager::get_all_themes();
-        $current_name = (string) ($themes[$theme_id]['name'] ?? $theme_id);
+        $current_name = $wp_theme !== '' ? Catalog::get_name($wp_theme) : (string) ($themes[$theme_id]['name'] ?? $theme_id);
 
         // Other theme ID => the note shown on its blocks in this page's editor.
         $notes = [];

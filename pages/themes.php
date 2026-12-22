@@ -9,6 +9,7 @@ use Enrove\Themes\Themes_Manager;
 use Enrove\Utils\Markdown;
 use Enrove\Utils\Request;
 use Enrove\Utils\Theme_Docs;
+use Enrove\Wp_Themes\Catalog;
 
 if (!defined('ABSPATH')) {
 	exit;
@@ -19,7 +20,8 @@ if (!defined('ABSPATH')) {
  *
  * Displays the built-in themes, and the Spec and Playbook documents that
  * describe how a theme is built. Installing a theme from a .zip was removed
- * in 0.5.1 (see Themes_Manager); third-party themes are coming back later.
+ * in 0.5.1 (see Themes_Manager). Beside the built-in ones are the site's
+ * WordPress block themes, where an administrator allows them for folios.
  *
  * @since 1.0.0
  */
@@ -33,6 +35,8 @@ class Themes extends Page
 	 * reaching the filesystem as a path.
 	 */
 	const TAB_THEMES = 'themes';
+
+	const ALLOW_ACTION = 'enrove_allow_wp_theme';
 
 	public function get_title()
 	{
@@ -75,6 +79,39 @@ class Themes extends Page
 		add_action('enrove/menu/register', function (Menu_Manager $menu) {
 			$menu->register(static::PAGE_ID, new Themes_Menu_Item($this));
 		}, Overview::MENU_PRIORITY + 20);
+
+		add_action('wp_ajax_' . self::ALLOW_ACTION, array($this, 'save_allowed_theme'));
+	}
+
+	/** This screen, open on one kind of theme: 'folio' or 'wordpress'. */
+	public static function get_kind_url(string $kind): string
+	{
+		return Request::admin_url(static::PAGE_ID, array('theme_kind' => $kind));
+	}
+
+	/** The Allow for folios checkbox on a WordPress theme's card (enrove-themes.js). */
+	public function save_allowed_theme()
+	{
+		check_ajax_referer(self::ALLOW_ACTION, 'enrove_nonce');
+
+		if (!current_user_can(Catalog::CAPABILITY)) {
+			wp_send_json_error(array('message' => __('Sorry, you are not allowed to change this.', 'enrove-folios')), 403);
+		}
+
+		$slug = isset($_POST['theme']) ? Catalog::sanitize_slug(sanitize_text_field(wp_unslash($_POST['theme']))) : '';
+		$is_allowed = isset($_POST['allowed']) && sanitize_key(wp_unslash($_POST['allowed'])) === '1';
+		Catalog::set_is_allowed($slug, $is_allowed);
+
+		if (in_array($slug, Catalog::get_allowed(), true) !== $is_allowed) {
+			wp_send_json_error(array('message' => __('This theme is no longer installed.', 'enrove-folios')), 404);
+		}
+
+		$message = $is_allowed
+			/* translators: %s: a theme's name */
+			? __('%s allowed for folios.', 'enrove-folios')
+			/* translators: %s: a theme's name */
+			: __('%s no longer allowed.', 'enrove-folios');
+		wp_send_json_success(array('message' => sprintf($message, Catalog::get_name($slug))));
 	}
 
 	// -----------------------------------------------------------------------
@@ -269,40 +306,19 @@ class Themes extends Page
 	{
 		$all_themes = Themes_Manager::get_all_themes();
 		$folio_counts = $this->get_folio_counts_by_theme();
-		$total_themes = count($all_themes);
+		$kind = Request::choice('theme_kind', array('folio', 'wordpress'), 'folio');
 		$default_theme_id = (string) get_option('enrove_default_theme_id', '');
 		?>
 		<div class="space-y-4">
 
 			<?php $this->display_theme_problems($folio_counts); ?>
 
-			<section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4 space-y-4">
-				<div>
-					<h2 class="m-0 text-sm font-semibold text-gray-800"><?php esc_html_e('Your Themes', 'enrove-folios'); ?></h2>
-					<p class="mt-1 mb-0 text-sm text-gray-600">
-						<?php
-						/* The three summary tiles that used to sit above the grid counted
-						   what the grid already shows, so the counts moved into this line
-						   and the tiles came out. */
-						if ($total_themes === 0) {
-							esc_html_e('No themes are available yet.', 'enrove-folios');
-						} else {
-							printf(
-								esc_html(
-									/* translators: %s: number of themes */
-									_n(
-										'%s theme available. Select it for details.',
-										'%s themes available. Select one for details.',
-										$total_themes,
-										'enrove-folios'
-									)
-								),
-								esc_html(number_format_i18n($total_themes))
-							);
-						}
-						?>
-					</p>
-				</div>
+			<section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4" data-theme-kinds>
+				<h2 class="screen-reader-text"><?php esc_html_e('Your Themes', 'enrove-folios'); ?></h2>
+				<?php Add_New::display_theme_kinds($kind); ?>
+
+				<div class="g-themes-kind" data-theme-kind-panel="folio"<?php echo $kind === 'folio' ? '' : ' hidden'; ?>>
+				<p class="g-themes-kind__desc"><?php esc_html_e('Built for documents: a cover, contents and Save as PDF. Select one for details.', 'enrove-folios'); ?></p>
 
 				<?php if (empty($all_themes)): ?>
 					<div class="g-themes-empty">
@@ -353,20 +369,173 @@ class Themes extends Page
 						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>
-			</section>
+				</div>
 
-			<?php /* An "Install a Theme" panel took a .zip here until 0.5.1. It copied
-			         the package's PHP into wp-content/enrove-themes/, which WordPress.org
-			         does not allow a plugin to do, so it came out with the installer. */ ?>
-			<section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-				<h2 class="m-0 text-sm font-semibold text-gray-800"><?php esc_html_e('Third-Party Themes', 'enrove-folios'); ?></h2>
-				<p class="mt-1 mb-0 text-sm text-gray-600">
-					<?php esc_html_e('Support for themes from other authors is coming soon. Until then, Enrove Folios comes with the themes above.', 'enrove-folios'); ?>
-				</p>
+				<div class="g-themes-kind" data-theme-kind-panel="wordpress"<?php echo $kind === 'wordpress' ? '' : ' hidden'; ?>>
+					<?php $this->display_wp_themes(); ?>
+				</div>
 			</section>
 		</div>
 
-		<?php $this->display_details_modal($all_themes, $folio_counts); ?>
+		<?php
+		$this->display_details_modal($all_themes, $folio_counts);
+	}
+
+	/** The site's block themes, each with the checkbox that lets folios use it. */
+	private function display_wp_themes()
+	{
+		if (!Catalog::is_supported()) {
+			?>
+			<p class="g-themes-kind__desc"><?php
+				/* translators: %s: a WordPress version, e.g. 6.6 */
+				echo esc_html(sprintf(__('WordPress themes in folios need WordPress %s or later.', 'enrove-folios'), Catalog::MIN_WP));
+			?></p>
+			<?php
+			return;
+		}
+
+		$can_allow = current_user_can(Catalog::CAPABILITY);
+		$allowed = Catalog::get_allowed();
+		$installed = Catalog::get_installed();
+		$counts = Catalog::count_folios();
+		$themes = $can_allow ? $installed : Catalog::get_usable();
+		$classic_count = count(wp_get_themes(array('errors' => false, 'allowed' => true))) - count($installed);
+		$missing = array_diff_key($counts, $installed);
+		?>
+		<div class="g-themes-kind__head">
+			<p class="g-themes-kind__desc"><?php esc_html_e('Block themes installed on this site, for landing pages and small sites. Folios can use the ones you allow. Your site keeps its own theme.', 'enrove-folios'); ?></p>
+			<?php if (current_user_can('install_themes')): ?>
+				<a class="button" href="<?php echo esc_url(self_admin_url('theme-install.php?browse=block-themes')); ?>"><?php esc_html_e('Add Themes', 'enrove-folios'); ?></a>
+			<?php endif; ?>
+		</div>
+
+		<?php foreach ($missing as $slug => $count): ?>
+			<div class="g-themes-kind__problem">
+				<?php
+				echo esc_html(sprintf(
+					/* translators: 1: number of folios, 2: a theme's folder name */
+					_n('%1$s folio uses %2$s, which is not installed, and will not open.', '%1$s folios use %2$s, which is not installed, and will not open.', $count, 'enrove-folios'),
+					number_format_i18n($count),
+					$slug
+				));
+				?>
+				<a href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array('wp_theme' => (string) $slug))); ?>"><?php esc_html_e('View them', 'enrove-folios'); ?></a>
+			</div>
+		<?php endforeach; ?>
+
+		<?php if (empty($themes)): ?>
+			<div class="g-themes-empty">
+				<p><?php
+					echo esc_html($can_allow
+						? __('No block themes are installed.', 'enrove-folios')
+						: __('No WordPress themes are allowed for folios yet. An administrator can allow them here.', 'enrove-folios'));
+				?></p>
+			</div>
+		<?php else: ?>
+			<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4" data-wp-themes data-nonce="<?php echo esc_attr(wp_create_nonce(self::ALLOW_ACTION)); ?>">
+				<?php
+				foreach ($themes as $slug => $theme) {
+					$this->display_wp_theme_card((string) $slug, $theme, in_array((string) $slug, $allowed, true), $counts[$slug] ?? 0, $can_allow);
+				}
+				?>
+			</div>
+		<?php endif; ?>
+
+		<?php if ($can_allow && $classic_count > 0): ?>
+			<p class="g-themes-kind__desc"><?php
+				echo esc_html(sprintf(
+					/* translators: %s: number of themes */
+					_n('%s classic theme is not listed. Folios can use block themes only.', '%s classic themes are not listed. Folios can use block themes only.', $classic_count, 'enrove-folios'),
+					number_format_i18n($classic_count)
+				));
+			?></p>
+		<?php endif;
+
+		if ($can_allow) {
+			$this->display_disallow_dialog();
+		}
+	}
+
+	private function display_wp_theme_card(string $slug, \WP_Theme $theme, bool $is_allowed, int $folio_count, bool $can_allow)
+	{
+		$name = (string) $theme->get('Name');
+		$screenshot = (string) $theme->get_screenshot();
+		$meets_requirements = !is_wp_error(validate_theme_requirements($slug));
+		$folios_label = sprintf(
+			/* translators: %s: number of folios using this theme */
+			_n('%s folio', '%s folios', $folio_count, 'enrove-folios'),
+			number_format_i18n($folio_count)
+		);
+		?>
+		<div class="g-themes-card g-themes-card--wp<?php echo $is_allowed ? ' is-allowed' : ''; ?>">
+			<span class="g-themes-card-thumb">
+				<?php if ($screenshot !== ''): ?>
+					<img src="<?php echo esc_url($screenshot); ?>" alt="" loading="lazy" />
+				<?php endif; ?>
+			</span>
+			<span class="g-themes-card-body">
+				<span class="g-themes-card-name"><?php echo esc_html($name); ?></span>
+				<span class="g-themes-card-count">
+					<?php if ($folio_count > 0): ?>
+						<a href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array('wp_theme' => $slug))); ?>"><?php echo esc_html($folios_label); ?></a>
+					<?php elseif ($is_allowed): ?>
+						<?php esc_html_e('Unused', 'enrove-folios'); ?>
+					<?php endif; ?>
+				</span>
+			</span>
+			<?php if (!$meets_requirements): ?>
+				<span class="g-themes-card-allow"><?php esc_html_e('Needs a newer WordPress or PHP', 'enrove-folios'); ?></span>
+			<?php elseif ($can_allow): ?>
+				<label class="g-themes-card-allow">
+					<input type="checkbox" data-allow-theme="<?php echo esc_attr($slug); ?>"
+						data-theme-name="<?php echo esc_attr($name); ?>"
+						<?php if ($folio_count > 0): ?>
+						data-in-use="<?php
+							echo esc_attr(sprintf(
+								/* translators: 1: number of folios, 2: a theme's name */
+								_n('%1$s folio uses %2$s. Its readers will see a notice instead of it.', '%1$s folios use %2$s. Their readers will see a notice instead of them.', $folio_count, 'enrove-folios'),
+								number_format_i18n($folio_count),
+								$name
+							));
+						?>"
+						<?php endif; ?>
+						<?php checked($is_allowed); ?> />
+					<?php esc_html_e('Allow for folios', 'enrove-folios'); ?>
+					<span class="screen-reader-text"><?php echo esc_html($name); ?></span>
+				</label>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	/** Asked before a theme that folios use stops being allowed. */
+	private function display_disallow_dialog()
+	{
+		?>
+		<div id="g-disallow-theme" class="g-theme-details" role="dialog" aria-modal="true" aria-labelledby="g-disallow-theme-title" hidden>
+			<div class="g-theme-details__backdrop" data-disallow-close></div>
+			<div class="g-theme-details__dialog g-font-remove__dialog" tabindex="-1">
+				<div class="g-theme-details__header">
+					<h2 id="g-disallow-theme-title" class="g-theme-details__title" data-title="<?php
+						/* translators: %s: a theme's name. Keep the placeholder as %s. */
+						esc_attr_e('Stop allowing %s?', 'enrove-folios');
+					?>"></h2>
+					<button type="button" class="g-theme-details__close" data-disallow-close aria-label="<?php esc_attr_e('Close', 'enrove-folios'); ?>">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+						</svg>
+					</button>
+				</div>
+				<div class="g-theme-details__body g-dialog-confirm">
+					<p class="g-dialog-confirm__lead" data-disallow-lead></p>
+					<p><?php esc_html_e('Nothing is deleted. Allow it again, or give the folios another theme, and they open as before.', 'enrove-folios'); ?></p>
+				</div>
+				<div class="g-theme-details__footer">
+					<button type="button" class="button button-secondary" data-disallow-close><?php esc_html_e('Cancel', 'enrove-folios'); ?></button>
+					<button type="button" class="button button-primary" data-disallow-confirm><?php esc_html_e('Stop allowing', 'enrove-folios'); ?></button>
+				</div>
+			</div>
+		</div>
 		<?php
 	}
 

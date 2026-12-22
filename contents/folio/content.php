@@ -156,7 +156,6 @@ class Content extends BaseContent
     // Not in the REST API, as nothing there reads them.
     foreach (array(
       Catalog::META_THEME => array(Catalog::class, 'sanitize_slug'),
-      Styles::META_VARIATION => 'sanitize_title',
       Styles::META_BACKGROUND => 'sanitize_hex_color',
       Styles::META_TEXT => 'sanitize_hex_color',
       Styles::META_ACCENT => 'sanitize_hex_color',

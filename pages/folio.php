@@ -13,6 +13,9 @@ use Enrove\Contents\FolioPage\Publishing as Folio_Page_Publishing;
 use Enrove\Contents\FolioPage\Import as Folio_Page_Import;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
+use Enrove\Wp_Themes\Catalog;
+use Enrove\Wp_Themes\Identity;
+use Enrove\Wp_Themes\Styles;
 
 
 
@@ -627,7 +630,10 @@ class Folio extends Page
     $post_title = isset($_POST['title']) ? sanitize_text_field(wp_unslash($_POST['title'])) : $fields->title;
     $post_author = $fields->author;
     $subtitle = isset($_POST['subtitle']) ? sanitize_text_field(wp_unslash($_POST['subtitle'])) : $fields->subtitle;
-    $byline = isset($_POST['byline']) ? intval(wp_unslash($_POST['byline'])) : (int) $fields->byline;
+    // Fields a folio on a WordPress theme does not show are not sent, and keep
+    // what they hold: with "Hide byline" chosen, that is 0.
+    $stored_byline = (string) $fields->show_byline === '0' ? 0 : (int) $fields->byline;
+    $byline = isset($_POST['byline']) ? intval(wp_unslash($_POST['byline'])) : $stored_byline;
     if ($byline <= 0) {
       $byline = 0;
       $show_byline = '0';
@@ -644,7 +650,19 @@ class Folio extends Page
     $show_logo = $show_logo === '1' ? '1' : '0';
     $show_pdf_link = isset($_POST['show_pdf_link']) ? sanitize_key(wp_unslash($_POST['show_pdf_link'])) : $fields->show_pdf_link;
     $show_pdf_link = $show_pdf_link === '1' ? '1' : '0';
-    $theme_id = isset($_POST['theme_id']) ? sanitize_key(wp_unslash($_POST['theme_id'])) : $fields->theme_id;
+    $theme_choice = isset($_POST['theme_id']) ? sanitize_text_field(wp_unslash($_POST['theme_id'])) : '';
+    $stored_wp_theme = Catalog::get_folio_theme($id);
+    $wp_theme = $theme_choice !== '' ? Catalog::read_choice($theme_choice) : $stored_wp_theme;
+    // A folio keeps a theme that has become unusable until it is given another.
+    if ($wp_theme !== '' && $wp_theme !== $stored_wp_theme && Catalog::get_problem($wp_theme) !== '') {
+      wp_send_json(array('code' => 403, 'message' => __('That theme cannot be used for folios. Reload the page and choose another.', 'enrove-folios')));
+      return;
+    }
+    if ($wp_theme !== '') {
+      $theme_id = Catalog::THEME_ID;
+    } else {
+      $theme_id = $theme_choice !== '' ? sanitize_key($theme_choice) : $fields->theme_id;
+    }
     $header_font = isset($_POST['header_font']) ? sanitize_key(wp_unslash($_POST['header_font'])) : $fields->header_font;
     $header_font = Utils::normalize_primary_font_key($header_font);
     $body_font = isset($_POST['body_font']) ? sanitize_key(wp_unslash($_POST['body_font'])) : $fields->body_font;
@@ -746,6 +764,10 @@ class Folio extends Page
       )
     );
 
+    if ($wp_theme !== '') {
+      $update_args['meta_input'] += array(Catalog::META_THEME => $wp_theme) + $this->read_wp_theme_fields($id, $stored_wp_theme);
+    }
+
     $folio_result = wp_update_post($update_args);
 
     if (!is_wp_error($folio_result) && $collection_tag_names !== null) {
@@ -815,6 +837,60 @@ class Folio extends Page
         'message' => $folio_result->get_error_message(),
       ));
     }
+  }
+
+  /**
+   * The Setup fields of a folio on a WordPress theme that the form sent, as
+   * folio meta. One it did not send, or sent half typed, keeps what it holds.
+   *
+   * @param int    $folio_id
+   * @param string $theme    The theme the form was printed for, whose styles it lists.
+   */
+  private function read_wp_theme_fields(int $folio_id, string $theme): array
+  {
+    // save_folio() has checked this already; here it is beside what it guards.
+    check_admin_referer(self::get_save_nonce_action($folio_id), 'enrove_nonce');
+
+    $meta = array();
+
+    foreach (array(
+      Identity::META_HEADER => array('wp_header', Identity::PARTS),
+      Identity::META_FOOTER => array('wp_footer', Identity::PARTS),
+      Identity::META_TITLES => array('wp_titles', Identity::TITLES),
+      Identity::META_MENU => array('wp_menu', array('0', '1')),
+    ) as $meta_key => $field) {
+      $value = isset($_POST[$field[0]]) ? sanitize_key(wp_unslash($_POST[$field[0]])) : '';
+      if (in_array($value, $field[1], true)) {
+        $meta[$meta_key] = $value;
+      }
+    }
+
+    foreach (array(
+      Styles::META_BACKGROUND => 'wp_background',
+      Styles::META_TEXT => 'wp_text',
+      Styles::META_ACCENT => 'wp_accent',
+    ) as $meta_key => $field) {
+      $value = isset($_POST[$field]) ? sanitize_text_field(wp_unslash($_POST[$field])) : null;
+      if ($value === '' || ($value !== null && sanitize_hex_color($value))) {
+        $meta[$meta_key] = $value;
+      }
+    }
+
+    if ($theme !== '' && isset($_POST['wp_variation'])) {
+      $variation = sanitize_title(wp_unslash($_POST['wp_variation']));
+      if ($variation === '' || isset(Styles::get_variations(wp_get_theme($theme))[$variation])) {
+        $choices = get_post_meta($folio_id, Styles::META_VARIATION, true);
+        $meta[Styles::META_VARIATION] = array_filter(array_merge(is_array($choices) ? $choices : array(), array($theme => $variation)));
+      }
+    }
+
+    return $meta;
+  }
+
+  /** The WordPress theme the open folio is set to use, usable or not, or ''. */
+  private function get_wp_theme(): string
+  {
+    return Catalog::get_folio_theme($this->get_folio_id());
   }
 
   public function get_title()
@@ -979,6 +1055,11 @@ class Folio extends Page
       <input hidden name="folio_id" value="<?php echo esc_attr($fields->ID) ?>" />
       <div class="lg:col-span-2 space-y-6">
         <?php $this->display_essentials() ?>
+        <?php
+        if ($this->get_wp_theme() !== '') {
+          $this->display_page_layout();
+        }
+        ?>
       </div>
 
       <div class="space-y-6">
@@ -1304,6 +1385,121 @@ class Folio extends Page
     <?php
   }
 
+  /**
+   * Two or three answers side by side, one of them chosen.
+   *
+   * @param string   $name    Field name.
+   * @param string   $label   What is asked.
+   * @param string[] $options Value => label.
+   */
+  private function display_segmented_field(string $name, string $label, array $options, string $selected)
+  {
+    ?>
+    <div>
+      <span id="<?php echo esc_attr($name . '-label'); ?>" class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php echo esc_html($label); ?></span>
+      <div class="g-import__types" role="radiogroup" aria-labelledby="<?php echo esc_attr($name . '-label'); ?>">
+        <?php foreach ($options as $value => $option_label): ?>
+          <label class="g-import__type">
+            <input type="radio" name="<?php echo esc_attr($name); ?>" value="<?php echo esc_attr($value); ?>" <?php checked($selected, $value); ?> />
+            <span><?php echo esc_html($option_label); ?></span>
+          </label>
+        <?php endforeach; ?>
+      </div>
+    </div>
+    <?php
+  }
+
+  /** What a folio on a WordPress theme puts around its pages. */
+  private function display_page_layout()
+  {
+    $folio_id = $this->get_folio_id();
+    $parts = array(
+      'enrove' => __('Simple', 'enrove-folios'),
+      'theme' => __('From the theme', 'enrove-folios'),
+    );
+    $has_menu = (string) get_post_meta($folio_id, Identity::META_MENU, true) !== '0';
+    ?>
+    <div class="bg-white border mb-5 border-gray-200 rounded-lg shadow-sm">
+      <div class="px-4 py-3 border-b border-gray-200 bg-gray-50/50 rounded-t-lg">
+        <h3 class="text-sm font-semibold text-gray-800 m-0"><?php esc_html_e('Page Layout', 'enrove-folios'); ?></h3>
+      </div>
+      <div class="p-4 space-y-4">
+        <div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <?php
+            $this->display_segmented_field('wp_header', __('Header', 'enrove-folios'), $parts, Identity::get_part_choice($folio_id, 'header'));
+            $this->display_segmented_field('wp_footer', __('Footer', 'enrove-folios'), $parts, Identity::get_part_choice($folio_id, 'footer'));
+            ?>
+          </div>
+          <div class="mt-2 text-xs text-gray-500"><?php esc_html_e('Simple shows the folio’s logo, title and menu at the top, and its title and the year at the foot.', 'enrove-folios'); ?></div>
+        </div>
+        <div class="flex items-center">
+          <input type="hidden" name="wp_menu" value="0" />
+          <input type="checkbox" id="wp_menu" name="wp_menu" value="1"
+            class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" <?php checked($has_menu); ?> />
+          <label for="wp_menu" class="ml-2 block text-sm text-gray-900"><?php esc_html_e('Show a menu of the folio’s pages', 'enrove-folios'); ?></label>
+        </div>
+        <?php
+        $this->display_segmented_field('wp_titles', __('Page titles', 'enrove-folios'), array(
+          'inner' => __('After the first page', 'enrove-folios'),
+          'all' => __('On every page', 'enrove-folios'),
+          'none' => __('Hidden', 'enrove-folios'),
+        ), Identity::get_titles_choice($folio_id));
+        ?>
+      </div>
+    </div>
+    <?php
+  }
+
+  /** The look a folio puts on its WordPress theme, beside the two fonts. */
+  private function display_wp_theme_look(string $wp_theme)
+  {
+    $folio_id = $this->get_folio_id();
+    $variations = Styles::get_variations(wp_get_theme($wp_theme));
+    $selected = Styles::get_variation($folio_id, $wp_theme);
+    $colors = array(
+      Styles::META_BACKGROUND => array('wp_background', __('Background', 'enrove-folios')),
+      Styles::META_TEXT => array('wp_text', __('Text', 'enrove-folios')),
+      Styles::META_ACCENT => array('wp_accent', __('Accent', 'enrove-folios')),
+    );
+    ?>
+    <?php if ($variations): ?>
+    <div>
+      <label for="g-wp-variation" class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Style', 'enrove-folios'); ?></label>
+      <select id="g-wp-variation" name="wp_variation"
+        class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm">
+        <option value=""><?php esc_html_e('Theme default', 'enrove-folios'); ?></option>
+        <?php foreach ($variations as $key => $variation): ?>
+        <option value="<?php echo esc_attr($key); ?>" <?php selected($selected, (string) $key); ?>><?php echo esc_html($variation['title']); ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <?php endif; ?>
+    <div role="group" aria-labelledby="g-wp-colors-label">
+      <span id="g-wp-colors-label" class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Colors', 'enrove-folios'); ?></span>
+      <div class="g-colors">
+        <?php foreach ($colors as $meta_key => $color):
+          $value = (string) sanitize_hex_color((string) get_post_meta($folio_id, $meta_key, true));
+          ?>
+        <div class="g-colors__row" data-color-field>
+          <label for="<?php echo esc_attr($color[0]); ?>"><?php echo esc_html($color[1]); ?></label>
+          <?php /* A color input always holds a color, so the text field is the
+                   value and this only picks one (enrove-main.js). */ ?>
+          <input type="color" class="g-colors__swatch<?php echo $value === '' ? ' is-empty' : ''; ?>" value="<?php echo esc_attr($value !== '' ? $value : '#ffffff'); ?>"
+            data-color-swatch aria-label="<?php
+              /* translators: %s: which color, e.g. Background */
+              echo esc_attr(sprintf(__('Pick a color: %s', 'enrove-folios'), $color[1]));
+            ?>" />
+          <input type="text" id="<?php echo esc_attr($color[0]); ?>" name="<?php echo esc_attr($color[0]); ?>" value="<?php echo esc_attr($value); ?>"
+            class="g-colors__value" maxlength="7" spellcheck="false" autocomplete="off" placeholder="<?php esc_attr_e('Theme', 'enrove-folios'); ?>" data-color-value />
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <div class="mt-2 text-xs text-gray-500"><?php esc_html_e('Accent colors buttons and links. Leave a color empty to use the theme’s.', 'enrove-folios'); ?></div>
+    </div>
+    <?php
+  }
+
   public function display_customization()
   {
     $fields = $this->get_fields();
@@ -1313,10 +1509,22 @@ class Folio extends Page
     $on_this_page_placeholder = Utils::get_default_on_this_page_label();
     $all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
     $current_id = (string) ($fields->theme_id ?? '');
-    if ($current_id === '' || !isset($all_themes[$current_id])) {
-      $current_id = !empty($all_themes) ? (string) array_key_first($all_themes) : '';
+    $wp_theme = $this->get_wp_theme();
+    $wp_theme_problem = $wp_theme !== '' ? Catalog::get_problem($wp_theme) : '';
+    if ($wp_theme !== '') {
+      $current_id = Catalog::get_choice($wp_theme);
+      $current_theme = $wp_theme_problem === 'not_installed'
+        ? array('name' => $wp_theme, 'thumbnail_url' => '')
+        : Catalog::describe(wp_get_theme($wp_theme));
+      if ($wp_theme_problem !== '') {
+        $current_theme['description'] = Catalog::get_problem_message($this->get_folio_id());
+      }
+    } else {
+      if ($current_id === '' || !isset($all_themes[$current_id])) {
+        $current_id = !empty($all_themes) ? (string) array_key_first($all_themes) : '';
+      }
+      $current_theme = $current_id !== '' && isset($all_themes[$current_id]) ? $all_themes[$current_id] : null;
     }
-    $current_theme = $current_id !== '' && isset($all_themes[$current_id]) ? $all_themes[$current_id] : null;
     ?>
     <div class="bg-white border mb-5 border-gray-200 rounded-lg shadow-sm">
       <div class="px-4 py-3 border-b border-gray-200 bg-gray-50/50 rounded-t-lg">
@@ -1336,7 +1544,7 @@ class Folio extends Page
               </div>
               <div class="g-theme-picker-summary__content">
                 <p class="g-theme-picker-summary__name" data-theme-summary-name><?php echo esc_html($current_theme['name'] ?? __('No theme selected', 'enrove-folios')); ?></p>
-                <p class="g-theme-picker-summary__description" data-theme-summary-description><?php echo esc_html($current_theme['description'] ?? ''); ?></p>
+                <p class="g-theme-picker-summary__description<?php echo $wp_theme_problem !== '' ? ' g-theme-note--problem' : ''; ?>" data-theme-summary-description><?php echo esc_html($current_theme['description'] ?? ''); ?></p>
                 <button
                   type="button"
                   class="button button-secondary g-theme-picker-summary__button"
@@ -1348,6 +1556,11 @@ class Folio extends Page
           </div>
           <input type="hidden" name="theme_id" id="g-active-theme-id" value="<?php echo esc_attr($current_id); ?>" />
         </div>
+        <?php
+        if ($wp_theme !== '' && $wp_theme_problem !== 'not_installed') {
+          $this->display_wp_theme_look($wp_theme);
+        }
+        ?>
         <div class="space-y-4">
           <div>
             <label for="g-header-font" class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Primary font', 'enrove-folios'); ?></label>
@@ -1389,6 +1602,7 @@ class Folio extends Page
           <?php endif; ?>
           <?php $this->display_font_availability_hint(); ?>
         </div>
+        <?php if ($wp_theme === ''): ?>
         <div>
           <label for="g-on-this-page-label"
             class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('“On this page” label', 'enrove-folios'); ?></label>
@@ -1397,6 +1611,7 @@ class Folio extends Page
             placeholder="<?php echo esc_attr($on_this_page_placeholder); ?>"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" />
         </div>
+        <?php endif; ?>
       </div>
     </div>
     <?php $this->display_theme_selection(); ?>
@@ -1418,6 +1633,8 @@ class Folio extends Page
         <h3 class="text-sm font-semibold text-gray-800 m-0"><?php esc_html_e('Publishing', 'enrove-folios'); ?></h3>
       </div>
       <div class="p-4 space-y-4">
+        <?php /* A WordPress theme has no cover, and no print layout to save. */ ?>
+        <?php if ($this->get_wp_theme() === ''): ?>
         <div class="flex items-center">
           <input type="hidden" name="use_folio" value="0" />
           <input type="checkbox" id="use_folio" name="use_folio" value="1"
@@ -1433,6 +1650,7 @@ class Folio extends Page
           </div>
           <div class="mt-1 ml-6 text-xs text-gray-500"><?php esc_html_e('Adds a Save as PDF button to the folio\'s contents menu, on the cover and on every page.', 'enrove-folios'); ?></div>
         </div>
+        <?php endif; ?>
         <div>
           <label for="permalink" class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Permalink (read-only)', 'enrove-folios'); ?></label>
           <div class="mt-1 flex rounded-md shadow-sm">
@@ -1473,6 +1691,8 @@ class Folio extends Page
     // which never appears on a folio.
     $logo_image_src = ($logo instanceof \WP_Post && !empty($logo->guid)) ? $logo->guid : '';
     $show_logo = (string) ($fields->show_logo ?? '1') !== '0';
+    // The rest are for a folio theme's cover and pages; their values are kept.
+    $is_wp_theme = $this->get_wp_theme() !== '';
     ?>
     <div class="bg-white border mb-5 border-gray-200 rounded-lg shadow-sm">
       <div class="px-4 py-3 border-b border-gray-200 bg-gray-50/50 rounded-t-lg">
@@ -1490,6 +1710,9 @@ class Folio extends Page
             class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Subtitle', 'enrove-folios'); ?></label>
           <input placeholder="<?php esc_attr_e('Optional', 'enrove-folios'); ?>" type="text" id="subtitle" name="subtitle" value="<?php echo esc_attr($subtitle) ?>"
             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm" />
+          <?php if ($is_wp_theme): ?>
+          <div class="mt-1 text-xs text-gray-500"><?php esc_html_e('Shown in the browser tab, and wherever the theme prints a tagline.', 'enrove-folios'); ?></div>
+          <?php endif; ?>
         </div>
         <div>
           <label for="collection_tags"
@@ -1507,6 +1730,7 @@ class Folio extends Page
           </p>
         </div>
         <div class="g-folio__media-row">
+          <?php if (!$is_wp_theme): ?>
           <div class="g-folio__media-col">
             <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Feature image', 'enrove-folios'); ?></label>
             <input value="<?php echo $feature_image instanceof \WP_Post ? (int) $feature_image->ID : ''; ?>" type="hidden"
@@ -1523,6 +1747,7 @@ class Folio extends Page
               </div>
             </div>
           </div>
+          <?php endif; ?>
           <div class="g-folio__media-col">
             <label class="block text-xs font-semibold text-gray-500 mb-2 uppercase tracking-wide"><?php esc_html_e('Logo', 'enrove-folios'); ?></label>
             <input value="<?php echo $logo instanceof \WP_Post ? (int) $logo->ID : ''; ?>" type="hidden" name="logo_id"
@@ -1547,6 +1772,10 @@ class Folio extends Page
           </div>
         </div>
         <?php
+        if ($is_wp_theme) {
+          echo '</div></div>';
+          return;
+        }
         $selected_byline = isset($fields->byline) ? (int) $fields->byline : (int) $selected_author;
         if (isset($fields->show_byline) && (string) $fields->show_byline === '0') {
           $selected_byline = 0;
@@ -1668,6 +1897,45 @@ class Folio extends Page
   }
 
   /**
+   * What readers lose when the folio goes from a folio theme to a WordPress
+   * theme ('to_wordpress') or back ('to_folio'), as sentences.
+   *
+   * @return array<string, string[]>
+   */
+  private function get_theme_kind_impact(): array
+  {
+    $folio_id = $this->get_folio_id();
+    $fields = $this->get_fields();
+
+    $first_page = get_post(Utils::get_first_folio_page_id($folio_id));
+    $first_title = $first_page ? trim((string) $first_page->post_title) : '';
+    $to_wordpress = array();
+    if (!$first_page) {
+      $to_wordpress[] = __('The folio shows nothing until it has a page.', 'enrove-folios');
+    } elseif ((string) $fields->use_folio !== '0') {
+      $to_wordpress[] = $first_title !== ''
+        /* translators: %s: title of the folio's first page */
+        ? sprintf(__('The folio opens on its first page, %s. The cover, byline and copyright stop showing.', 'enrove-folios'), $first_title)
+        : __('The folio opens on its first page. The cover, byline and copyright stop showing.', 'enrove-folios');
+    } else {
+      $to_wordpress[] = __('The byline and copyright stop showing.', 'enrove-folios');
+    }
+    if ((string) $fields->show_pdf_link === '1') {
+      $to_wordpress[] = __('Readers can no longer save it as a PDF.', 'enrove-folios');
+    }
+
+    return array(
+      'to_wordpress' => $to_wordpress,
+      'to_folio' => array(
+        (string) $fields->use_folio !== '0'
+          ? __('The folio opens on a cover.', 'enrove-folios')
+          : __('The folio gets the pages of its new theme.', 'enrove-folios'),
+        __('The header, footer, menu, style and colors set for it stop showing.', 'enrove-folios'),
+      ),
+    );
+  }
+
+  /**
    * Proposal meta that readers see only under Enrove Proposal, and that the
    * Change theme dialog warns about leaving behind. Left out: version, status,
    * scheme and the nav toggle, which are derived or only matter once there is
@@ -1723,8 +1991,9 @@ class Folio extends Page
   {
     $fields = $this->get_fields();
     $all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
-    $current_id = (string) ($fields->theme_id ?? '');
-    if ($current_id === '' || !isset($all_themes[$current_id])) {
+    $wp_theme = $this->get_wp_theme();
+    $current_id = $wp_theme !== '' ? Catalog::get_choice($wp_theme) : (string) ($fields->theme_id ?? '');
+    if ($wp_theme === '' && !isset($all_themes[$current_id])) {
       $current_id = !empty($all_themes) ? (string) array_key_first($all_themes) : '';
     }
     ?>
@@ -1736,7 +2005,8 @@ class Folio extends Page
              theme being left would take something off the folio. */ ?>
     <div id="g-theme-picker-modal" class="g-add-new-modal" role="dialog" aria-modal="true"
       aria-labelledby="g-theme-picker-modal-title" hidden
-      data-theme-switch-impact="<?php echo esc_attr(wp_json_encode($this->get_theme_switch_impact())); ?>">
+      data-theme-switch-impact="<?php echo esc_attr(wp_json_encode($this->get_theme_switch_impact())); ?>"
+      data-theme-kind-impact="<?php echo esc_attr(wp_json_encode($this->get_theme_kind_impact())); ?>">
       <div class="g-add-new-modal__backdrop" data-theme-picker-close></div>
       <div class="g-add-new-modal__dialog">
         <div class="g-add-new-modal__header">
@@ -1756,19 +2026,8 @@ class Folio extends Page
                    current theme would take something off the folio — confirm.
                    The confirm screen takes the pick screen's height, so the
                    dialog does not jump between them. */ ?>
-          <div class="g-dialog-screen" data-theme-switch-pick>
-            <p class="g-folio__themes-desc"><?php esc_html_e('Switch the folio theme for the cover and inner pages.', 'enrove-folios'); ?></p>
-            <p class="g-folio__themes-selected">
-              <?php esc_html_e('Selected theme:', 'enrove-folios'); ?>
-              <strong data-theme-staged-name><?php echo esc_html($all_themes[$current_id]['name'] ?? ''); ?></strong>
-            </p>
-            <div class="g-folio__themes" role="radiogroup" aria-label="<?php esc_attr_e('Available themes', 'enrove-folios'); ?>">
-              <?php
-              foreach ($all_themes as $id => $theme) {
-                Add_New::display_theme_card((string) $id, $theme, $id === $current_id);
-              }
-              ?>
-            </div>
+          <div class="g-dialog-screen" data-theme-switch-pick data-theme-kinds>
+            <?php Add_New::display_theme_picker($current_id, false); ?>
             <div class="g-folio__theme-button">
               <button type="button" class="button button-secondary" data-theme-picker-close>
                 <?php esc_html_e('Cancel', 'enrove-folios'); ?>

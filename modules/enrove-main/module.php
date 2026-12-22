@@ -87,7 +87,8 @@ class Module extends BaseModule
 		if ($current_page === \Enrove\Pages\Themes::PAGE_ID) {
 			$enrove_themes_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-themes.js';
 			$enrove_themes_js_version = file_exists($enrove_themes_js_path) ? (string) filemtime($enrove_themes_js_path) : ENROVE_VERSION;
-			wp_enqueue_script('enrove-themes', $this->get_js_assets_url('enrove-themes'), ['enrove-dialog'], $enrove_themes_js_version, true);
+			wp_enqueue_script('enrove-themes', $this->get_js_assets_url('enrove-themes'), ['enrove-dialog', 'enrove-toast', 'wp-i18n'], $enrove_themes_js_version, true);
+			wp_set_script_translations('enrove-themes', 'enrove-folios');
 		}
 
 		// The reset confirmation, on its Settings tab only.
