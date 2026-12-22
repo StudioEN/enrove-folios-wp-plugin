@@ -4600,8 +4600,8 @@ body.enrove .button.g-dialog-confirm__destroy:focus {
   color: #fff;
 }
 
-/* Tab active indicator — view-transition animates this */
-.g-tpp-tab.is-active::after {
+/* Tab active indicator */
+.g-tpp-tab::after {
   content: '';
   position: absolute;
   bottom: 0;
@@ -4610,7 +4610,12 @@ body.enrove .button.g-dialog-confirm__destroy:focus {
   height: 2px;
   border-radius: 2px 2px 0 0;
   background: rgba(255, 255, 255, 0.7);
-  view-transition-name: gfp-tab-active;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.g-tpp-tab.is-active::after {
+  opacity: 1;
 }
 
 /* Close button */
@@ -4691,15 +4696,6 @@ body.enrove .button.g-dialog-confirm__destroy:focus {
 
 @keyframes g-tpp-spin {
   to { transform: rotate(360deg); }
-}
-
-/* ── View Transition — tab indicator slide ──────────────────────────────── */
-
-::view-transition-old(gfp-tab-active),
-::view-transition-new(gfp-tab-active) {
-  animation-duration: 0.2s;
-  animation-timing-function: ease;
-  mix-blend-mode: normal;
 }
 
 /* ── Toasts ─────────────────────────────────────────────────────────────────
@@ -4994,9 +4990,9 @@ body.enrove .button[aria-disabled="true"] {
     animation: none;
     border-top-color: rgba(255, 255, 255, 0.5);
   }
-  ::view-transition-old(gfp-tab-active),
-  ::view-transition-new(gfp-tab-active) {
-    animation: none;
+  .g-tpp-tab,
+  .g-tpp-tab::after {
+    transition: none;
   }
 }
 /* ── Theme documentation ─────────────────────────────────────────────────

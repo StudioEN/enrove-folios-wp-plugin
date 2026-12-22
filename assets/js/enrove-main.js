@@ -2184,21 +2184,14 @@ jQuery(function () {
         $overlay.find('.g-tpp-close').trigger('focus')
       })
 
-      // Tab switching with View Transition for the active indicator.
+      // Not a view transition: WordPress names its admin menu's items for its own,
+      // and they would be drawn over the overlay.
       $overlay.on('click', '.g-tpp-tab', function () {
         if (this.classList.contains('is-active')) return
         const view      = String(jQuery(this).data('view') || 'cover')
         const pageIndex = parseInt(jQuery(this).data('page-index') || 0, 10)
-        const tabEl     = this
 
-        if ('startViewTransition' in document) {
-          document.startViewTransition(function () {
-            setActiveTab(tabEl)
-          })
-        } else {
-          setActiveTab(tabEl)
-        }
-
+        setActiveTab(this)
         loadIframe(view, pageIndex)
       })
 

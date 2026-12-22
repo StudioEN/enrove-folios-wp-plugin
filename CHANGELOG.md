@@ -22,6 +22,9 @@
 - **Download Fonts** and **Download Photos** on Settings show their progress. The button says Downloading… and a bar under the fonts or photos counts the files as they arrive ("6 of 18 font families"), then the tab reloads with the outcome. The download now runs in short steps, as the first-run setup dialog's does, so a slow host no longer needs a second press, and a failure stays on the page with its reason under the button that retries it. Without JavaScript the buttons work as before. The setup dialog's steps are shorter too, so its bars move more often.
 - **Shorter messages after an action on Settings → Fonts and Imagery**, and after adding a font: "Fonts downloaded.", "Inter removed.", "Built-in font files deleted." They used to explain what the change meant for folios, which the screen already shows. When something fails, the reason and the next step still appear next to the button you pressed.
 
+### Fixed
+- Changing tab in a theme's preview, such as from Landing page to Microsite, no longer flashes the WordPress admin menu over it. Recent versions of WordPress animate that menu, and the preview's own tab animation set it off.
+
 ## [0.7.1] - 2026-12-22
 
 ### Security
