@@ -6,6 +6,7 @@ use Enrove\Pages\Overview;
 use Enrove\Menu\Menu_Manager;
 use Enrove\Menu\Themes_Menu_Item;
 use Enrove\Themes\Themes_Manager;
+use Enrove\Toast;
 use Enrove\Utils\Markdown;
 use Enrove\Utils\Request;
 use Enrove\Utils\Theme_Docs;
@@ -37,6 +38,7 @@ class Themes extends Page
 	const TAB_THEMES = 'themes';
 
 	const ALLOW_ACTION = 'enrove_allow_wp_theme';
+	const STOP_ACTION = 'enrove_stop_wp_theme';
 
 	public function get_title()
 	{
@@ -81,6 +83,7 @@ class Themes extends Page
 		}, Overview::MENU_PRIORITY + 20);
 
 		add_action('wp_ajax_' . self::ALLOW_ACTION, array($this, 'save_allowed_theme'));
+		$this->add_post_action(self::STOP_ACTION, 'stop_allowing_theme');
 	}
 
 	/** This screen, open on one kind of theme: 'folio' or 'wordpress'. */
@@ -100,6 +103,10 @@ class Themes extends Page
 
 		$slug = isset($_POST['theme']) ? Catalog::sanitize_slug(sanitize_text_field(wp_unslash($_POST['theme']))) : '';
 		$is_allowed = isset($_POST['allowed']) && sanitize_key(wp_unslash($_POST['allowed'])) === '1';
+		// Folios that began to use it since the screen was opened: the dialog asks about them.
+		if (!$is_allowed && Catalog::get_folios($slug)) {
+			wp_send_json_error(array('message' => __('Folios use this theme now. Reload the page.', 'enrove-folios')), 409);
+		}
 		Catalog::set_is_allowed($slug, $is_allowed);
 
 		if (in_array($slug, Catalog::get_allowed(), true) !== $is_allowed) {
@@ -112,6 +119,46 @@ class Themes extends Page
 			/* translators: %s: a theme's name */
 			: __('%s no longer allowed.', 'enrove-folios');
 		wp_send_json_success(array('message' => sprintf($message, Catalog::get_name($slug))));
+	}
+
+	/** Stop allowing a theme that folios use, from display_disallow_dialog(). */
+	public function stop_allowing_theme()
+	{
+		// The nonce names the theme, so its folder name is read first.
+		$slug = isset($_POST['theme']) ? Catalog::sanitize_slug(sanitize_text_field(wp_unslash($_POST['theme']))) : '';
+		check_admin_referer(self::STOP_ACTION . '_' . $slug, 'enrove_nonce');
+
+		if (!current_user_can(Catalog::CAPABILITY)) {
+			wp_die(esc_html__('Sorry, you are not allowed to change this.', 'enrove-folios'), '', array('response' => 403));
+		}
+
+		$choice = isset($_POST['new_theme']) ? sanitize_text_field(wp_unslash($_POST['new_theme'])) : '';
+		$problem = Catalog::stop_allowing($slug, $choice);
+
+		wp_safe_redirect(Request::admin_url(static::PAGE_ID, array(
+			'theme_kind' => 'wordpress',
+			'stopped' => $problem === '' ? 'done' : $problem,
+			'stopped_theme' => $slug,
+		)));
+		exit;
+	}
+
+	/** What came of stop_allowing_theme(). */
+	private function show_stop_outcome()
+	{
+		$outcome = Request::choice('stopped', array('done', 'theme', 'save'), '');
+		$name = Catalog::get_name(Catalog::sanitize_slug(Request::text('stopped_theme')));
+		$args = array('stopped', 'stopped_theme');
+
+		if ($outcome === 'done') {
+			/* translators: %s: a theme's name */
+			Toast::success(sprintf(__('%s no longer allowed.', 'enrove-folios'), $name), $args);
+		} elseif ($outcome === 'theme') {
+			Toast::error(__('That theme cannot be used for folios. Choose another.', 'enrove-folios'), $args);
+		} elseif ($outcome === 'save') {
+			/* translators: %s: a theme's name */
+			Toast::error(sprintf(__('A folio could not be saved, so %s is still allowed.', 'enrove-folios'), $name), $args);
+		}
 	}
 
 	// -----------------------------------------------------------------------
@@ -304,6 +351,7 @@ class Themes extends Page
 
 	private function display_tab_themes()
 	{
+		$this->show_stop_outcome();
 		$all_themes = Themes_Manager::get_all_themes();
 		$folio_counts = $this->get_folio_counts_by_theme();
 		$kind = Request::choice('theme_kind', array('folio', 'wordpress'), 'folio');
@@ -462,7 +510,9 @@ class Themes extends Page
 		<?php endif;
 
 		if ($can_allow) {
-			$this->display_disallow_dialog();
+			foreach (array_intersect_key($themes, $counts) as $slug => $theme) {
+				$this->display_disallow_dialog((string) $slug, $theme, $themes, $allowed);
+			}
 		}
 	}
 
@@ -526,14 +576,7 @@ class Themes extends Page
 								data-label-allow="<?php esc_attr_e('Allow for folios', 'enrove-folios'); ?>"
 								data-label-stop="<?php esc_attr_e('Stop allowing', 'enrove-folios'); ?>"
 								<?php if ($folio_count > 0): ?>
-								data-in-use="<?php
-									echo esc_attr(sprintf(
-										/* translators: 1: number of folios, 2: a theme's name */
-										_n('%1$s folio uses %2$s. Its readers will see a notice instead of it.', '%1$s folios use %2$s. Their readers will see a notice instead of them.', $folio_count, 'enrove-folios'),
-										number_format_i18n($folio_count),
-										$name
-									));
-								?>"
+								data-dialog="<?php echo esc_attr(self::get_disallow_dialog_id($slug)); ?>"
 								<?php endif; ?>><?php
 								if ($is_allowed) {
 									esc_html_e('Stop allowing', 'enrove-folios');
@@ -557,32 +600,146 @@ class Themes extends Page
 		}
 	}
 
-	/** Asked before a theme that folios use stops being allowed. */
-	private function display_disallow_dialog()
+	private static function get_disallow_dialog_id(string $slug): string
 	{
+		return 'g-disallow-theme-' . md5($slug);
+	}
+
+	/**
+	 * Asked before a theme that folios use stops being allowed: which folios,
+	 * which of them are unpublished, and what theme they get instead.
+	 *
+	 * @param \WP_Theme[] $themes  Every theme on the screen, by folder name.
+	 * @param string[]    $allowed Folder names.
+	 */
+	private function display_disallow_dialog(string $slug, \WP_Theme $theme, array $themes, array $allowed)
+	{
+		$id = self::get_disallow_dialog_id($slug);
+		$name = (string) $theme->get('Name');
+		$folios = Catalog::get_folios($slug);
+		$count = count($folios);
+		$locked = 0;
+		$changing = array();
+		$staying = array();
+		$has_scheduled = false;
+		foreach ($folios as $folio) {
+			$can_edit = current_user_can('edit_post', $folio->ID);
+			$locked += $can_edit ? 0 : 1;
+			if ($can_edit && in_array($folio->post_status, Catalog::STATUSES_TO_UNPUBLISH, true)) {
+				$changing[] = $folio;
+				$has_scheduled = $has_scheduled || $folio->post_status === 'future';
+			} else {
+				$staying[] = $folio;
+			}
+		}
+		$unpublish = count($changing);
 		?>
-		<div id="g-disallow-theme" class="g-theme-details" role="dialog" aria-modal="true" aria-labelledby="g-disallow-theme-title" hidden>
+		<div id="<?php echo esc_attr($id); ?>" class="g-theme-details" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr($id . '-title'); ?>" data-disallow-dialog hidden>
 			<div class="g-theme-details__backdrop" data-disallow-close></div>
 			<div class="g-theme-details__dialog g-font-remove__dialog" tabindex="-1">
-				<div class="g-theme-details__header">
-					<h2 id="g-disallow-theme-title" class="g-theme-details__title" data-title="<?php
-						/* translators: %s: a theme's name. Keep the placeholder as %s. */
-						esc_attr_e('Stop allowing %s?', 'enrove-folios');
-					?>"></h2>
-					<button type="button" class="g-theme-details__close" data-disallow-close aria-label="<?php esc_attr_e('Close', 'enrove-folios'); ?>">
-						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-							<path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-						</svg>
-					</button>
-				</div>
-				<div class="g-theme-details__body g-dialog-confirm">
-					<p class="g-dialog-confirm__lead" data-disallow-lead></p>
-					<p><?php esc_html_e('Nothing is deleted. Allow it again, or give the folios another theme, and they open as before.', 'enrove-folios'); ?></p>
-				</div>
-				<div class="g-theme-details__footer">
-					<button type="button" class="button button-secondary" data-disallow-close><?php esc_html_e('Cancel', 'enrove-folios'); ?></button>
-					<button type="button" class="button button-primary" data-disallow-confirm><?php esc_html_e('Stop allowing', 'enrove-folios'); ?></button>
-				</div>
+				<form class="g-dialog-form" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" method="post">
+					<?php wp_nonce_field(self::STOP_ACTION . '_' . $slug, 'enrove_nonce'); ?>
+					<input type="hidden" name="action" value="<?php echo esc_attr(self::STOP_ACTION); ?>" />
+					<input type="hidden" name="theme" value="<?php echo esc_attr($slug); ?>" />
+					<div class="g-theme-details__header">
+						<h2 id="<?php echo esc_attr($id . '-title'); ?>" class="g-theme-details__title"><?php
+							/* translators: %s: a theme's name */
+							echo esc_html(sprintf(__('Stop allowing %s?', 'enrove-folios'), $name));
+						?></h2>
+						<button type="button" class="g-theme-details__close" data-disallow-close aria-label="<?php esc_attr_e('Close', 'enrove-folios'); ?>">
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+							</svg>
+						</button>
+					</div>
+					<div class="g-theme-details__body g-dialog-confirm">
+						<p class="g-dialog-confirm__lead"><?php
+							echo esc_html(sprintf(
+								$unpublish === $count
+									/* translators: 1: number of folios, 2: a theme's name */
+									? _n('%1$s folio uses %2$s, and will be unpublished.', '%1$s folios use %2$s, and will be unpublished.', $count, 'enrove-folios')
+									/* translators: 1: number of folios, 2: a theme's name */
+									: _n('%1$s folio uses %2$s.', '%1$s folios use %2$s.', $count, 'enrove-folios'),
+								number_format_i18n($count),
+								$name
+							));
+							if ($unpublish > 0 && $unpublish < $count) {
+								echo ' ' . esc_html(sprintf(
+									$has_scheduled
+										/* translators: %s: number of folios */
+										? _n('%s is published or scheduled, and will be unpublished.', '%s are published or scheduled, and will be unpublished.', $unpublish, 'enrove-folios')
+										/* translators: %s: number of folios */
+										: _n('%s is published, and will be unpublished.', '%s are published, and will be unpublished.', $unpublish, 'enrove-folios'),
+									number_format_i18n($unpublish)
+								));
+							}
+						?></p>
+						<ul class="g-dialog-confirm__list g-disallow__list">
+							<?php foreach (array_merge($changing, $staying) as $folio):
+								$title = $folio->post_title !== '' ? $folio->post_title : __('(no title)', 'enrove-folios');
+								$status = get_post_status_object($folio->post_status);
+								?>
+								<li>
+									<?php if (current_user_can('edit_post', $folio->ID)): ?>
+										<a href="<?php echo esc_url(Folio::get_edit_url((int) $folio->ID)); ?>"><?php echo esc_html($title); ?></a>
+									<?php else: ?>
+										<?php echo esc_html($title); ?>
+									<?php endif; ?>
+									<?php if ($status): ?>
+										<span class="g-font-remove__status"><?php echo esc_html($status->label); ?></span>
+									<?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+						<?php if ($locked > 0): ?>
+							<p><?php
+								echo esc_html(sprintf(
+									/* translators: %s: number of folios */
+									_n('You cannot edit %s of them. It stays as it is, and its readers will see a notice instead.', 'You cannot edit %s of them. They stay as they are, and their readers will see a notice instead.', $locked, 'enrove-folios'),
+									number_format_i18n($locked)
+								));
+							?></p>
+						<?php endif; ?>
+						<?php if ($locked < $count): ?>
+							<div class="g-disallow__field">
+								<label for="<?php echo esc_attr($id . '-new'); ?>"><?php echo esc_html(_n('Its new theme', 'Their new theme', $count, 'enrove-folios')); ?></label>
+								<select id="<?php echo esc_attr($id . '-new'); ?>" name="new_theme" aria-describedby="<?php echo esc_attr($id . '-note'); ?>">
+									<option value=""><?php esc_html_e('Choose later, in each folio', 'enrove-folios'); ?></option>
+									<optgroup label="<?php esc_attr_e('WordPress themes', 'enrove-folios'); ?>">
+										<?php foreach ($themes as $other_slug => $other):
+											if ((string) $other_slug === $slug || is_wp_error(validate_theme_requirements((string) $other_slug))) {
+												continue;
+											}
+											$is_allowed = in_array((string) $other_slug, $allowed, true);
+											?>
+											<option value="<?php echo esc_attr(Catalog::get_choice((string) $other_slug)); ?>"<?php echo $is_allowed ? '' : ' hidden disabled'; ?>><?php echo esc_html((string) $other->get('Name')); ?></option>
+										<?php endforeach; ?>
+									</optgroup>
+									<optgroup label="<?php esc_attr_e('Folio themes', 'enrove-folios'); ?>">
+										<?php foreach (Themes_Manager::get_all_themes() as $theme_id => $folio_theme): ?>
+											<option value="<?php echo esc_attr((string) $theme_id); ?>"><?php echo esc_html($folio_theme['name']); ?></option>
+										<?php endforeach; ?>
+									</optgroup>
+								</select>
+								<p id="<?php echo esc_attr($id . '-note'); ?>" class="g-disallow__note"><?php
+									echo esc_html($unpublish > 0
+										? __('Nothing is deleted. Check how a folio looks in its new theme, then publish it again.', 'enrove-folios')
+										: __('Nothing is deleted. A folio needs a theme that is allowed before it can be shown.', 'enrove-folios'));
+								?></p>
+							</div>
+						<?php endif; ?>
+					</div>
+					<div class="g-theme-details__footer">
+						<button type="button" class="button button-secondary" data-disallow-close><?php esc_html_e('Cancel', 'enrove-folios'); ?></button>
+						<button type="submit" class="button button-primary"><?php
+							if ($unpublish > 0) {
+								esc_html_e('Unpublish and stop allowing', 'enrove-folios');
+							} else {
+								esc_html_e('Stop allowing', 'enrove-folios');
+							}
+						?></button>
+					</div>
+				</form>
 			</div>
 		</div>
 		<?php

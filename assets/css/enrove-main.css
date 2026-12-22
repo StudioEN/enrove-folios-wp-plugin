@@ -3558,6 +3558,33 @@ body.enrove .g-icon-button--remove:focus-visible {
   color: var(--g-text-muted);
 }
 
+/* Stop allowing a WordPress theme: its folios, which can be many, then the
+   theme they get instead. */
+body.enrove .g-disallow__list {
+  /* Cuts through a row, which shows that a long list scrolls. */
+  max-height: 178px;
+  overflow-y: auto;
+}
+
+.g-disallow__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.g-disallow__field label {
+  font-weight: 600;
+}
+
+body.enrove .g-disallow__field select {
+  width: 100%;
+  max-width: none;
+}
+
+body.enrove .g-dialog-confirm .g-disallow__note {
+  color: var(--g-text-muted);
+}
+
 /* A row's standing condition and what its action does, under its detail. */
 .g-added-fonts__note {
   max-width: 72ch;

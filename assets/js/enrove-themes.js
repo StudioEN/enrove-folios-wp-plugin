@@ -219,19 +219,14 @@
 
 // ── Allow for folios ───────────────────────────────────────────────────────
 // In each WordPress theme's menu, which enrove-main.js runs. It saves at once.
-// Stopping a theme that folios use asks first, as their readers lose sight of
-// them. The menu's Preview is the pickers' own, in enrove-main.js too.
+// Stopping a theme that folios use opens its dialog instead, a form that says
+// what happens to them and asks for their new theme. The menu's Preview is the
+// pickers' own, in enrove-main.js too.
 (function () {
   var grid = document.querySelector('[data-wp-themes]');
-  var modal = document.getElementById('g-disallow-theme');
-  if (!grid || !modal || typeof window.enroveDialog !== 'function') return;
+  if (!grid) return;
 
-  var pending = null;
-  var dialog = window.enroveDialog(modal, {
-    onClose: function () {
-      pending = null;
-    },
-  });
+  var dialogs = {};
 
   function isAllowed(item) {
     return item.getAttribute('data-is-allowed') === '1';
@@ -242,6 +237,13 @@
     item.textContent = item.getAttribute(allowed ? 'data-label-stop' : 'data-label-allow');
     item.closest('[data-wp-theme-card]').querySelectorAll('[data-when-allowed]').forEach(function (part) {
       part.hidden = (part.getAttribute('data-when-allowed') === '1') !== allowed;
+    });
+    // As a new theme for another's folios.
+    document.querySelectorAll('[data-disallow-dialog] option').forEach(function (option) {
+      if (option.value === 'wordpress-theme:' + item.getAttribute('data-allow-theme')) {
+        option.hidden = option.disabled = !allowed;
+        if (!allowed && option.selected) option.parentNode.parentNode.value = '';
+      }
     });
   }
 
@@ -275,25 +277,29 @@
     var item = event.target.closest('[data-allow-theme]');
     if (!item) return;
 
-    var warning = item.getAttribute('data-in-use');
-    if (!isAllowed(item) || !warning) {
+    var modal = isAllowed(item) && document.getElementById(item.getAttribute('data-dialog') || '');
+    if (!modal || typeof window.enroveDialog !== 'function') {
       save(item);
       return;
     }
-
-    var title = modal.querySelector('[data-title]');
-    title.textContent = title.getAttribute('data-title').split('%s').join(item.getAttribute('data-theme-name'));
-    modal.querySelector('[data-disallow-lead]').textContent = warning;
-    pending = item;
-    dialog.open();
+    if (!dialogs[modal.id]) dialogs[modal.id] = window.enroveDialog(modal);
+    dialogs[modal.id].open();
   });
 
-  modal.addEventListener('click', function (event) {
-    if (event.target.closest('[data-disallow-close]')) dialog.close();
-    if (event.target.closest('[data-disallow-confirm]') && pending) {
-      var item = pending;
-      dialog.close();
-      save(item);
-    }
+  document.addEventListener('click', function (event) {
+    var modal = event.target instanceof Element && event.target.closest('[data-disallow-close]') && event.target.closest('[data-disallow-dialog]');
+    if (modal && dialogs[modal.id]) dialogs[modal.id].close();
+  });
+
+  // One press, one change.
+  document.addEventListener('submit', function (event) {
+    if (!event.target.closest('[data-disallow-dialog]')) return;
+    var button = event.target.querySelector('[type="submit"]');
+    if (button.disabled) event.preventDefault();
+    button.disabled = true;
+  });
+  // Back brings the page as it was left.
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('[data-disallow-dialog] [type="submit"]').forEach(function (button) { button.disabled = false; });
   });
 })();

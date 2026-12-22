@@ -1,6 +1,8 @@
 <?php
 namespace Enrove\Wp_Themes;
 
+use Enrove\Contents\FolioPage\Publishing;
+use Enrove\Themes\Themes_Manager;
 use Enrove\Utils\Utils;
 
 if (!defined('ABSPATH')) {
@@ -36,6 +38,9 @@ class Catalog
 
 	/** Who may allow a theme: whoever could activate it, which runs the same code. */
 	const CAPABILITY = 'switch_themes';
+
+	/** Folios that readers can open, or will on their date. */
+	const STATUSES_TO_UNPUBLISH = array('publish', 'future');
 
 	/** What forms send for a WordPress theme: this, then its folder name. */
 	const CHOICE_PREFIX = self::THEME_ID . ':';
@@ -162,6 +167,67 @@ class Catalog
 		), ARRAY_A);
 
 		return array_map('intval', array_column((array) $rows, 'total', 'slug'));
+	}
+
+	/**
+	 * The folios on a theme, by title, trashed ones left out.
+	 *
+	 * @return \WP_Post[]
+	 */
+	public static function get_folios(string $slug): array
+	{
+		return get_posts(array(
+			'post_type' => 'enrove_folio',
+			'post_status' => array_values(array_diff(array_keys(get_post_stati()), array('auto-draft', 'trash', 'inherit'))),
+			'posts_per_page' => -1,
+			'no_found_rows' => true,
+			'orderby' => 'title',
+			'order' => 'ASC',
+			'meta_query' => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- A folio's theme is only in its meta; run on Enrove → Themes, once for each WordPress theme in use.
+				array('key' => 'theme_id', 'value' => self::THEME_ID),
+				array('key' => self::META_THEME, 'value' => $slug),
+			),
+		));
+	}
+
+	/**
+	 * Stop allowing a theme, and see to the folios on it: published and
+	 * scheduled ones go back to draft, so no reader meets a folio without its
+	 * theme or in one nobody has checked, and all are given the new theme, if one
+	 * is named. Folios this user may not edit are left as they are.
+	 *
+	 * @param string $choice The new theme as a form sends it, or '' for none.
+	 * @return string '' when done, 'theme' when the new one cannot be used, or
+	 *                'save' when a folio could not be saved. The theme is then
+	 *                still allowed.
+	 */
+	public static function stop_allowing(string $slug, string $choice): string
+	{
+		$meta = array();
+		if ($choice !== '') {
+			$new_slug = static::read_choice($choice);
+			if ($new_slug !== '' ? ($new_slug === $slug || static::get_problem($new_slug) !== '') : !Themes_Manager::has($choice)) {
+				return 'theme';
+			}
+			// Changing to a folio theme leaves the rest in place, as Change theme does.
+			$meta = $new_slug !== '' ? array('theme_id' => self::THEME_ID, self::META_THEME => $new_slug) : array('theme_id' => $choice);
+		}
+
+		foreach (static::get_folios($slug) as $folio) {
+			$changes = array();
+			if (in_array($folio->post_status, self::STATUSES_TO_UNPUBLISH, true)) {
+				$changes['post_status'] = 'draft';
+			}
+			if ($meta) {
+				$changes['meta_input'] = $meta;
+			}
+			if ($changes && current_user_can('edit_post', $folio->ID) && !Publishing::update_keeping_text($folio->ID, $changes)) {
+				return 'save';
+			}
+		}
+		static::set_is_allowed($slug, false);
+
+		return '';
 	}
 
 	/** A theme's name, or its folder name when it is not installed. */

@@ -200,9 +200,22 @@ class Publishing
    */
   private static function set_page_status($page_id, $status)
   {
-    $stored = get_post((int) $page_id);
+    static::update_keeping_text((int) $page_id, array('post_status' => $status));
+  }
+
+  /**
+   * wp_update_post() for a change that is not to a post's text, which is put
+   * back as stored: see set_page_status(). Slashed values, as core expects.
+   *
+   * @param int   $post_id
+   * @param array $changes Its other fields: post_status, meta_input.
+   * @return bool Whether it was saved.
+   */
+  public static function update_keeping_text(int $post_id, array $changes): bool
+  {
+    $stored = get_post($post_id);
     if (!$stored instanceof \WP_Post) {
-      return;
+      return false;
     }
 
     $keep_fields = static function ($data, $postarr) use ($stored) {
@@ -216,10 +229,7 @@ class Publishing
 
     add_filter('wp_insert_post_data', $keep_fields, PHP_INT_MAX, 2);
     try {
-      wp_update_post(array(
-        'ID' => $stored->ID,
-        'post_status' => $status,
-      ));
+      return (int) wp_update_post(array('ID' => $stored->ID) + $changes) > 0;
     } finally {
       remove_filter('wp_insert_post_data', $keep_fields, PHP_INT_MAX);
     }
