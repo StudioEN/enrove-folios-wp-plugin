@@ -126,6 +126,7 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 * **Add a Font**: add any Google Fonts family, or upload a typeface's own files, on Settings → Fonts or in a folio's Customize tab. Both are served from your own site.
 * Download Fonts and Download Photos show their progress, and Settings → Fonts is simpler.
 * Security: saving a password-protected folio in the folio editor no longer removes its password. If you use folio passwords, check them in Quick Edit on All Folios after updating; one already removed is not brought back.
+* Fixed: some images in sample content showed as invalid blocks in the page editor. Sample folios made on an earlier version keep them, so create the sample again.
 * Fixed: the plugin stopped with a parse error on PHP 7.1 to 7.4.
 
 = 0.7.0 =

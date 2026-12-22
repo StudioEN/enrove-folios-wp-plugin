@@ -100,8 +100,8 @@ return array(
 <!-- wp:heading {"level":2} -->
 <h2>The bench</h2>
 <!-- /wp:heading -->
-<!-- wp:media-text {"mediaType":"image","mediaWidth":50} -->
-<div class="wp-block-media-text is-stacked-on-mobile" style="grid-template-columns:50% auto"><figure class="wp-block-media-text__media"><img src="' . $img_process . '" alt="Ilse Marchetti\'s workbench with tools arranged along the back edge"/></figure><div class="wp-block-media-text__content"><!-- wp:paragraph -->
+<!-- wp:media-text {"mediaType":"image"} -->
+<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"><img src="' . $img_process . '" alt="Ilse Marchetti\'s workbench with tools arranged along the back edge"/></figure><div class="wp-block-media-text__content"><!-- wp:paragraph -->
 <p>Everything on the bench is within one arm\'s reach and has been in the same position for a decade. She has never drawn a plan of it. When she moved buildings in 2011 she photographed the bench, rebuilt it exactly, and threw the photograph away.</p>
 <!-- /wp:paragraph -->
 <!-- wp:paragraph -->

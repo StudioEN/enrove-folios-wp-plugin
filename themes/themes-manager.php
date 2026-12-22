@@ -701,13 +701,13 @@ class Themes_Manager extends Assets
         if (stripos($credit, '<figcaption') === 0) {
             return (string) preg_replace(
                 '#^<figcaption\b[^>]*>#i',
-                '<figcaption class="wp-block-image__caption">',
+                '<figcaption class="wp-element-caption">',
                 $credit,
                 1
             );
         }
 
-        return '<figcaption class="wp-block-image__caption">' . $credit . '</figcaption>';
+        return '<figcaption class="wp-element-caption">' . $credit . '</figcaption>';
     }
 
     /**

@@ -29,6 +29,7 @@
 
 ### Fixed
 - Changing tab in a theme's preview, such as from Landing page to Microsite, no longer flashes the WordPress admin menu over it. Recent versions of WordPress animate that menu, and the preview's own tab animation set it off.
+- Images with a photo credit in sample content, and a Media & Text block in Enrove Magazine's, no longer show as invalid blocks in the page editor. Readers never saw a difference. Sample folios made on an earlier version keep the old blocks: use the block's own recovery option in the editor, or create the sample again.
 - The plugin loads on PHP 7.1 to 7.4, which its readme has always said it supports. One of its namespaces was called `List`, a reserved word that PHP allows there only from 8.0, so on PHP 7 the plugin stopped with a parse error as soon as it was active. The namespace is now `List_Tables` and its folder `list-tables/`.
 
 ## [0.7.0] - 2026-11-01
