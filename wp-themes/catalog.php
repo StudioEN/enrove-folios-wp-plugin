@@ -175,8 +175,11 @@ class Catalog
 	/**
 	 * Why a theme cannot be used, or '' when it can: 'wp_version',
 	 * 'not_installed', 'not_allowed', 'not_block_theme' or 'requirements'.
+	 *
+	 * @param bool $is_trial True leaves the allowed list out: an administrator
+	 *                       looking at a theme before allowing it.
 	 */
-	public static function get_problem(string $slug): string
+	public static function get_problem(string $slug, bool $is_trial = false): string
 	{
 		if (!static::is_supported()) {
 			return 'wp_version';
@@ -186,7 +189,7 @@ class Catalog
 		if (!$theme || !$theme->exists() || $theme->errors() || !$theme->is_allowed()) {
 			return 'not_installed';
 		}
-		if (!in_array($slug, static::get_allowed(), true)) {
+		if (!$is_trial && !in_array($slug, static::get_allowed(), true)) {
 			return 'not_allowed';
 		}
 		if (!$theme->is_block_theme()) {

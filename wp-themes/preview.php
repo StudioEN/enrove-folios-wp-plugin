@@ -16,7 +16,8 @@ if (!defined('ABSPATH')) {
  *
  * This is the one place where a request names a theme and not a folio, so it is
  * for signed-in authors with the picker's nonce, and Resolver still refuses a
- * theme that is not allowed.
+ * theme that is not allowed. Only someone who may allow it can see it first
+ * (is_trial()), as showing a theme runs its code.
  *
  * @since 1.0.0
  */
@@ -36,6 +37,12 @@ class Preview
 	public static function is_active(): bool
 	{
 		return self::$is_active;
+	}
+
+	/** Whether this is a preview for someone who may allow the theme, allowed yet or not. */
+	public static function is_trial(): bool
+	{
+		return self::$is_active && current_user_can(Catalog::CAPABILITY);
 	}
 
 	/**

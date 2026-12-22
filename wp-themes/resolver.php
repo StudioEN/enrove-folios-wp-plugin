@@ -96,7 +96,7 @@ class Resolver
 		}
 
 		$slug = Catalog::get_folio_theme($folio_id);
-		if ($slug === '' || Catalog::get_problem($slug) !== '') {
+		if ($slug === '' || Catalog::get_problem($slug, Preview::is_trial()) !== '') {
 			return;
 		}
 

@@ -89,7 +89,7 @@ class Themes extends Page
 		return Request::admin_url(static::PAGE_ID, array('theme_kind' => $kind));
 	}
 
-	/** The Allow for folios checkbox on a WordPress theme's card (enrove-themes.js). */
+	/** Allow for folios and Stop allowing, in the menu on a WordPress theme's card (enrove-themes.js). */
 	public function save_allowed_theme()
 	{
 		check_ajax_referer(self::ALLOW_ACTION, 'enrove_nonce');
@@ -388,7 +388,8 @@ class Themes extends Page
 	}
 
 	/**
-	 * The site's block themes, each with the checkbox that lets folios use it.
+	 * The site's block themes, each with a menu to preview it and, for an
+	 * administrator, to let folios use it.
 	 *
 	 * @param \WP_Theme[] $themes Those this user is shown, by folder name.
 	 */
@@ -465,56 +466,95 @@ class Themes extends Page
 		}
 	}
 
+	/**
+	 * A WordPress theme's card. As with a folio theme's, the picture opens it:
+	 * here, its preview. The menu and the label are for those who may allow it;
+	 * anyone else is shown allowed themes only.
+	 */
 	private function display_wp_theme_card(string $slug, \WP_Theme $theme, bool $is_allowed, int $folio_count, bool $can_allow)
 	{
 		$name = (string) $theme->get('Name');
 		$screenshot = (string) $theme->get_screenshot();
+		$choice = Catalog::get_choice($slug);
 		$meets_requirements = !is_wp_error(validate_theme_requirements($slug));
+		$menu_id = wp_unique_id('g-wp-theme-menu-');
 		$folios_label = sprintf(
 			/* translators: %s: number of folios using this theme */
 			_n('%s folio', '%s folios', $folio_count, 'enrove-folios'),
 			number_format_i18n($folio_count)
 		);
+		/* translators: %s: a theme's name */
+		$preview_label = sprintf(__('Preview %s', 'enrove-folios'), $name);
+		/* translators: %s: a theme's name */
+		$menu_label = sprintf(__('Actions for %s', 'enrove-folios'), $name);
 		?>
-		<div class="g-themes-card g-themes-card--wp<?php echo $is_allowed ? ' is-allowed' : ''; ?>">
-			<span class="g-themes-card-thumb">
-				<?php if ($screenshot !== ''): ?>
-					<img src="<?php echo esc_url($screenshot); ?>" alt="" loading="lazy" />
-				<?php endif; ?>
-			</span>
-			<span class="g-themes-card-body">
-				<span class="g-themes-card-name"><?php echo esc_html($name); ?></span>
-				<span class="g-themes-card-count">
-					<?php if ($folio_count > 0): ?>
-						<a href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array('wp_theme' => $slug))); ?>"><?php echo esc_html($folios_label); ?></a>
-					<?php elseif ($is_allowed): ?>
-						<?php esc_html_e('Unused', 'enrove-folios'); ?>
-					<?php endif; ?>
-				</span>
-			</span>
-			<?php if (!$meets_requirements): ?>
-				<span class="g-themes-card-allow"><?php esc_html_e('Needs a newer WordPress or PHP', 'enrove-folios'); ?></span>
-			<?php elseif ($can_allow): ?>
-				<label class="g-themes-card-allow">
-					<input type="checkbox" data-allow-theme="<?php echo esc_attr($slug); ?>"
-						data-theme-name="<?php echo esc_attr($name); ?>"
-						<?php if ($folio_count > 0): ?>
-						data-in-use="<?php
-							echo esc_attr(sprintf(
-								/* translators: 1: number of folios, 2: a theme's name */
-								_n('%1$s folio uses %2$s. Its readers will see a notice instead of it.', '%1$s folios use %2$s. Their readers will see a notice instead of them.', $folio_count, 'enrove-folios'),
-								number_format_i18n($folio_count),
-								$name
-							));
-						?>"
-						<?php endif; ?>
-						<?php checked($is_allowed); ?> />
-					<?php esc_html_e('Allow for folios', 'enrove-folios'); ?>
-					<span class="screen-reader-text"><?php echo esc_html($name); ?></span>
-				</label>
+		<div class="g-themes-card g-themes-card--wp" data-wp-theme-card>
+			<?php if ($meets_requirements): ?>
+				<button type="button" class="g-themes-card-thumb" data-theme-preview data-theme-id="<?php echo esc_attr($choice); ?>" aria-label="<?php echo esc_attr($preview_label); ?>">
+					<?php $this->print_screenshot($screenshot); ?>
+				</button>
+			<?php else: ?>
+				<span class="g-themes-card-thumb"><?php $this->print_screenshot($screenshot); ?></span>
 			<?php endif; ?>
+			<div class="g-themes-card-body">
+				<div class="g-themes-card-text">
+					<span class="g-themes-card-name"><?php echo esc_html($name); ?></span>
+					<span class="g-themes-card-meta">
+						<?php if (!$meets_requirements): ?>
+							<span class="g-themes-card-count"><?php esc_html_e('Needs a newer WordPress or PHP', 'enrove-folios'); ?></span>
+						<?php elseif ($can_allow): ?>
+							<span class="g-themes-tag g-themes-tag--allowed" data-when-allowed="1"<?php echo $is_allowed ? '' : ' hidden'; ?>><?php esc_html_e('Allowed', 'enrove-folios'); ?></span>
+							<span class="g-themes-tag g-themes-tag--default" data-when-allowed="0"<?php echo $is_allowed ? ' hidden' : ''; ?>><?php esc_html_e('Not allowed', 'enrove-folios'); ?></span>
+						<?php endif; ?>
+						<?php if ($folio_count > 0): ?>
+							<span class="g-themes-card-count"><a href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array('wp_theme' => $slug))); ?>"><?php echo esc_html($folios_label); ?></a></span>
+						<?php elseif ($meets_requirements): ?>
+							<span class="g-themes-card-count" data-when-allowed="1"<?php echo $is_allowed ? '' : ' hidden'; ?>><?php esc_html_e('Unused', 'enrove-folios'); ?></span>
+						<?php endif; ?>
+					</span>
+				</div>
+				<?php if ($meets_requirements && $can_allow): ?>
+					<div class="g-icon-menu" data-enrove-menu>
+						<button type="button" class="g-icon-button" data-enrove-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="<?php echo esc_attr($menu_id); ?>" aria-label="<?php echo esc_attr($menu_label); ?>">
+							<span class="dashicons dashicons-ellipsis" aria-hidden="true"></span>
+						</button>
+						<div class="g-menu" id="<?php echo esc_attr($menu_id); ?>" role="menu" aria-label="<?php echo esc_attr($menu_label); ?>" hidden>
+							<button type="button" class="g-menu__item" role="menuitem" tabindex="-1" data-theme-preview data-theme-id="<?php echo esc_attr($choice); ?>"><?php esc_html_e('Preview', 'enrove-folios'); ?></button>
+							<button type="button" class="g-menu__item" role="menuitem" tabindex="-1" data-allow-theme="<?php echo esc_attr($slug); ?>"
+								data-is-allowed="<?php echo $is_allowed ? '1' : '0'; ?>"
+								data-theme-name="<?php echo esc_attr($name); ?>"
+								data-label-allow="<?php esc_attr_e('Allow for folios', 'enrove-folios'); ?>"
+								data-label-stop="<?php esc_attr_e('Stop allowing', 'enrove-folios'); ?>"
+								<?php if ($folio_count > 0): ?>
+								data-in-use="<?php
+									echo esc_attr(sprintf(
+										/* translators: 1: number of folios, 2: a theme's name */
+										_n('%1$s folio uses %2$s. Its readers will see a notice instead of it.', '%1$s folios use %2$s. Their readers will see a notice instead of them.', $folio_count, 'enrove-folios'),
+										number_format_i18n($folio_count),
+										$name
+									));
+								?>"
+								<?php endif; ?>><?php
+								if ($is_allowed) {
+									esc_html_e('Stop allowing', 'enrove-folios');
+								} else {
+									esc_html_e('Allow for folios', 'enrove-folios');
+								}
+							?></button>
+						</div>
+					</div>
+				<?php endif; ?>
+			</div>
 		</div>
 		<?php
+	}
+
+	/** A card's picture. The name is beside it, so an alt would only repeat it. */
+	private function print_screenshot(string $url)
+	{
+		if ($url !== '') {
+			echo '<img src="' . esc_url($url) . '" alt="" loading="lazy" />';
+		}
 	}
 
 	/** Asked before a theme that folios use stops being allowed. */

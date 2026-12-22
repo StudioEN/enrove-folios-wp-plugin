@@ -2075,8 +2075,8 @@ jQuery(function () {
   // ── Theme Picker Preview Overlay ────────────────────────────────────────────
 
   // Shared by the Add New theme picker, the folio editor's Change theme dialog
-  // and the Themes screen's details dialog — all offer Preview on a theme, so
-  // all get the same overlay.
+  // and the Themes screen's details dialog and WordPress theme cards — all
+  // offer Preview on a theme, so all get the same overlay.
   if (Enrove.isAddNewPage() || Enrove.isFolioPage() || Enrove.isThemesPage()) {
     const previewBaseUrl = (settings.themePreviewBaseUrl || '').replace(/\?.*$/, '')
     const previewNonce   = settings.themePreviewNonce || ''
@@ -2106,6 +2106,7 @@ jQuery(function () {
       const iframeEl    = document.getElementById('g-tpp-iframe')
       const iframeWrap  = document.getElementById('g-tpp-iframe-wrap')
       let   currentThemeId = null
+      let   opener = null
 
       // A folio theme shows its cover and two pages, a WordPress theme the two
       // starters. The microsite's own menu leads to its other pages.
@@ -2158,10 +2159,13 @@ jQuery(function () {
       }
 
       // Open overlay when a Preview button is clicked.
-      jQuery(document).on('click', '.g-theme-preview-btn', function (e) {
+      jQuery(document).on('click', '.g-theme-preview-btn, [data-theme-preview]', function (e) {
         e.stopPropagation()
         currentThemeId = String(jQuery(this).data('theme-id') || '')
         if (!currentThemeId) return
+
+        // A menu has closed by now, and its button has the focus.
+        opener = this.offsetParent ? this : document.activeElement
 
         // The first tab, or the starter chosen in the Add New dialog.
         const tabs = isWordPressTheme(currentThemeId) ? wordPressThemeTabs : folioThemeTabs
@@ -2202,6 +2206,8 @@ jQuery(function () {
       function closeOverlay() {
         overlayEl.classList.remove('is-open')
         document.body.style.overflow = ''
+        if (opener) opener.focus({ preventScroll: true })
+        opener = null
         overlayEl.addEventListener('transitionend', function handler() {
           overlayEl.removeEventListener('transitionend', handler)
           overlayEl.setAttribute('hidden', '')

@@ -1412,33 +1412,61 @@ body.enrove .g-folio__sample-info .dashicons {
   white-space: nowrap;
 }
 
-/* A WordPress theme's card is not a button: it holds a link and a checkbox. */
+/* A WordPress theme's card holds several controls, so its picture is the
+   button that opens it, and the card does not clip, as its menu hangs out. */
 .g-themes-card--wp {
   cursor: default;
+  overflow: visible;
 }
 
 .g-themes-card--wp:hover {
-  border-color: var(--g-border);
   box-shadow: none;
   transform: none;
 }
 
-.g-themes-card--wp:not(.is-allowed) .g-themes-card-thumb img {
-  opacity: 0.55;
-}
-
-.g-themes-card-allow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px 12px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--g-text);
-}
-
-body.enrove .g-themes-card-allow input {
+.g-themes-card--wp .g-themes-card-thumb {
+  width: 100%;
   margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--g-gray-5);
+  border-radius: 7px 7px 0 0;
+  overflow: hidden;
+}
+
+.g-themes-card--wp button.g-themes-card-thumb {
+  cursor: pointer;
+}
+
+.g-themes-card--wp button.g-themes-card-thumb:focus-visible {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 2px;
+}
+
+.g-themes-card--wp .g-themes-card-body {
+  align-items: center;
+  padding-inline-end: 8px;
+}
+
+.g-themes-card-text {
+  min-width: 0;
+}
+
+.g-themes-card--wp .g-themes-card-name {
+  display: block;
+}
+
+.g-themes-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-height: 20px;
+  margin-top: 4px;
+}
+
+.g-themes-card-meta [hidden] {
+  display: none;
 }
 
 .g-themes-kind {
@@ -1902,6 +1930,11 @@ body.enrove .g-colors__value[aria-invalid="true"] {
 .g-themes-tag--builtin {
   background: var(--g-gray-5);
   color: var(--g-gray-70);
+}
+
+.g-themes-tag--allowed {
+  background: var(--g-green-0);
+  color: var(--g-green-70);
 }
 
 .g-themes-tag--default {
