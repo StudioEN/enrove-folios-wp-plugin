@@ -146,7 +146,7 @@ class Visibility
    */
   public static function send_to_folio_address()
   {
-    if (!is_singular(self::POST_TYPES) || is_feed()) {
+    if (!is_singular(self::POST_TYPES) || is_feed() || \Enrove\Wp_Themes\Resolver::is_rendering()) {
       return;
     }
 

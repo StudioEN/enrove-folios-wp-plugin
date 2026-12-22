@@ -148,6 +148,21 @@ else {
   $_gv_status = 404;
   $_gv_title = __('Theme not found', 'enrove-folios');
   $_gv_message = __('This folio points at a theme that is not installed.', 'enrove-folios');
+
+  // A folio on a WordPress theme gets here when that theme cannot be used, or
+  // when there is no page to show in it. Which theme and why is for the people
+  // who can do something about it.
+  $_gv_folio_id = $_gv_post->post_type === 'enrove_folio_page' ? (int) get_post_meta($_gv_post->ID, 'folio_id', true) : (int) $_gv_post->ID;
+  if (\Enrove\Wp_Themes\Catalog::is_wp_theme_folio($_gv_folio_id)) {
+    if (\Enrove\Wp_Themes\Catalog::get_problem(\Enrove\Wp_Themes\Catalog::get_folio_theme($_gv_folio_id)) === '') {
+      $_gv_title = __('No pages yet', 'enrove-folios');
+      $_gv_message = __('This folio has no pages to show yet.', 'enrove-folios');
+    }
+    elseif (current_user_can('edit_post', $_gv_folio_id)) {
+      $_gv_title = __('Theme not available', 'enrove-folios');
+      $_gv_message = \Enrove\Wp_Themes\Catalog::get_problem_message($_gv_folio_id);
+    }
+  }
 }
 
 status_header($_gv_status);

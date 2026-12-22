@@ -1,0 +1,178 @@
+<?php
+namespace Enrove\Wp_Themes;
+
+use Enrove\Utils\Utils;
+
+if (!defined('ABSPATH')) {
+	exit;
+}
+
+/**
+ * Which WordPress themes a folio may use, and which one it does.
+ *
+ * A folio on a WordPress theme holds the reserved THEME_ID in `theme_id`, where
+ * a folio on one of Enrove's own themes holds that theme's ID, and the theme's
+ * exact folder name in META_THEME. Folder names are kept apart from `theme_id`
+ * because that is cleaned with sanitize_key(), which changes some of them.
+ *
+ * Using a theme runs its code, so only an administrator can allow one, and the
+ * list is checked whenever a theme is used, not only when a folio is saved.
+ *
+ * @since 1.0.0
+ */
+class Catalog
+{
+	/** The `theme_id` of every folio on a WordPress theme. */
+	const THEME_ID = 'wordpress-theme';
+
+	/** Folio meta: the theme's folder name. */
+	const META_THEME = '_enrove_wp_theme';
+
+	/** Option: the folder names an administrator has allowed. */
+	const OPTION = 'enrove_allowed_wp_themes';
+
+	/** Block themes need the global styles of WordPress 6.6; below it this is not offered. */
+	const MIN_WP = '6.6';
+
+	/** First listed page of each folio, for this request. */
+	private static $first_pages = array();
+
+	public static function is_supported(): bool
+	{
+		return version_compare(get_bloginfo('version'), self::MIN_WP, '>=');
+	}
+
+	/**
+	 * A theme's folder name, or '' for anything that cannot be one. Not
+	 * sanitize_key(): folder names may hold capitals, dots and spaces.
+	 *
+	 * @param mixed $slug
+	 */
+	public static function sanitize_slug($slug): string
+	{
+		if (!is_scalar($slug)) {
+			return '';
+		}
+
+		$slug = trim((string) $slug);
+
+		// validate_file() refuses "..", so no name can leave the themes folder.
+		return validate_file($slug) === 0 && strpos($slug, '\\') === false ? sanitize_text_field($slug) : '';
+	}
+
+	/** @return string[] */
+	public static function get_allowed(): array
+	{
+		$allowed = get_option(self::OPTION, array());
+
+		return is_array($allowed) ? array_values(array_filter(array_map(array(static::class, 'sanitize_slug'), $allowed))) : array();
+	}
+
+	/**
+	 * Allow exactly these themes. The caller checks the capability.
+	 *
+	 * @param string[] $slugs
+	 */
+	public static function set_allowed(array $slugs): void
+	{
+		$slugs = array_intersect(array_map(array(static::class, 'sanitize_slug'), $slugs), array_keys(static::get_installed()));
+
+		update_option(self::OPTION, array_values(array_unique($slugs)));
+	}
+
+	/**
+	 * Installed block themes, by folder name.
+	 *
+	 * @return \WP_Theme[]
+	 */
+	public static function get_installed(): array
+	{
+		return array_filter(wp_get_themes(array('errors' => false)), static function ($theme) {
+			return $theme->is_block_theme();
+		});
+	}
+
+	/**
+	 * Why a theme cannot be used, or '' when it can: 'wp_version',
+	 * 'not_installed', 'not_allowed', 'not_block_theme' or 'requirements'.
+	 */
+	public static function get_problem(string $slug): string
+	{
+		if (!static::is_supported()) {
+			return 'wp_version';
+		}
+
+		$theme = $slug !== '' ? wp_get_theme($slug) : null;
+		if (!$theme || !$theme->exists() || $theme->errors()) {
+			return 'not_installed';
+		}
+		if (!in_array($slug, static::get_allowed(), true)) {
+			return 'not_allowed';
+		}
+		if (!$theme->is_block_theme()) {
+			return 'not_block_theme';
+		}
+
+		// The versions of WordPress and PHP the theme says it needs: code
+		// written for a newer PHP is a fatal error, not a notice.
+		return is_wp_error(validate_theme_requirements($slug)) ? 'requirements' : '';
+	}
+
+	/** Whether a folio is set to use a WordPress theme, usable or not. */
+	public static function is_wp_theme_folio(int $folio_id): bool
+	{
+		return $folio_id > 0 && (string) get_post_meta($folio_id, 'theme_id', true) === self::THEME_ID;
+	}
+
+	/** The folder name a folio on a WordPress theme names, or ''. */
+	public static function get_folio_theme(int $folio_id): string
+	{
+		return static::is_wp_theme_folio($folio_id) ? static::sanitize_slug(get_post_meta($folio_id, self::META_THEME, true)) : '';
+	}
+
+	/**
+	 * Whether a page is shown at its folio's own address: the first page of a
+	 * folio on a WordPress theme, which has no cover of Enrove's.
+	 */
+	public static function is_folio_home(int $page_id): bool
+	{
+		$folio_id = (int) get_post_meta($page_id, 'folio_id', true);
+		if (!static::is_wp_theme_folio($folio_id)) {
+			return false;
+		}
+
+		if (!isset(self::$first_pages[$folio_id])) {
+			self::$first_pages[$folio_id] = Utils::get_first_folio_page_id($folio_id);
+		}
+
+		return self::$first_pages[$folio_id] === $page_id;
+	}
+
+	/**
+	 * What to tell someone who can edit the folio about a theme that cannot be used.
+	 */
+	public static function get_problem_message(int $folio_id): string
+	{
+		$slug = static::get_folio_theme($folio_id);
+
+		switch (static::get_problem($slug)) {
+			case 'wp_version':
+				/* translators: %s: a WordPress version, e.g. 6.6 */
+				return sprintf(__('WordPress themes in folios need WordPress %s or later.', 'enrove-folios'), self::MIN_WP);
+			case 'not_installed':
+				/* translators: %s: a theme's folder name */
+				return sprintf(__('Its WordPress theme, %s, is not installed. Install it again, or choose another theme for the folio.', 'enrove-folios'), $slug);
+			case 'not_allowed':
+				/* translators: %s: a theme's name */
+				return sprintf(__('%s is not allowed for folios. An administrator can allow it on Enrove Folios → Themes.', 'enrove-folios'), wp_get_theme($slug)->get('Name'));
+			case 'not_block_theme':
+				/* translators: %s: a theme's name */
+				return sprintf(__('%s is not a block theme, and folios can use only those.', 'enrove-folios'), wp_get_theme($slug)->get('Name'));
+			case 'requirements':
+				/* translators: %s: a theme's name */
+				return sprintf(__('%s needs a newer version of WordPress or PHP than this site has.', 'enrove-folios'), wp_get_theme($slug)->get('Name'));
+		}
+
+		return __('This folio has no pages to show yet.', 'enrove-folios');
+	}
+}

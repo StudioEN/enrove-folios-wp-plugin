@@ -16,6 +16,7 @@ use Enrove\Themes\Themes_Manager;
 use Enrove\Themes\Theme_Blocks;
 use Enrove\Themes\Site_Theme_Isolation;
 use Enrove\Utils\Utils;
+use Enrove\Wp_Themes\Resolver;
 
 if (!defined('ABSPATH')) {
 	exit;
@@ -259,6 +260,8 @@ class Plugin
 		Themes_Manager::register_defaults();
 		Theme_Blocks::register();
 		Site_Theme_Isolation::register();
+		// A folio on a WordPress theme: chosen before WordPress loads a theme.
+		Resolver::register();
 
 		add_filter('admin_body_class', function ($classes) {
 			$classes .= ' enrove';
@@ -308,6 +311,11 @@ class Plugin
 				Site_Theme_Isolation::isolate_front_end();
 				require_once plugin_dir_path(__FILE__) . 'theme-picker-preview-template.php';
 				exit;
+			}
+
+			// A folio on a WordPress theme, which WordPress itself renders.
+			if (Resolver::is_rendering()) {
+				return;
 			}
 
 			$current_path = Utils::get_current_path();

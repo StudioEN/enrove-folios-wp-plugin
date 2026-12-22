@@ -41,6 +41,7 @@ class Reset
     'enrove_folio_base_slug',
     'enrove_cpt_support',
     'enrove_pexels_api_key',
+    'enrove_allowed_wp_themes',
   );
 
   const TAXONOMY = 'enrove_collection_tag';

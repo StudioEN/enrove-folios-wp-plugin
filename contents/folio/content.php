@@ -2,6 +2,9 @@
 namespace Enrove\Contents\Folio;
 
 use Enrove\Contents\BaseContent;
+use Enrove\Wp_Themes\Catalog;
+use Enrove\Wp_Themes\Identity;
+use Enrove\Wp_Themes\Styles;
 
 if (!defined('ABSPATH')) {
   exit;
@@ -147,6 +150,27 @@ class Content extends BaseContent
         };
       }
       register_post_meta('enrove_folio', $meta_key, $args);
+    }
+
+    // A folio on a WordPress theme: which one, and what the folio changes on it.
+    // Not in the REST API, as nothing there reads them.
+    foreach (array(
+      Catalog::META_THEME => array(Catalog::class, 'sanitize_slug'),
+      Styles::META_VARIATION => 'sanitize_title',
+      Styles::META_BACKGROUND => 'sanitize_hex_color',
+      Styles::META_TEXT => 'sanitize_hex_color',
+      Styles::META_ACCENT => 'sanitize_hex_color',
+      Identity::META_HEADER => 'sanitize_key',
+      Identity::META_FOOTER => 'sanitize_key',
+      Identity::META_TITLES => 'sanitize_key',
+      Identity::META_MENU => 'sanitize_key',
+    ) as $meta_key => $sanitize) {
+      register_post_meta('enrove_folio', $meta_key, array(
+        'show_in_rest' => false,
+        'sanitize_callback' => static function ($value) use ($sanitize) {
+          return (string) call_user_func($sanitize, is_scalar($value) ? (string) $value : '');
+        },
+      ) + $meta_args);
     }
   }
 

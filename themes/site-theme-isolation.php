@@ -86,6 +86,11 @@ class Site_Theme_Isolation
             return;
         }
 
+        // The folio's own WordPress theme is the one in use: nothing to keep out.
+        if (\Enrove\Wp_Themes\Switcher::is_active()) {
+            return;
+        }
+
         static::isolate_editor();
     }
 

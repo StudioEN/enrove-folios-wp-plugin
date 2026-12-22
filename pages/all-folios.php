@@ -1362,9 +1362,10 @@ class All_Folios extends Page
 												}))); ?>"><?php esc_html_e('Duplicate', 'enrove-folios'); ?></a> |
 											</span>
 										<?php endif; ?>
-										<?php if ($can_edit && $post_status !== 'trash'): ?>
+										<?php $print_url = $can_edit && $post_status !== 'trash' ? Utils::get_folio_print_url($post_id) : ''; ?>
+										<?php if ($print_url !== ''): ?>
 											<span class="enrove_pdf">
-												<a href="<?php echo esc_url(Utils::get_folio_print_url($post_id)); ?>" target="_blank"
+												<a href="<?php echo esc_url($print_url); ?>" target="_blank"
 													rel="noopener noreferrer"
 													aria-label="<?php /* translators: %s: Folio title. */ echo esc_attr(sprintf(__('Save “%s” as a PDF', 'enrove-folios'), $title)); ?>"><?php esc_html_e('Save as PDF', 'enrove-folios'); ?></a> |
 											</span>

@@ -18,6 +18,7 @@ php bin/check-theme-contract.php --theme=enrove-ebook --strict    # --strict exi
 php bin/check-theme-contract-selftest.php   # the checker's own test suite (37 cases × 2 subject themes)
 php bin/check-docs.php                      # the two theme docs render cleanly and their anchors resolve
 php bin/check-docs.php --verbose            # ...and show the offending line for each problem
+wp eval-file bin/check-wp-themes.php        # on a running site: only folios on a WordPress theme use one
 
 php bin/curate-pexels.php --help            # build-time image curation; needs a Pexels key (see README)
 ```
@@ -82,6 +83,18 @@ That template resolves the theme, renders the password gate or a 404, and otherw
 - Test with fonts downloaded (Settings → Fonts) and on both papers. The bugs above did not show on system fonts or on one paper size, and a folio with a paragraph taller than a sheet shows what a tidy sample does not. So does realistic content: tables, buttons and a short opening paragraph under a drop cap found bugs the sample content never touched.
 
 `bin/check-theme-contract.php` mechanically checks most of the above. It reads CSS as text and tokenises PHP rather than executing it, so it runs on a bare checkout with no WordPress. No `bin/` script ships in the release zip: nothing at runtime loads the checker since the theme installer went.
+
+### Folios on a WordPress theme
+
+A folio can use an installed WordPress **block theme** other than the site's (1.0, WordPress 6.6+). It stores the reserved `theme_id` `wordpress-theme` and the exact folder name in `_enrove_wp_theme` (`sanitize_key()` would change some names). The code is `Enrove\Wp_Themes\*` in [wp-themes/](wp-themes/), and **a folio on a folio theme never enters it**: `Resolver::resolve()` stops, and the closed route above answers as before. Say "folio theme" and "WordPress theme" in the UI, never just "theme" where both are possible.
+
+- `Resolver` picks the theme on `setup_theme`, priority 1, the last moment before the theme's `functions.php` loads. Query vars do not exist yet, so it reads `REQUEST_URI` as `WP::parse_request()` does. **A request names a folio or page, never a theme**, and nobody is signed in yet, so nothing about access is decided there: `choose_page()` (the `request` filter) asks `Utils::can_current_request_view_post()` for the folio and the page, names the page to the main query, and only then sets `is_rendering()`. Otherwise the request goes on to the plugin's own route, with its gate and notices. The `template_redirect` route and `Visibility::send_to_folio_address()` return early on `is_rendering()`.
+- `Catalog::get_problem()` is checked at every use: installed, on the list an administrator allowed (`enrove_allowed_wp_themes`), a block theme, and its declared PHP and WordPress versions met, as a theme for a newer PHP is a fatal error.
+- `Switcher` filters `pre_option_stylesheet` and `pre_option_template` and **writes nothing**. Core writes by itself when it shows a theme, so three writes are refused: the `theme_mods_*` record of no Additional CSS, the empty `wp_global_styles` post the editor makes, and `wp_styles_for_blocks`, of which each folio has its own copy.
+- `Styles` puts the folio's variation, colours and fonts in the user layer (`wp_theme_json_data_user`) on the front end, and in the theme layer in the editor, whose canvas is built in the browser from REST data. Themes set colours and fonts per element and per block, and those outrank a rule for the page, so a folio's value goes wherever the theme or variation sets one. Variations are keyed by file path: their titles are translated.
+- The editor's REST calls carry `X-Enrove-Folio` (`wp.apiFetch.use`), or they would be answered for the site's theme.
+- `Identity` swaps what the template prints (name, logo, menu, home links, header and footer, title) and drops blocks that list the site, tracking depth so nothing inside `core/post-content` is touched. A menu in a Navigation overlay and a Page List inside a menu never pass `pre_render_block`: `block_core_navigation_render_fallback` and `get_pages` cover them. A hidden title becomes a screen-reader `h1` on `wp_body_open`, outside the layout.
+- The first page is shown at the folio's own address, and `Utils::get_folio_permalink_by_id()` gives that address for it. `Utils::get_folio_print_url()` is `''` for these folios: print is laid out for folio themes only.
 
 ### Folio ↔ page linkage
 

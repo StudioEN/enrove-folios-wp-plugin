@@ -486,6 +486,11 @@ class Utils
       return Utils::get_folio_preview_query_url_by_id($post_id);
     }
 
+    // A folio on a WordPress theme opens on its first page, not a cover.
+    if ($post->post_type === 'enrove_folio_page' && \Enrove\Wp_Themes\Catalog::is_folio_home((int) $post->ID)) {
+      return Utils::get_folio_permalink($folio_post, '');
+    }
+
     $prefix = '';
     if ($post->post_type === 'enrove_folio_page' && $folio_post) {
       $prefix = Utils::get_post_slug($folio_post);
@@ -518,12 +523,13 @@ class Utils
   /**
    * The address of a folio's print document, from which it is saved as a PDF.
    *
-   * @return string '' for anything but a folio.
+   * @return string '' for anything but a folio, and for a folio on a WordPress
+   *                theme: only Enrove's own themes are laid out for paper.
    */
   static function get_folio_print_url($folio_id)
   {
     $url = Utils::get_folio_permalink_by_id($folio_id);
-    if ($url === '' || get_post_type($folio_id) !== 'enrove_folio') {
+    if ($url === '' || get_post_type($folio_id) !== 'enrove_folio' || \Enrove\Wp_Themes\Catalog::is_wp_theme_folio((int) $folio_id)) {
       return '';
     }
 
