@@ -2,7 +2,7 @@
 namespace Enrove\Pages;
 
 use Enrove\Contents\FolioPage\Publishing;
-use Enrove\List\Folio_List_Table;
+use Enrove\List_Tables\Folio_List_Table;
 use Enrove\Menu\All_Folios_Menu_Item;
 use Enrove\Menu\Menu_Manager;
 use Enrove\Pages\Overview;
