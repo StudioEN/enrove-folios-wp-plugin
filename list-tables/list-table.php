@@ -1,5 +1,5 @@
 <?php
-namespace Enrove\List;
+namespace Enrove\List_Tables;
 use Enrove\Pages\Page;
 
 if (!defined('ABSPATH')) {

@@ -5,8 +5,8 @@ use Enrove\Pages\Page;
 use Enrove\Pages\Overview;
 use Enrove\Menu\Menu_Manager;
 use Enrove\Menu\Folio_Menu_Item;
-use Enrove\List\Folio_Page_List_Table;
-use Enrove\List\Folio_List_Table;
+use Enrove\List_Tables\Folio_Page_List_Table;
+use Enrove\List_Tables\Folio_List_Table;
 use Enrove\Themes\Default_Themes;
 use Enrove\Contents\FolioPage\Content as Folio_Page_Content;
 use Enrove\Contents\FolioPage\Publishing as Folio_Page_Publishing;
@@ -706,8 +706,9 @@ class Folio extends Page
     $update_args = array(
       'ID' => $id,
       'post_status' => $post_status,
-      // Password protection is temporarily disabled for folios.
-      'post_password' => '',
+      // post_password is left out on purpose, so a password set in Quick Edit
+      // stays: this screen has no field for it, and sending an empty one here
+      // made a protected folio public on its next save.
       'post_title' => $post_title,
       'post_name' => $post_name,
       'post_author' => $post_author,

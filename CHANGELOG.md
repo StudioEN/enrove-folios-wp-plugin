@@ -13,6 +13,14 @@
 - **Download Fonts** and **Download Photos** on Settings show their progress. The button says Downloading… and a bar under the fonts or photos counts the files as they arrive ("6 of 18 font families"), then the tab reloads with the outcome. The download now runs in short steps, as the first-run setup dialog's does, so a slow host no longer needs a second press, and a failure stays on the page with its reason under the button that retries it. Without JavaScript the buttons work as before. The setup dialog's steps are shorter too, so its bars move more often.
 - **Shorter messages after an action on Settings → Fonts and Imagery**, and after adding a font: "Fonts downloaded.", "Inter removed.", "Built-in font files deleted." They used to explain what the change meant for folios, which the screen already shows. When something fails, the reason and the next step still appear next to the button you pressed.
 
+## [0.7.1] - 2026-12-22
+
+### Security
+- Saving a password-protected folio in the folio editor no longer removes its password. The password is set in Quick Edit on All Folios, and the editor, which has no field for it, saved an empty one every time, autosaves included, so a protected folio opened to anyone with the link and nothing said so. If you use folio passwords, check them on All Folios after updating: one already removed is not brought back.
+
+### Fixed
+- The plugin loads on PHP 7.1 to 7.4, which its readme has always said it supports. One of its namespaces was called `List`, a reserved word that PHP allows there only from 8.0, so on PHP 7 the plugin stopped with a parse error as soon as it was active. The namespace is now `List_Tables` and its folder `list-tables/`.
+
 ## [0.7.0] - 2026-11-01
 
 ### Added

@@ -43,7 +43,7 @@ There is no PHP unit-test suite. `check-theme-contract-selftest.php` is the only
 | `Modules_Manager` ([modules/](modules/)) | Admin-side feature modules; today just `enrove-main`, which enqueues everything |
 | `Themes_Manager` ([themes/](themes/)) | Folio themes (built-in only; the .zip installer was removed in 0.5.1 — WordPress.org forbids writing PHP to `wp-content/`) |
 
-Admin screens are `Enrove\Pages\*` classes extending [pages/page.php](pages/page.php) (`Page extends Assets`), each with a `PAGE_ID` const (`enrove-overview`, `enrove-all-folios`, `enrove-folio`, `enrove-add-new`, `enrove-themes`, `enrove-settings`). A `Page` registers its menu item from its own constructor via the `enrove/menu/register` action, and POST handlers via `add_post_action()` (→ `admin_post_*`). List views use [list/](list/) `WP_List_Table` subclasses.
+Admin screens are `Enrove\Pages\*` classes extending [pages/page.php](pages/page.php) (`Page extends Assets`), each with a `PAGE_ID` const (`enrove-overview`, `enrove-all-folios`, `enrove-folio`, `enrove-add-new`, `enrove-themes`, `enrove-settings`). A `Page` registers its menu item from its own constructor via the `enrove/menu/register` action, and POST handlers via `add_post_action()` (→ `admin_post_*`). List views use [list-tables/](list-tables/) `WP_List_Table` subclasses.
 
 ### Front-end routing — no rewrite rules, by design
 

@@ -1,6 +1,6 @@
 <?php
-namespace Enrove\List;
-use Enrove\List\List_Table;
+namespace Enrove\List_Tables;
+use Enrove\List_Tables\List_Table;
 use Enrove\Pages\All_Folios;
 use Enrove\Pages\Folio;
 use Enrove\Pages\Page;

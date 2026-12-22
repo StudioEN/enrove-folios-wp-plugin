@@ -4,7 +4,7 @@ Tags: ebook, newsletter, portfolio, publishing, documents
 Requires at least: 5.9
 Tested up to: 7.1
 Requires PHP: 7.1
-Stable tag: 0.7.0
+Stable tag: 0.7.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,10 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Changelog ==
 
+= 0.7.1 =
+* Security: saving a password-protected folio in the folio editor no longer removes its password. If you use folio passwords, check them in Quick Edit on All Folios after updating; one already removed is not brought back.
+* Fixed: the plugin stopped with a parse error on PHP 7.1 to 7.4.
+
 = 0.7.0 =
 * Save a folio as a PDF: **Save as PDF…** in the folio editor's Copy link menu, or on All Folios, opens the whole folio as one document in your browser's print window, with its cover, a contents page and real, selectable text.
 * **Let readers save as PDF**, under Publishing in the folio editor, adds a Save as PDF button to the folio's contents menu. It is off by default, and a reader only ever gets what they could already read.
@@ -163,6 +167,9 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 * CHANGELOG.md in the plugin folder has the full history.
 
 == Upgrade Notice ==
+
+= 0.7.1 =
+Security fix: saving a password-protected folio removed its password. If you use folio passwords, check them on All Folios after updating. Also fixes PHP 7.1 to 7.4.
 
 = 0.7.0 =
 Save a folio as a PDF through your browser's print window, and offer readers the same from the folio's contents menu. Sample content gets its photos back.
