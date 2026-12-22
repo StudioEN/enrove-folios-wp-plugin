@@ -1502,7 +1502,6 @@ body.enrove .g-themes-kind > .grid + .g-themes-kind__desc {
 }
 
 /* A theme without a screenshot keeps its empty frame, not a broken image. */
-.g-theme-picker-summary__thumb-image[src=""],
 .g-dialog-confirm__thumb[src=""] {
   visibility: hidden;
 }
@@ -1514,8 +1513,310 @@ body.enrove .g-themes-kind > .grid + .g-themes-kind__desc {
 }
 
 .g-theme-note--problem,
-body.enrove .g-theme-picker-summary__description.g-theme-note--problem {
+body.enrove .g-theme-card__description.g-theme-note--problem {
   color: var(--g-red-50);
+}
+
+/* Setup's Theme card: a picture of the folio, its theme, and the ways to change
+   either. The frame in it is scaled by enrove-customize.js. */
+.g-theme-card {
+  display: grid;
+  gap: 14px;
+}
+
+.g-theme-card__picture {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--g-border);
+  border-radius: 8px;
+  background: var(--g-surface-alt);
+}
+
+.g-theme-card__picture iframe,
+.g-customize__stage iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 0;
+  background: #fff;
+  transform-origin: 0 0;
+}
+
+.g-theme-card__picture iframe {
+  pointer-events: none;
+}
+
+.g-theme-card__picture iframe.is-loading,
+.g-customize__stage iframe.is-loading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.g-theme-card__picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+body.enrove .g-theme-card__name {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--g-text);
+}
+
+body.enrove .g-theme-card__description {
+  margin: 3px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--g-text-muted);
+}
+
+.g-theme-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+
+/* The Customize tab: the choices, and the folio beside them. */
+.g-customize {
+  display: grid;
+  grid-template-columns: 364px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  padding-top: 24px;
+}
+
+.g-customize__panel {
+  border: 1px solid var(--g-border);
+  border-radius: 8px;
+  background: var(--g-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.g-customize__section {
+  padding: 18px 20px 20px;
+}
+
+.g-customize__section + .g-customize__section {
+  border-top: 1px solid var(--g-border);
+}
+
+body.enrove .g-customize__title {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--g-text);
+}
+
+.g-customize__field + .g-customize__field {
+  margin-top: 12px;
+}
+
+.g-customize__field label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+
+body.enrove .g-customize__field select,
+body.enrove .g-customize__field input[type="text"] {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.g-customize__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+body.enrove .g-customize__check input {
+  margin: 0;
+}
+
+body.enrove .g-customize__note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--g-text-muted);
+}
+
+.g-customize .g-font-pickers__add,
+body.enrove .g-customize .g-font-hint {
+  margin-top: 8px;
+}
+
+body.enrove .g-customize__more {
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+/* The preview stays in view while the choices scroll. */
+.g-customize__preview {
+  position: sticky;
+  top: 48px;
+}
+
+.g-customize__bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 32px;
+  padding-bottom: 10px;
+  font-size: 13px;
+  color: var(--g-text-muted);
+}
+
+.g-customize__widths {
+  margin-left: auto;
+}
+
+.g-customize__stage {
+  position: relative;
+  height: calc(100vh - 250px);
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid var(--g-border-strong);
+  border-radius: 8px;
+  background: var(--g-surface-alt);
+}
+
+/* A theme's styles: its page colour, a heading's letters, some of its palette. */
+.g-looks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 10px;
+}
+
+.g-look,
+.g-color-set {
+  position: relative;
+  cursor: pointer;
+}
+
+.g-look[hidden],
+.g-color-set[hidden] {
+  display: none;
+}
+
+.g-look input,
+.g-color-set input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.g-look__swatch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 58px;
+  padding: 0 10px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.14);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.g-look__dots {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.g-look__dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.g-look__name {
+  display: block;
+  margin-top: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--g-text-muted);
+}
+
+.g-look input:checked ~ .g-look__name {
+  font-weight: 600;
+  color: var(--g-text);
+}
+
+.g-color-sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.g-color-sets ~ .g-colors {
+  margin-top: 16px;
+}
+
+.g-color-set__swatch {
+  display: block;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--g-set-one) 50%, var(--g-set-other) 50%);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.2);
+}
+
+.g-look input:checked + .g-look__swatch,
+.g-color-set input:checked + .g-color-set__swatch {
+  outline: 2px solid var(--g-accent);
+  outline-offset: 2px;
+}
+
+/* Focus on one that is not chosen must not read as a second choice. */
+.g-look input:focus-visible + .g-look__swatch,
+.g-color-set input:focus-visible + .g-color-set__swatch {
+  outline: 2px dashed var(--g-text);
+  outline-offset: 2px;
+}
+
+.g-look input:checked:focus-visible + .g-look__swatch,
+.g-color-set input:checked:focus-visible + .g-color-set__swatch {
+  outline: 3px solid var(--g-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .g-customize {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  /* Over the choices, so each one is seen as it is made. */
+  .g-customize__preview {
+    order: -1;
+    z-index: 2;
+    padding-bottom: 12px;
+    background: var(--g-gray-5);
+  }
+
+  .g-customize__stage {
+    height: 42vh;
+    min-height: 240px;
+  }
+}
+
+/* The admin bar scrolls away here. */
+@media (max-width: 600px) {
+  .g-customize__preview {
+    top: 0;
+  }
 }
 
 /* A folio's own colours on a WordPress theme: name, swatch, value. */
@@ -3436,59 +3737,6 @@ body.enrove .g-settings-list__title {
   line-height: 1.4;
 }
 
-body.enrove .g-theme-picker-summary {
-  border: 1px solid var(--g-border);
-  border-radius: 10px;
-  background: var(--g-surface-alt);
-  padding: 14px;
-}
-
-body.enrove .g-theme-picker-summary__layout {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 14px;
-}
-
-body.enrove .g-theme-picker-summary__thumb {
-  width: 96px;
-  height: 80px;
-  flex: 0 0 96px;
-  overflow: hidden;
-  border: 1px solid var(--g-border);
-  border-radius: 8px;
-  background: var(--g-surface);
-}
-
-body.enrove .g-theme-picker-summary__thumb-image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* Under the thumbnail when the card is too narrow for the text and the
-   Change theme button beside it. */
-body.enrove .g-theme-picker-summary__content {
-  min-width: 0;
-  flex: 1 1 160px;
-}
-
-body.enrove .g-theme-picker-summary__name {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
-  font-weight: 600;
-  color: var(--g-text);
-}
-
-body.enrove .g-theme-picker-summary__description {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--g-text-muted);
-}
-
 body.enrove .g-theme-picker-modal__done {
   display: inline-flex;
   align-items: center;
@@ -3508,10 +3756,6 @@ body.enrove .g-theme-picker-modal__done {
 body.enrove .g-theme-picker-modal__done:hover {
   background: var(--g-surface-alt);
   border-color: var(--g-gray-40);
-}
-
-body.enrove .g-theme-picker-summary__button {
-  margin-top: 12px;
 }
 
 body.enrove .g-theme-picker-modal__done:focus {
@@ -3594,17 +3838,6 @@ body.enrove .g-version-history-modal__frame {
 }
 
 @media screen and (max-width: 782px) {
-  body.enrove .g-theme-picker-summary__layout {
-    flex-direction: column;
-  }
-
-  body.enrove .g-theme-picker-summary__thumb {
-    width: 100%;
-    max-width: 220px;
-    height: 120px;
-    flex-basis: auto;
-  }
-
   body.enrove .g-theme-picker-modal {
     padding: 12px;
   }

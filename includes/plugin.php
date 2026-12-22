@@ -11,6 +11,7 @@ use Enrove\Pages\Add_New;
 use Enrove\Pages\Settings;
 use Enrove\Pages\Themes;
 use Enrove\Menu\Menu_Manager;
+use Enrove\Themes\Customize_Preview;
 use Enrove\Themes\Folio_Print;
 use Enrove\Themes\Themes_Manager;
 use Enrove\Themes\Theme_Blocks;
@@ -260,6 +261,7 @@ class Plugin
 		Themes_Manager::register_defaults();
 		Theme_Blocks::register();
 		Site_Theme_Isolation::register();
+		Customize_Preview::register();
 		// A folio on a WordPress theme: chosen before WordPress loads a theme.
 		Resolver::register();
 

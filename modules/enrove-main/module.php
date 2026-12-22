@@ -91,6 +91,13 @@ class Module extends BaseModule
 			wp_set_script_translations('enrove-themes', 'enrove-folios');
 		}
 
+		// The folio editor's previews: the Customize tab, and Setup's Theme card.
+		if ($current_page === \Enrove\Pages\Folio::PAGE_ID) {
+			$enrove_customize_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-customize.js';
+			$enrove_customize_js_version = file_exists($enrove_customize_js_path) ? (string) filemtime($enrove_customize_js_path) : ENROVE_VERSION;
+			wp_enqueue_script('enrove-customize', $this->get_js_assets_url('enrove-customize'), ['enrove-main'], $enrove_customize_js_version, true);
+		}
+
 		// The reset confirmation, on its Settings tab only.
 		if ($current_page === \Enrove\Pages\Settings::PAGE_ID) {
 			$enrove_reset_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-reset.js';

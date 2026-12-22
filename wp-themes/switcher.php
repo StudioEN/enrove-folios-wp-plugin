@@ -1,6 +1,7 @@
 <?php
 namespace Enrove\Wp_Themes;
 
+use Enrove\Themes\Customize_Preview;
 use Enrove\Themes\Font_Loader;
 use Enrove\Themes\Site_Theme_Isolation;
 
@@ -95,7 +96,7 @@ class Switcher
 	/** Keeps the folio's copy, and has core store the site's again over itself. */
 	public static function store_block_styles($value)
 	{
-		if (!Preview::is_active()) {
+		if (!Preview::is_active() && !Customize_Preview::is_active()) {
 			set_transient(static::get_block_styles_key(), $value, WEEK_IN_SECONDS);
 		}
 

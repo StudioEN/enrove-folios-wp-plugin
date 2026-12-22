@@ -687,7 +687,7 @@ jQuery(function () {
       return
     }
 
-    const nonFolioSaveScopeSelector = '#pages-filter, [data-tab-content-id="pages"], [data-theme-kind-control]'
+    const nonFolioSaveScopeSelector = '#pages-filter, [data-tab-content-id="pages"], [data-theme-kind-control], [data-enrove-view-control]'
 
     function isWithinNonFolioSaveScope(element) {
       return jQuery(element).closest(nonFolioSaveScopeSelector).length > 0
@@ -775,9 +775,11 @@ jQuery(function () {
         return
       }
 
-      const idle = isSaveBusy || savedStateOf(getFields()) === lastSavedState
+      const isSaved = savedStateOf(getFields()) === lastSavedState
+      const idle = isSaveBusy || isSaved
       saveButton.toggleClass('disabled', idle)
       saveButton.attr('aria-disabled', idle ? 'true' : 'false')
+      document.dispatchEvent(new CustomEvent('enrove:folio-state', { detail: { isSaved: isSaved } }))
     }
 
     function ajax(status, options = {}) {
@@ -816,6 +818,7 @@ jQuery(function () {
           setSaveStatus('saved', savedText, saveIndicatorAutoHideMs)
           lastSavedState = sentState
           refreshSaveButton()
+          document.dispatchEvent(new CustomEvent('enrove:folio-saved'))
 
           if (shouldUpdatePermalink && result.slug) {
             jQuery('#permalink').val(result.slug)
@@ -854,7 +857,8 @@ jQuery(function () {
     }
 
     function scheduleAutoSave(reason) {
-      if (!folioForm.length || isManualSave) {
+      // The Customize tab shows its choices before they are saved, so it waits for Save.
+      if (!folioForm.length || isManualSave || folioForm.is('[data-enrove-manual-save]')) {
         return
       }
 
@@ -1042,9 +1046,6 @@ jQuery(function () {
       }
     })
 
-    createAdaptiveTooltip('#g-reset-header-font', wp.i18n.__('Reset font', 'enrove-folios'))
-    createAdaptiveTooltip('#g-reset-body-font', wp.i18n.__('Reset font', 'enrove-folios'))
-
     const copyLinkBtn = jQuery('#g-copy-folio-link')
     if (copyLinkBtn.length) {
       const copyTooltipText = String(copyLinkBtn.data('copy-text') || wp.i18n.__('Copy link', 'enrove-folios'))
@@ -1209,23 +1210,6 @@ jQuery(function () {
         clearPreview()
       })
     })()
-
-    function resetFontSelect(selectId) {
-      const fontSelect = jQuery(selectId)
-      if (!fontSelect.length) {
-        return
-      }
-
-      fontSelect.val('').trigger('change')
-    }
-
-    jQuery('#g-reset-header-font').click(function () {
-      resetFontSelect('#g-header-font')
-    })
-
-    jQuery('#g-reset-body-font').click(function () {
-      resetFontSelect('#g-body-font')
-    })
 
     function bindProposalInformationModal() {
       const modal = jQuery('#g-proposal-info-modal')
@@ -1674,9 +1658,6 @@ jQuery(function () {
 
       jQuery('[data-theme-summary-name]').text(String(selectedOption.data('theme-name') || ''))
       jQuery('[data-theme-summary-description]').text(String(selectedOption.data('theme-description') || ''))
-      jQuery('[data-theme-summary-thumbnail]')
-        .attr('src', String(selectedOption.data('theme-thumbnail-url') || ''))
-        .attr('alt', String(selectedOption.data('theme-name') || ''))
     }
 
     function syncThemeSpecificCustomizationFields() {
@@ -1749,32 +1730,6 @@ jQuery(function () {
       savedThemeId = this.value
       syncThemeSpecificCustomizationFields()
       syncSelectedThemeSummary()
-    })
-
-    // Colours: the text field holds the value, and the swatch picks one.
-    folioForm.on('input', '[data-color-swatch]', function () {
-      jQuery(this).removeClass('is-empty').closest('[data-color-field]').find('[data-color-value]').val(this.value).trigger('input')
-    })
-    folioForm.on('input change', '[data-color-value]', function (event) {
-      let value = this.value.trim()
-      if (event.type === 'change') {
-        if (/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(value)) {
-          value = '#' + value
-          this.value = value
-          jQuery(this).trigger('input')
-        }
-        if (value !== '' && !/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)) {
-          this.setAttribute('aria-invalid', 'true')
-        }
-      } else {
-        this.removeAttribute('aria-invalid')
-      }
-      const swatch = jQuery(this).closest('[data-color-field]').find('[data-color-swatch]')
-      const isColor = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(value)
-      swatch.toggleClass('is-empty', !isColor)
-      if (isColor) {
-        swatch.val(value.length === 4 ? value.replace(/[0-9a-f]/gi, '$&$&') : value)
-      }
     })
 
     bindThemeCards(function (card) {

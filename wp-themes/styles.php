@@ -9,7 +9,8 @@ if (!defined('ABSPATH')) {
 
 /**
  * A folio's own look on top of its WordPress theme: one of the theme's style
- * variations, up to three colours, and the folio's fonts, as theme.json data.
+ * variations, one of its sets of colours and of fonts, up to three colours, and
+ * the folio's fonts, as theme.json data.
  *
  * Styles saved in the Site Editor are stored per theme, so they would be shared
  * by every folio on it. A folio's take their place on the front end. The block
@@ -21,11 +22,17 @@ if (!defined('ABSPATH')) {
  */
 class Styles
 {
-	/** Folder name => variation key: each theme has its own, so a folio that changes theme and back keeps its choice. */
+	/** Folder name => kind => variation key: each theme has its own, so a folio that changes theme and back keeps its choices. */
 	const META_VARIATION = '_enrove_wp_variation';
 	const META_BACKGROUND = '_enrove_wp_background';
 	const META_TEXT = '_enrove_wp_text';
 	const META_ACCENT = '_enrove_wp_accent';
+
+	/** The kinds of style variation, in the order they apply. */
+	const LOOK = 'look';
+	const COLORS = 'color';
+	const FONTS = 'font';
+	const KINDS = array(self::LOOK, self::COLORS, self::FONTS);
 
 	const HEADING_ELEMENTS = array('heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6');
 	/** Blocks whose links are the folio's name, titles and menu, and those whose links are in the text. */
@@ -57,39 +64,120 @@ class Styles
 	 * title, which is translated, so it names a different one in each language.
 	 * A child theme's file replaces its parent's.
 	 *
-	 * @return array[] Each with a 'title', and 'settings' and 'styles' as the file has them.
+	 * @return array[] Each with a 'title', a 'kind', and 'settings' and 'styles' as the file has them.
 	 */
 	public static function get_variations(\WP_Theme $theme): array
 	{
 		$variations = array();
-		foreach (array_unique(array($theme->get_template_directory(), $theme->get_stylesheet_directory())) as $dir) {
+		$kinds = array();
+		foreach (static::get_variation_files($theme) as $key => $path) {
+			$variation = static::read_variation($path);
+			if ($variation) {
+				$variations[$key] = array('kind' => static::get_kind($variation)) + $variation;
+				$kinds[dirname($path)][$variations[$key]['kind']] = true;
+			}
+		}
+
+		// Files in one folder belong together: among whole looks, one that happens
+		// to change only colours is a look as well.
+		foreach (static::get_variation_files($theme) as $key => $path) {
+			if (isset($variations[$key]) && count($kinds[dirname($path)]) > 1) {
+				$variations[$key]['kind'] = self::LOOK;
+			}
+		}
+
+		return $variations;
+	}
+
+	/** @return string[] Variation key => path. */
+	private static function get_variation_files(\WP_Theme $theme): array
+	{
+		$paths = array();
+		foreach (static::get_theme_dirs($theme) as $dir) {
 			if (!is_dir($dir . '/styles')) {
 				continue;
 			}
 			$files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir . '/styles', \FilesystemIterator::SKIP_DOTS));
 			foreach ($files as $file) {
-				if ($file->getExtension() !== 'json') {
-					continue;
-				}
-				$json = wp_json_file_decode($file->getPathname(), array('associative' => true));
-				// With `blockTypes` it is a style for some blocks, not a look for the page.
-				if (is_array($json) && !isset($json['blockTypes'])) {
+				if ($file->getExtension() === 'json') {
 					$path = substr($file->getPathname(), strlen($dir . '/styles/'), -strlen('.json'));
-					$variations[sanitize_title(str_replace(array('/', '\\'), '-', $path))] = $json + array('title' => $file->getBasename('.json'));
+					$paths[sanitize_title(str_replace(array('/', '\\'), '-', $path))] = $file->getPathname();
 				}
 			}
 		}
-		ksort($variations);
+		ksort($paths);
 
-		return $variations;
+		return $paths;
 	}
 
-	/** The key of the variation a folio uses with a theme, or ''. */
-	public static function get_variation(int $folio_id, string $slug): string
+	/** @return array Empty for a file that is no style for the page: with `blockTypes` it is for some blocks. */
+	private static function read_variation(string $path): array
+	{
+		$json = wp_json_file_decode($path, array('associative' => true));
+		if (!is_array($json) || isset($json['blockTypes'])) {
+			return array();
+		}
+
+		return $json + array('title' => basename($path, '.json'));
+	}
+
+	/** A file that sets only colours is a set of colours, and one that sets only type a set of fonts, as in the Site Editor. */
+	private static function get_kind(array $variation): string
+	{
+		$data = array_filter(array($variation['settings'] ?? array(), $variation['styles'] ?? array()));
+		foreach (array(self::COLORS => 'color', self::FONTS => 'typography') as $kind => $property) {
+			if ($data && static::holds_only($data, $property)) {
+				return $kind;
+			}
+		}
+
+		return self::LOOK;
+	}
+
+	private static function holds_only(array $data, string $property): bool
+	{
+		foreach ($data as $key => $value) {
+			// Themes note beside a set of colours whether it is a dark one.
+			$is_scheme = $property === 'color' && is_string($value) && preg_match('/scheme$/i', (string) $key);
+			if ($key !== $property && !$is_scheme && (!is_array($value) || !static::holds_only($value, $property))) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/** @return string[] The theme's folder, after its parent's for a child theme. */
+	public static function get_theme_dirs(\WP_Theme $theme): array
+	{
+		return array_unique(array($theme->get_template_directory(), $theme->get_stylesheet_directory()));
+	}
+
+	/**
+	 * What a folio has chosen of a theme's styles: at most one of each kind.
+	 *
+	 * @return array[] Kind => the variation, with its 'key'.
+	 */
+	public static function get_chosen(int $folio_id, \WP_Theme $theme): array
 	{
 		$choices = get_post_meta($folio_id, self::META_VARIATION, true);
+		$keys = is_array($choices) ? ($choices[$theme->get_stylesheet()] ?? array()) : array();
+		if (!$keys || !is_array($keys)) {
+			return array();
+		}
 
-		return is_array($choices) ? (string) ($choices[$slug] ?? '') : '';
+		$chosen = array();
+		$files = static::get_variation_files($theme);
+		// Colours and fonts go over the look.
+		foreach (self::KINDS as $kind) {
+			$key = (string) ($keys[$kind] ?? '');
+			$variation = isset($files[$key]) ? static::read_variation($files[$key]) : array();
+			if ($variation) {
+				$chosen[$kind] = array('key' => $key) + $variation;
+			}
+		}
+
+		return $chosen;
 	}
 
 	/** @return array theme.json data for a folio, with nothing in it when it changes nothing. */
@@ -102,22 +190,27 @@ class Styles
 
 		$data = array('settings' => array(), 'styles' => array());
 
-		$key = static::get_variation($folio_id, Catalog::get_folio_theme($folio_id));
-		if ($key !== '') {
-			$variations = static::get_variations(wp_get_theme());
-			if (isset($variations[$key])) {
-				// Through core's class: it brings an older file up to the current
-				// schema and marks its presets as the theme's, so they replace those.
-				$variation = (new \WP_Theme_JSON($variations[$key]))->get_raw_data();
-				$data['settings'] = $variation['settings'] ?? array();
-				$data['styles'] = $variation['styles'] ?? array();
+		$chosen = null;
+		foreach (static::get_chosen($folio_id, wp_get_theme()) as $variation) {
+			// Through core's class: it brings an older file up to the current
+			// schema and marks its presets as the theme's, so they replace those.
+			$json = new \WP_Theme_JSON(array_diff_key($variation, array('key' => 0)));
+			if ($chosen) {
+				$chosen->merge($json);
+			} else {
+				$chosen = $json;
 			}
+		}
+		if ($chosen) {
+			$chosen = $chosen->get_raw_data();
+			$data['settings'] = $chosen['settings'] ?? array();
+			$data['styles'] = $chosen['styles'] ?? array();
 		}
 
 		// What the folio's look has so far: its colours and fonts go wherever this
 		// sets one, as a rule for one block outranks a rule for the page.
-		$theme = static::read_theme_json();
-		$look = array_replace_recursive($theme['styles'] ?? array(), $data['styles']);
+		$theme = static::read_theme_json(wp_get_theme());
+		$look = static::merge_json(array('styles' => $theme['styles'] ?? array()), array('styles' => $data['styles']))['styles'];
 		$palette = array_merge(
 			$theme['settings']['color']['palette'] ?? array(),
 			$data['settings']['color']['palette']['theme'] ?? array()
@@ -133,14 +226,27 @@ class Styles
 	}
 
 	/** The theme's theme.json, over its parent's. */
-	private static function read_theme_json(): array
+	public static function read_theme_json(\WP_Theme $theme): array
 	{
 		$data = array();
-		foreach (array_unique(array(get_template_directory(), get_stylesheet_directory())) as $dir) {
+		foreach (static::get_theme_dirs($theme) as $dir) {
 			$json = is_readable($dir . '/theme.json') ? wp_json_file_decode($dir . '/theme.json', array('associative' => true)) : null;
 			if (is_array($json)) {
-				$data = array_replace_recursive($data, $json);
+				$data = static::merge_json($data, $json);
 			}
+		}
+
+		return $data;
+	}
+
+	/** One theme.json over another. A list, such as a palette, replaces the one below it. */
+	public static function merge_json(array $data, array $over): array
+	{
+		foreach ($over as $key => $value) {
+			$is_map = is_array($value) && !isset($value[0]);
+			$data[$key] = $is_map && isset($data[$key]) && is_array($data[$key]) && !isset($data[$key][0])
+				? static::merge_json($data[$key], $value)
+				: $value;
 		}
 
 		return $data;

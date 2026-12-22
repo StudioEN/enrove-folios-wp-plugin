@@ -21,7 +21,11 @@ if (!defined('ABSPATH')) {
  */
 class Identity
 {
-	/** 'enrove', a simple header or footer of the folio's own, or 'theme', the theme's. */
+	/**
+	 * 'enrove', a simple header or footer of the folio's own; 'none'; one of the
+	 * theme's, as core names a part (`theme//slug`); or 'theme', whichever the
+	 * theme's page template has.
+	 */
 	const META_HEADER = '_enrove_wp_header';
 	const META_FOOTER = '_enrove_wp_footer';
 
@@ -31,7 +35,7 @@ class Identity
 	/** '0' leaves the menu out. */
 	const META_MENU = '_enrove_wp_menu';
 
-	const PARTS = array('enrove', 'theme');
+	const PARTS = array('enrove', 'none', 'theme');
 	const TITLES = array('inner', 'all', 'none');
 
 	/** Blocks that list, search or link into the rest of the site. */
@@ -49,6 +53,8 @@ class Identity
 		// Previous and next are by date across the post type: other folios' pages.
 		'core/post-navigation-link',
 		'core/tag-cloud',
+		'woocommerce/customer-account',
+		'woocommerce/mini-cart',
 	);
 
 	private static $folio;
@@ -57,6 +63,7 @@ class Identity
 	private static $in_navigation = false;
 	private static $has_heading = false;
 	private static $printed_areas = array();
+	private static $in_chosen_part = false;
 
 	public static function register(): void
 	{
@@ -80,6 +87,7 @@ class Identity
 
 		add_filter('pre_render_block', array(static::class, 'swap_block'), 10, 2);
 		add_filter('render_block_core/post-content', array(static::class, 'leave_content'));
+		add_filter('render_block_data', array(static::class, 'lower_name'));
 		foreach (array('site-title', 'site-logo', 'home-link') as $block) {
 			add_filter('render_block_core/' . $block, array(static::class, 'link_home_to_folio'));
 		}
@@ -93,8 +101,17 @@ class Identity
 	public static function get_part_choice(int $folio_id, string $area): string
 	{
 		$choice = (string) get_post_meta($folio_id, $area === 'header' ? self::META_HEADER : self::META_FOOTER, true);
+		// Another theme's part stays stored, for a folio that goes back to it.
+		$is_own = strpos($choice, Catalog::get_folio_theme($folio_id) . '//') === 0;
 
-		return in_array($choice, self::PARTS, true) ? $choice : self::PARTS[0];
+		return $is_own || in_array($choice, self::PARTS, true) ? $choice : self::PARTS[0];
+	}
+
+	public static function sanitize_part_choice(string $choice): string
+	{
+		$parts = explode('//', $choice);
+
+		return count($parts) === 2 ? Catalog::sanitize_slug($parts[0]) . '//' . sanitize_title($parts[1]) : sanitize_key($choice);
 	}
 
 	public static function get_titles_choice(int $folio_id): string
@@ -203,21 +220,49 @@ class Identity
 
 	private static function swap_template_part(array $attrs)
 	{
+		if (self::$in_chosen_part) {
+			return null;
+		}
+
 		$slug = (string) ($attrs['slug'] ?? '');
 		$part = get_block_template(($attrs['theme'] ?? get_stylesheet()) . '//' . $slug, 'wp_template_part');
 		$area = $part ? $part->area : '';
-
-		if (!in_array($area, array('header', 'footer'), true) || static::get_part_choice(self::$folio->ID, $area) === 'theme') {
+		if (!in_array($area, array('header', 'footer'), true)) {
+			return null;
+		}
+		$choice = static::get_part_choice(self::$folio->ID, $area);
+		if ($choice === 'theme') {
 			return null;
 		}
 
 		// A template can hold two parts of one area, such as a top bar over a header.
-		if (isset(self::$printed_areas[$area])) {
+		if ($choice === 'none' || isset(self::$printed_areas[$area])) {
 			return '';
 		}
 		self::$printed_areas[$area] = true;
 
+		if (strpos($choice, '//') !== false && get_block_template($choice, 'wp_template_part')) {
+			return static::render_chosen_part($choice, $attrs);
+		}
+
 		return do_blocks($area === 'header' ? static::get_header() : static::get_footer());
+	}
+
+	private static function render_chosen_part(string $id, array $attrs): string
+	{
+		list($attrs['theme'], $attrs['slug']) = explode('//', $id);
+
+		self::$in_chosen_part = true;
+		$html = render_block(array(
+			'blockName' => 'core/template-part',
+			'attrs' => $attrs,
+			'innerBlocks' => array(),
+			'innerHTML' => '',
+			'innerContent' => array(),
+		));
+		self::$in_chosen_part = false;
+
+		return $html;
 	}
 
 	private static function get_header(): string
@@ -287,6 +332,19 @@ class Identity
 		self::$in_navigation = false;
 
 		return $html;
+	}
+
+	/**
+	 * A theme's Site Title is a first-level heading unless it says otherwise. In a
+	 * folio that heading is the page's, so the name is none.
+	 */
+	public static function lower_name($block)
+	{
+		if ($block['blockName'] === 'core/site-title' && self::$content_depth === 0 && (int) ($block['attrs']['level'] ?? 1) === 1) {
+			$block['attrs']['level'] = 0;
+		}
+
+		return $block;
 	}
 
 	/** @return array[] The folio's pages as parsed Navigation Link blocks. */

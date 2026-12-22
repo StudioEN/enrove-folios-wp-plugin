@@ -159,8 +159,8 @@ class Content extends BaseContent
       Styles::META_BACKGROUND => 'sanitize_hex_color',
       Styles::META_TEXT => 'sanitize_hex_color',
       Styles::META_ACCENT => 'sanitize_hex_color',
-      Identity::META_HEADER => 'sanitize_key',
-      Identity::META_FOOTER => 'sanitize_key',
+      Identity::META_HEADER => array(Identity::class, 'sanitize_part_choice'),
+      Identity::META_FOOTER => array(Identity::class, 'sanitize_part_choice'),
       Identity::META_TITLES => 'sanitize_key',
       Identity::META_MENU => 'sanitize_key',
     ) as $meta_key => $sanitize) {
