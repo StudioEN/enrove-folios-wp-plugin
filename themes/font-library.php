@@ -252,7 +252,7 @@ class Font_Library
 
   /**
    * Every Google family fragment a folio on this site can ask for: the list a
-   * folio picks from (the fixed eleven and any added Google family), and
+   * folio picks from (the fixed ten and any added Google family), and
    * every registered theme's defaults. Uploaded families are left out, as
    * there is nothing to fetch for them.
    *

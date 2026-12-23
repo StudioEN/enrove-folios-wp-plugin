@@ -36,6 +36,38 @@ class Visibility
     add_filter('rest_request_before_callbacks', array(static::class, 'refuse_rest_read'), 10, 3);
     add_filter('rest_post_search_query', array(static::class, 'hide_pages_from_rest_query'));
     add_filter('wp_sitemaps_posts_query_args', array(static::class, 'hide_pages_from_sitemap'), 10, 2);
+    add_filter('rest_prepare_enrove_folio', array(static::class, 'withhold_folio_meta'), 10, 2);
+  }
+
+  /**
+   * Holds a folio's details back from the REST API. Core returns a post's meta
+   * with the post, even behind a password, and a folio's holds what its reading
+   * gate is there to keep: the client's name, contacts, the revision notes.
+   * Anyone who cannot edit the folio gets none of it for a password-protected
+   * one, and never the revision history, which no page shows.
+   *
+   * @param \WP_REST_Response $response
+   * @param \WP_Post          $post
+   * @return \WP_REST_Response
+   */
+  public static function withhold_folio_meta($response, $post)
+  {
+    if (current_user_can('edit_post', $post->ID)) {
+      return $response;
+    }
+
+    $data = $response->get_data();
+    if (!isset($data['meta']) || !is_array($data['meta'])) {
+      return $response;
+    }
+    if ($post->post_password !== '') {
+      $data['meta'] = array();
+    } else {
+      unset($data['meta']['proposal_revision_log']);
+    }
+    $response->set_data($data);
+
+    return $response;
   }
 
   /**

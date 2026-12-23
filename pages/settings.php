@@ -9,6 +9,7 @@ use Enrove\Pexels\Key_Settings;
 use Enrove\Themes\Themes_Manager;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
+use Enrove\Wp_Themes\Catalog;
 
 if (!defined('ABSPATH')) {
   exit; // Exit if accessed directly.
@@ -343,7 +344,7 @@ class Settings extends Page
 
     if ($term_id > 0) {
       $result = wp_update_term($term_id, 'enrove_collection_tag', array_merge($term_args, array(
-        'name' => $term_name,
+        'name' => wp_slash($term_name),
       )));
 
       if (is_wp_error($result)) {
@@ -357,7 +358,7 @@ class Settings extends Page
       $this->redirect_to_collections_tab(array('message' => 'collection_tag_updated'));
     }
 
-    $result = wp_insert_term($term_name, 'enrove_collection_tag', $term_args);
+    $result = wp_insert_term(wp_slash($term_name), 'enrove_collection_tag', $term_args);
 
     if (is_wp_error($result)) {
       $this->redirect_to_collections_tab(array(
@@ -1578,6 +1579,9 @@ class Settings extends Page
         </li>
         <li><?php esc_html_e('Deletes the downloaded fonts and photos from your uploads folder and forgets your choices about them.', 'enrove-folios'); ?></li>
         <li><?php esc_html_e('Removes the fonts you added, and deletes the files of those you uploaded.', 'enrove-folios'); ?></li>
+        <?php if (Catalog::get_allowed()): ?>
+        <li><?php esc_html_e('Stops allowing WordPress themes for folios, except those used by folios you keep.', 'enrove-folios'); ?></li>
+        <?php endif; ?>
         <li><?php esc_html_e('Shows the setup dialog to every administrator again.', 'enrove-folios'); ?></li>
 <?php
   }

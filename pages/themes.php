@@ -461,7 +461,7 @@ class Themes extends Page
 		$missing = array_diff_key($counts, $installed);
 		?>
 		<div class="g-themes-kind__head">
-			<p class="g-themes-kind__desc"><?php esc_html_e('Block themes installed on this site, for landing pages and small sites. Folios can use the ones you allow. Your site keeps its own theme.', 'enrove-folios'); ?></p>
+			<p class="g-themes-kind__desc"><?php esc_html_e('Block themes installed on this site, for landing pages and small sites. Folios can use the ones you allow. Your site keeps its own theme. Save as PDF is not available.', 'enrove-folios'); ?></p>
 			<?php if (current_user_can('install_themes')): ?>
 				<a class="button" href="<?php echo esc_url(self_admin_url('theme-install.php?browse=block-themes')); ?>"><?php esc_html_e('Add Themes', 'enrove-folios'); ?></a>
 			<?php endif; ?>

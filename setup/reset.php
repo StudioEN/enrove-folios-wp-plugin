@@ -3,6 +3,7 @@ namespace Enrove\Setup;
 
 use Enrove\Themes\Added_Fonts;
 use Enrove\Themes\Font_Library;
+use Enrove\Wp_Themes\Catalog;
 
 if (!defined('ABSPATH')) {
   exit;
@@ -18,6 +19,8 @@ if (!defined('ABSPATH')) {
  * default and deleting them is a separate, explicit answer.
  *
  * What it leaves alone, on purpose:
+ * - a WordPress theme allowed for folios, while a folio that is kept uses it:
+ *   its readers would meet a notice in place of the folio;
  * - the markers of one-time migrations and clean-ups (_enrove_installed_time,
  *   _enrove_removed_features_cleaned, enrove_theme_migration_v1, enrove_legacy_names_migration_v1,
  *   enrove_page_publishing_migration_v1). They record
@@ -41,7 +44,6 @@ class Reset
     'enrove_folio_base_slug',
     'enrove_cpt_support',
     'enrove_pexels_api_key',
-    'enrove_allowed_wp_themes',
   );
 
   const TAXONOMY = 'enrove_collection_tag';
@@ -92,6 +94,13 @@ class Reset
   {
     foreach (self::OPTIONS as $option) {
       delete_option($option);
+    }
+
+    $themes_in_use = $keep_content ? array_intersect(Catalog::get_allowed(), array_keys(Catalog::count_folios())) : array();
+    if ($themes_in_use) {
+      update_option(Catalog::OPTION, array_values($themes_in_use));
+    } else {
+      delete_option(Catalog::OPTION);
     }
 
     // Each clears its download and forgets its choice. Added fonts go too,

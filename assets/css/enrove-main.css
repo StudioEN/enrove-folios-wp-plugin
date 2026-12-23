@@ -1142,6 +1142,10 @@ body.enrove .g-tooltip-button[data-tooltip-placement="right"].is-tooltip-visible
   margin-top: 20px;
 }
 
+body.enrove .g-folio__themes-note.g-themes-kind__desc {
+  margin-top: 12px;
+}
+
 /* A WordPress theme's screenshot is a page from its top; the crop keeps that. */
 .g-folio__theme-option[data-theme-id^="wordpress-theme:"] img,
 .g-themes-card--wp .g-themes-card-thumb img {

@@ -129,7 +129,7 @@ class Parts
 			foreach (array('parts', 'block-template-parts') as $folder) {
 				$path = $dir . '/' . $folder . '/' . $slug . '.html';
 				if (validate_file($slug) === 0 && is_readable($path)) {
-					return (string) file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file of an installed theme.
+					return (string) file_get_contents($path);
 				}
 			}
 		}
@@ -154,7 +154,7 @@ class Parts
 			return '';
 		}
 
-		$source = (string) file_get_contents($paths[$key][$slug]); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local file of an installed theme.
+		$source = (string) file_get_contents($paths[$key][$slug]);
 
 		return trim((string) preg_replace('/<\?(?:php|=).*?(?:\?>|\z)/s', '', $source));
 	}

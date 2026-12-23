@@ -781,10 +781,12 @@ class Folio extends Page
       $update_args['meta_input'] += array(Catalog::META_THEME => $wp_theme) + $this->read_wp_theme_fields($id, $stored_wp_theme);
     }
 
-    $folio_result = wp_update_post($update_args);
+    // Slashed, as wp_update_post() and the term and meta writes below unslash
+    // what they are given: unslashed, a backslash is lost.
+    $folio_result = wp_update_post(wp_slash($update_args));
 
     if (!is_wp_error($folio_result) && $collection_tag_names !== null) {
-      wp_set_object_terms($id, $collection_tag_names, 'enrove_collection_tag', false);
+      wp_set_object_terms($id, wp_slash($collection_tag_names), 'enrove_collection_tag', false);
     }
 
     // Record a revision log entry on explicit publish.
@@ -811,7 +813,9 @@ class Folio extends Page
         $revision_log = array_slice($revision_log, -50);
       }
 
-      update_post_meta($id, 'proposal_revision_log', wp_json_encode($revision_log));
+      // The JSON's own escapes are backslashes too: without the slashing, a
+      // quotation mark in a note left the whole history unreadable.
+      update_post_meta($id, 'proposal_revision_log', wp_slash(wp_json_encode($revision_log)));
     }
 
     if ($feature_image_id === 0) {
@@ -2355,18 +2359,17 @@ class Folio extends Page
         <div class="tablenav-pages">
           <?php if ($total_pages > 1): ?>
             <?php
-            $base_url = $this->build_pages_tab_url(
+            $base_url = add_query_arg('paged', '%#%', $this->build_pages_tab_url(
               $folio_id,
               array_filter(array(
                 'post_status' => $status !== 'all' ? $status : null,
                 's' => $search !== '' ? $search : null,
                 'orderby' => $orderby !== 'modified' ? $orderby : null,
                 'order' => $order !== 'DESC' ? $order : null,
-                'paged' => '%#%',
               ), function ($value) {
                 return $value !== null;
               })
-            );
+            ));
             $pagination_links = paginate_links(array(
               'base' => $base_url,
               'format' => '',
@@ -2599,18 +2602,17 @@ class Folio extends Page
               ?>
             </span>
             <?php
-            $bottom_base_url = $this->build_pages_tab_url(
+            $bottom_base_url = add_query_arg('paged', '%#%', $this->build_pages_tab_url(
               $folio_id,
               array_filter(array(
                 'post_status' => $status !== 'all' ? $status : null,
                 's' => $search !== '' ? $search : null,
                 'orderby' => $orderby !== 'modified' ? $orderby : null,
                 'order' => $order !== 'DESC' ? $order : null,
-                'paged' => '%#%',
               ), function ($value) {
                 return $value !== null;
               })
-            );
+            ));
             echo wp_kses_post(
               paginate_links(array(
                 'base' => $bottom_base_url,

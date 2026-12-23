@@ -305,6 +305,9 @@ class Add_New extends Page
     foreach ($groups as $group => $cards) {
       echo '<div data-theme-kind-panel="' . esc_attr($group) . '"' . ($group === $kind ? '' : ' hidden') . '>';
       if ($cards) {
+        if ($group === 'wordpress') {
+          echo '<p class="g-themes-kind__desc g-folio__themes-note">' . esc_html__('Save as PDF is not available with WordPress themes.', 'enrove-folios') . '</p>';
+        }
         $first = (string) array_key_first($cards);
         $selected = isset($cards[$current]) ? $current : ($group === 'wordpress' && $preselect_wp ? $first : '');
         echo '<div class="g-folio__themes" role="radiogroup" aria-label="' . esc_attr($group === 'folio' ? __('Folio themes', 'enrove-folios') : __('WordPress themes', 'enrove-folios')) . '">';

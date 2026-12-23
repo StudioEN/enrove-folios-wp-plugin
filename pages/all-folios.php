@@ -1210,7 +1210,7 @@ class All_Folios extends Page
 				<div class="tablenav-pages">
 					<?php if ($total_pages > 1): ?>
 						<?php
-						$base_url = $this->build_page_url(array_filter(array(
+						$base_url = add_query_arg('paged', '%#%', $this->build_page_url(array_filter(array(
 							'post_status' => $status !== 'all' ? $status : null,
 							's' => $search !== '' ? $search : null,
 							'orderby' => $orderby !== 'modified' ? $orderby : null,
@@ -1218,10 +1218,9 @@ class All_Folios extends Page
 							'theme_id' => $this->get_current_theme_filter(),
 							'wp_theme' => $this->get_current_wp_theme_filter(),
 							'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
-							'paged' => '%#%',
 						), function ($value) {
 							return $value !== null;
-						}));
+						})));
 						$pagination_links = paginate_links(array(
 							'base' => $base_url,
 							'format' => '',
@@ -1545,7 +1544,7 @@ class All_Folios extends Page
 							?>
 						</span>
 						<?php
-						$bottom_base_url = $this->build_page_url(array_filter(array(
+						$bottom_base_url = add_query_arg('paged', '%#%', $this->build_page_url(array_filter(array(
 							'post_status' => $status !== 'all' ? $status : null,
 							's' => $search !== '' ? $search : null,
 							'orderby' => $orderby !== 'modified' ? $orderby : null,
@@ -1553,10 +1552,9 @@ class All_Folios extends Page
 							'theme_id' => $this->get_current_theme_filter(),
 							'wp_theme' => $this->get_current_wp_theme_filter(),
 							'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
-							'paged' => '%#%',
 						), function ($value) {
 							return $value !== null;
-						}));
+						})));
 						echo wp_kses_post(
 							paginate_links(array(
 								'base' => $bottom_base_url,

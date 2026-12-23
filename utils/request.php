@@ -41,7 +41,9 @@ final class Request
       return $value !== null && $value !== '';
     });
 
-    return self::sign(add_query_arg(array_merge(array('page' => $page), $args), admin_url('admin.php')));
+    // Encoded here, as add_query_arg() takes values as they are: a search for
+    // "R&D" would otherwise arrive as "R".
+    return self::sign(add_query_arg(urlencode_deep(array_merge(array('page' => $page), $args)), admin_url('admin.php')));
   }
 
   /**

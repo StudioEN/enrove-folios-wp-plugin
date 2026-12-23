@@ -4,7 +4,7 @@ Tags: ebook, newsletter, portfolio, publishing, documents
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
-Stable tag: 1.0.0
+Stable tag: 1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -119,13 +119,16 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Changelog ==
 
-= 1.0.0 =
+= 1.0 =
 * A folio can use a WordPress block theme installed on your site, while the site keeps its own. It shows its own name, logo and menu, and can have its own style, colors and fonts. Needs WordPress 6.6 or later, and an administrator chooses which themes folios may use.
 * Start a folio on a WordPress theme blank, as a **landing page** or as a **microsite**, or from existing posts and pages.
 * **Customize**, a new tab in the folio editor, shows the folio's design settings beside a live preview, at desktop or phone size. Nothing changes for readers until you press Save. A folio's fonts moved there from Setup.
 * **Add a Font**: add any Google Fonts family, or upload a typeface's own files, on Settings → Fonts or in a folio's Customize tab. Both are served from your own site.
 * Download Fonts and Download Photos show their progress, and Settings → Fonts is simpler.
 * Security: saving a password-protected folio in the folio editor no longer removes its password. If you use folio passwords, check them in Quick Edit on All Folios after updating; one already removed is not brought back.
+* Security: the REST API no longer gives out the details of a password-protected folio, such as client and contact names, to people who cannot edit it.
+* Fixed: the second and later pages of All Folios and of a folio's Pages tab could not be opened.
+* Fixed: a quotation mark in a revision note could wipe a folio's revision history, and saving a folio dropped backslashes.
 * Fixed: some images in sample content showed as invalid blocks in the page editor. Sample folios made on an earlier version keep them, so create the sample again.
 * Fixed: the plugin stopped with a parse error on PHP 7.1 to 7.4.
 
@@ -184,8 +187,8 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Upgrade Notice ==
 
-= 1.0.0 =
-Security fix: saving a password-protected folio removed its password. If you use folio passwords, check them on All Folios after updating. Also new: folios on WordPress block themes, a Customize tab with a live preview, and your own fonts.
+= 1.0 =
+Security fixes for password-protected folios: saving one removed its password, and the REST API showed its details. Check your folio passwords on All Folios after updating. Also new: WordPress block themes for folios, a Customize tab with live preview, and your own fonts.
 
 = 0.7.0 =
 Save a folio as a PDF through your browser's print window, and offer readers the same from the folio's contents menu. Sample content gets its photos back.
