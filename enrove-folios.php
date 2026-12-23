@@ -1,7 +1,7 @@
 <?php
 /**
- * Plugin Name: Enrove Folios
- * Description: Publish ebooks, newsletters, proposals, landing pages and microsites in the block editor, each with its own theme. Your site keeps its own.
+ * Plugin Name: Enrove Folios – Ebooks, Proposals, Microsites & Landing Pages
+ * Description: Make an ebook, client proposal, newsletter or landing page in the block editor, each with its own design. Your site keeps its theme.
  * Plugin URI: https://enrove.studioen.us/
  * Author: StudioEN
  * Version: 1.0

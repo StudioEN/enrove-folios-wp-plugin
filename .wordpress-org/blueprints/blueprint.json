@@ -1,0 +1,43 @@
+{
+    "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+    "landingPage": "/wp-admin/index.php?enrove-preview=1",
+    "features": {
+        "networking": true
+    },
+    "login": true,
+    "steps": [
+        {
+            "step": "installPlugin",
+            "pluginData": {
+                "resource": "wordpress.org/plugins",
+                "slug": "enrove-folios"
+            },
+            "options": {
+                "activate": true
+            }
+        },
+        {
+            "step": "installTheme",
+            "themeData": {
+                "resource": "wordpress.org/themes",
+                "slug": "twentytwentyfour"
+            },
+            "options": {
+                "activate": false
+            }
+        },
+        {
+            "step": "runPHP",
+            "code": "<?php\n// The example folios in the Live Preview on WordPress.org, made from the\n// plugin's own sample content. build-blueprint.php puts this in blueprint.json.\nrequire '/wordpress/wp-load.php';\n\nuse Enrove\\Themes\\Themes_Manager;\nuse Enrove\\Wp_Themes\\Catalog;\nuse Enrove\\Wp_Themes\\Starters;\n\n$admin = get_user_by( 'login', 'admin' );\nwp_update_user( array( 'ID' => $admin->ID, 'display_name' => 'Your Name' ) );\nwp_set_current_user( $admin->ID );\n\n// The setup dialog waits behind Finish setup. Nothing is downloaded unasked.\nupdate_user_option( $admin->ID, 'enrove_setup_prompted', 1 );\n\n// Nor does the block editor's welcome guide cover the first page opened.\nupdate_user_meta( $admin->ID, $GLOBALS['wpdb']->get_blog_prefix() . 'persisted_preferences', array(\n\t'core/edit-post' => array( 'welcomeGuide' => false ),\n\t'_modified'      => gmdate( 'c' ),\n) );\n\nfunction enrove_preview_add_folio( $title, $meta, $pages ) {\n\t$folio_id = wp_insert_post( wp_slash( array(\n\t\t'post_type'   => 'enrove_folio',\n\t\t'post_status' => 'publish',\n\t\t'post_title'  => $title,\n\t\t'meta_input'  => $meta + array( 'use_folio' => '1', 'show_logo' => '1' ),\n\t) ) );\n\tforeach ( $pages as $index => $page ) {\n\t\t// The sample photos are not on the site, so their blocks are left out.\n\t\t$blocks = array_filter( parse_blocks( $page['content'] ), function ( $block ) {\n\t\t\treturn ! in_array( $block['blockName'], array( 'core/image', 'enrove-ebook/plate' ), true );\n\t\t} );\n\t\twp_insert_post( wp_slash( array(\n\t\t\t'post_type'    => 'enrove_folio_page',\n\t\t\t'post_status'  => 'publish',\n\t\t\t'post_title'   => $page['title'],\n\t\t\t'post_content' => serialize_blocks( array_values( $blocks ) ),\n\t\t\t'menu_order'   => $index + 1,\n\t\t\t'meta_input'   => array( 'folio_id' => $folio_id ),\n\t\t) ) );\n\t}\n\treturn $folio_id;\n}\n\nCatalog::set_is_allowed( 'twentytwentyfour', true );\nenrove_preview_add_folio(\n\t'Drawing by Hand',\n\tarray( 'theme_id' => Catalog::THEME_ID, Catalog::META_THEME => 'twentytwentyfour' ) + Starters::get_folio_meta( Starters::LANDING ),\n\tStarters::get_pages( Starters::LANDING )\n);\n\nforeach ( array( 'enrove-ebook' => 'The Slow Page', 'enrove-proposal' => 'Website Proposal' ) as $theme_id => $title ) {\n\t$sample = Themes_Manager::get_sample_content( $theme_id );\n\t$first  = enrove_preview_add_folio(\n\t\t$title,\n\t\tarray( 'theme_id' => $theme_id, 'subtitle' => $sample['subtitle'] ) + $sample['folio_meta'],\n\t\t$sample['pages']\n\t);\n}\n\n// The preview opens on the last one, the proposal. See preview-open.php.\nupdate_option( 'enrove_preview_folio', $first );\n"
+        },
+        {
+            "step": "mkdir",
+            "path": "/wordpress/wp-content/mu-plugins"
+        },
+        {
+            "step": "writeFile",
+            "path": "/wordpress/wp-content/mu-plugins/enrove-preview.php",
+            "data": "<?php\n// Opens the Live Preview on the example's Customize tab. That address carries a\n// nonce, so the blueprint cannot name it. Only ever runs in the Playground.\nadd_action( 'admin_init', function () {\n\tglobal $pagenow;\n\tif ( 'index.php' === $pagenow && isset( $_GET['enrove-preview'] ) && class_exists( 'Enrove\\Pages\\Folio' ) ) {\n\t\twp_safe_redirect( Enrove\\Pages\\Folio::get_edit_url( (int) get_option( 'enrove_preview_folio' ), array( 'tab_key' => 'customize' ) ) );\n\t\texit;\n\t}\n} );\n"
+        }
+    ]
+}

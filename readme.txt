@@ -1,6 +1,6 @@
-=== Enrove Folios ===
+=== Enrove Folios – Ebooks, Proposals, Microsites & Landing Pages ===
 Contributors: studioen
-Tags: ebook, newsletter, portfolio, landing page, publishing
+Tags: ebook, proposal, landing page, newsletter, pdf
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
@@ -8,33 +8,44 @@ Stable tag: 1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Publish ebooks, newsletters, proposals, landing pages and microsites in the block editor, each with its own theme. Your site keeps its own.
+Make an ebook, client proposal, newsletter or landing page in the block editor, each with its own design. Your site keeps its theme.
 
 == Description ==
 
-Some things you publish need a design of their own: an ebook, a newsletter issue, a client proposal, a landing page, a microsite for a launch. Enrove Folios lets you make each one a **folio**: a set of pages, written in the block editor you already know, with its own theme. Your site keeps the theme it has.
+An ebook, a client proposal or a landing page rarely looks right inside your site's theme. So it ends up as a PDF that is hard to read on a phone, or in another tool you pay for every month.
 
-Choose a theme for each folio:
+Enrove Folios lets you make it in WordPress. Write in the block editor you already know, pick a design made for that kind of document, and publish it on your own site. Your site's theme does not change.
 
-* **A folio theme**, made for reading, with a cover, a contents menu and Save as PDF. Five are built in.
-* **A WordPress block theme**, for landing pages and microsites. Use one installed on your site without activating it. The folio shows its own name, logo and menu, so one WordPress site can hold several designs, with no second install.
+Each one is called a **folio**: a set of pages with its own theme, cover and menu.
 
-Change your site's theme whenever you like. Your folios stay as they are.
+= What you can make =
+
+* **An ebook or guide**, with a cover, numbered contents, pull quotes and references.
+* **A client proposal**, with blocks for scope, pricing, timeline, case studies and team. Put a password on it if it is private.
+* **A newsletter issue or a magazine**, with a page for each story.
+* **A landing page or a microsite** of a few pages with its own menu, using a different WordPress theme from the rest of your site.
+* **A portfolio**, with your selected work and a page about you.
+
+Start from a finished example and write over it, or copy in posts and pages you already have.
+
+= Read it online, or save it as a PDF =
+
+A folio is made of real web pages, so it fits a phone as well as a desktop. When someone wants a file, **Save as PDF** puts the whole folio in one document, with its cover, a contents page and text you can select. You choose, folio by folio, whether readers get the button. Save as PDF is for the five built-in folio themes.
+
+= Use a different theme for one landing page =
+
+Choose any WordPress block theme installed on your site for a folio, without activating it. The landing page gets its own name, logo, menu, colors and fonts, and the rest of your site stays as it is. There is no second WordPress install to look after. Needs WordPress 6.6 or later.
 
 = What you get =
 
-* **Five built-in folio themes:** Folio Starter, Enrove eBook, Enrove Newsletter, Enrove Magazine and Enrove Proposal. Each has its own cover, page layout, typography and, where it helps, its own content blocks.
-* **WordPress themes for folios:** start from a landing page, a microsite or a blank page, in any installed block theme an administrator has allowed. Needs WordPress 6.6 or later.
-* **A dedicated folio editor:** add, reorder and edit pages, and set the cover, logo and details.
-* **Customize with a live preview:** choose a folio's fonts, and on a WordPress theme its style, colors, header and footer, beside the real pages at desktop or phone size. Readers see nothing until you save.
-* **Sample content** for every folio theme, so a new folio starts as a finished example you can write over.
-* **Start from what you have:** copy existing posts and pages into a new or existing folio. Posts written in the classic editor are converted to blocks on the way in.
-* **Save as PDF:** the whole folio as one document in your browser's print window, with its cover, a contents page and real, selectable text. Offer it to readers, folio by folio, if you like. Available for folios on a folio theme.
-* **Your own typefaces:** add any Google Fonts family, or upload a typeface's own WOFF2, WOFF, TTF or OTF files, and choose it for a folio alongside the fonts built in. Either way it is served from your own site.
-* **Password-protected folios**, with a reading gate styled to match the theme.
-* **Collection tags** to organise folios, plus quick edit and duplication from the All Folios list.
-* **Configurable URLs:** folios live under a base path you choose, for example `/folio/your-title/`.
-* **Theme documentation built in:** the full folio theme specification and a step-by-step playbook are on Enrove → Themes. Support for third-party folio themes is coming soon.
+* **Five built-in folio themes:** Enrove eBook, Enrove Proposal, Enrove Newsletter, Enrove Magazine and Folio Starter.
+* **Sample content** for every folio theme, and ready-made landing page and microsite starters for WordPress themes.
+* **Customize with a live preview:** try fonts, and on a WordPress theme its style, colors, header and footer, beside the real pages at desktop or phone size. Readers see nothing until you save.
+* **Import posts and pages:** copy what you have already written into a folio. Classic editor posts are converted to blocks on the way in.
+* **Password protection**, with a page styled to match the folio.
+* **Your own fonts:** add any Google Fonts family or upload your own files. Both are served from your site.
+* **Your own web address:** folios live under a path you choose, for example `/folio/your-title/`.
+* **Tools for more than a few:** collection tags, quick edit and duplication.
 
 = Privacy =
 
@@ -46,7 +57,7 @@ This plugin uses two third-party services. Neither receives anything about your 
 
 = Google Fonts =
 
-Folio themes set their type in open-licence fonts from Google Fonts. Folios never load them from Google: they are served from your own site, so your readers' browsers do not contact Google. An administrator fetches them by pressing **Download Fonts** on Enrove → Settings → Fonts, or by choosing to download them in the **Finish setting up Enrove Folios** dialog that opens the first time an administrator visits an Enrove screen. That sends one request per font family to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com` (about 110 files, 4 MB) from **your server**. Google receives your server's IP address and the names of the fonts requested. The dialog only offers the download: nothing is fetched until one of those buttons is pressed, and until then folios use system fonts. The fonts are then served from your own uploads folder.
+Folio themes set their type in open-licence fonts from Google Fonts. Folios never load them from Google: they are served from your own site, so your readers' browsers do not contact Google. An administrator fetches them by pressing **Download Fonts** on Enrove Folios → Settings → Fonts, or by choosing to download them in the **Finish setting up Enrove Folios** dialog that opens the first time an administrator visits an Enrove screen. That sends one request per font family to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com` (about 110 files, 4 MB) from **your server**. Google receives your server's IP address and the names of the fonts requested. The dialog only offers the download: nothing is fetched until one of those buttons is pressed, and until then folios use system fonts. The fonts are then served from your own uploads folder.
 
 An administrator can also add another Google Fonts family with **Add a Font** on the same tab, or under a folio's font pickers. Searching for a family sends nothing anywhere, as the list of families ships with the plugin. Pressing **Add font** fetches that one family in the same way, from your server: one request to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com`. Uploading a typeface's own files sends nothing to anyone.
 
@@ -55,7 +66,7 @@ An administrator can also add another Google Fonts family with **Add a Font** on
 
 = Pexels (sample photos) =
 
-Theme covers and the photos in sample content come from Pexels. Their licence does not allow them to be packaged with the plugin, so the plugin does not include them. An administrator can fetch them by pressing **Download Photos** on Enrove → Settings → Imagery, or in the same setup dialog. That sends one request per photo (46 in total, about 4 MB) from **your server** to `images.pexels.com`. Pexels receives your server's IP address and the addresses of the photos requested. Nothing else is sent, no account or API key is involved, and nothing is fetched until one of those buttons is pressed. The photos are then served from your own uploads folder.
+Theme covers and the photos in sample content come from Pexels. Their licence does not allow them to be packaged with the plugin, so the plugin does not include them. An administrator can fetch them by pressing **Download Photos** on Enrove Folios → Settings → Imagery, or in the same setup dialog. That sends one request per photo (46 in total, about 4 MB) from **your server** to `images.pexels.com`. Pexels receives your server's IP address and the addresses of the photos requested. Nothing else is sent, no account or API key is involved, and nothing is fetched until one of those buttons is pressed. The photos are then served from your own uploads folder.
 
 The developers choose these photos with the Pexels API (`api.pexels.com`), their own API key and a curation script. None of these is part of the released plugin, so the released plugin never contacts the Pexels API.
 
@@ -67,10 +78,27 @@ The developers choose these photos with the Pexels API (`api.pexels.com`), their
 
 1. In your WordPress admin, go to Plugins → Add New Plugin and search for "Enrove Folios", or upload the ZIP with Upload Plugin.
 2. Activate the plugin.
-3. Go to **Enrove → Add New**, pick a theme, and tick the sample content box to start from a finished example.
-4. Optional: to see the themes in their own typefaces, press **Download Fonts** on Enrove → Settings → Fonts. To see the sample content with its photos, press **Download Photos** on Enrove → Settings → Imagery first.
+3. Go to **Enrove Folios → Add New Folio**, pick a theme, and tick the sample content box to start from a finished example.
+4. Write over the example, then press **Publish**.
+5. Optional: the first time you open Enrove Folios, a dialog offers the theme fonts and the sample photos. You can also download them later from **Enrove Folios → Settings**, under Fonts and Imagery.
 
 == Frequently Asked Questions ==
+
+= Can I use a different theme for one page? =
+
+Yes. Make the page as a folio and choose another theme for it: one of the five folio themes, or a WordPress block theme installed on your site. To move an existing page, use Import posts and pages, which copies it into a folio. The original page stays where it is.
+
+= How do I make an ebook in WordPress? =
+
+Go to Enrove Folios → Add New Folio, choose Enrove eBook and tick the sample content box. You get a short book with a cover and chapters, ready to write over. Each chapter is a page in the block editor. Publish it to read online, and use Save as PDF when you need a file.
+
+= Can I send a private proposal to a client? =
+
+Yes. Set a password for the folio in Quick Edit on All Folios, then send the client the link and the password. The proposal's pages stay behind the password too.
+
+= Does it work with my page builder? =
+
+Folios are written in the block editor. Layouts made with a page builder are not carried over when you import a page, and the import dialog tells you before you add it.
 
 = Does a folio use my site's theme? =
 
@@ -78,27 +106,27 @@ No, each folio has a theme of its own. On a folio theme it is a standalone page 
 
 = Can a folio use a WordPress theme? =
 
-Yes, on WordPress 6.6 or later. The theme must be a block theme installed on your site, and it does not need to be active. An administrator allows it for folios on Enrove → Themes, under WordPress themes, and it can then be chosen for a new folio or an existing one. Older "classic" themes cannot be used, and Save as PDF is for folio themes only.
+Yes, on WordPress 6.6 or later. The theme must be a block theme installed on your site, and it does not need to be active. An administrator allows it for folios on Enrove Folios → Themes, under WordPress themes, and it can then be chosen for a new folio or an existing one. Older "classic" themes cannot be used, and Save as PDF is for folio themes only.
 
 = What happens if I delete a WordPress theme that a folio uses? =
 
-The folio needs that theme to stay installed and allowed. Without it, readers see a notice instead of the folio, and All Folios marks the folio. Nothing in the folio is lost: install the theme again, or choose another one for the folio. If you stop allowing a theme on Enrove → Themes, its published and scheduled folios go back to draft, and you can pick their new theme there.
+The folio needs that theme to stay installed and allowed. Without it, readers see a notice instead of the folio, and All Folios marks the folio. Nothing in the folio is lost: install the theme again, or choose another one for the folio. If you stop allowing a theme on Enrove Folios → Themes, its published and scheduled folios go back to draft, and you can pick their new theme there.
 
 = Why are there no photos in the sample content? =
 
-The sample photos come from Pexels, whose licence does not allow them to be redistributed inside a plugin. Press Download Photos on Enrove → Settings → Imagery and the plugin fetches this site's own copy. Sample folios made on 0.7.0 or later pick the photos up once they have been downloaded, except for each page's featured image, which is attached only when the sample content is created. A sample folio made on an earlier version has no photos to pick up, so create it again.
+The sample photos come from Pexels, whose licence does not allow them to be redistributed inside a plugin. Press Download Photos on Enrove Folios → Settings → Imagery and the plugin fetches this site's own copy. Sample folios made on 0.7.0 or later pick the photos up once they have been downloaded, except for each page's featured image, which is attached only when the sample content is created. A sample folio made on an earlier version has no photos to pick up, so create it again.
 
 = Can I make my own folio theme? =
 
-A folio theme is a small folder with a manifest, a cover template, a page template and a stylesheet. The full specification and a step-by-step playbook are on Enrove → Themes, under the Spec and Playbook tabs. Installing a folio theme of your own is not possible yet; support for third-party folio themes is coming soon.
+A folio theme is a small folder with a manifest, a cover template, a page template and a stylesheet. The full specification and a step-by-step playbook are on Enrove Folios → Themes, under the Spec and Playbook tabs. Installing a folio theme of your own is not possible yet; support for third-party folio themes is coming soon.
 
 = Why do my folios use system fonts? =
 
-The theme fonts have not been downloaded to your site yet. Press Download Fonts on Enrove → Settings → Fonts. Folios load their fonts from your own site rather than from Google, so readers are never sent to a third party.
+The theme fonts have not been downloaded to your site yet. Press Download Fonts on Enrove Folios → Settings → Fonts. Folios load their fonts from your own site rather than from Google, so readers are never sent to a third party.
 
 = Can I use my own fonts? =
 
-Yes. On Enrove → Settings → Fonts, or under a folio's font pickers, **Add a Font** adds any Google Fonts family, or takes a typeface's own files: one WOFF2, WOFF, TTF or OTF file for each style. An added font appears in every folio's Primary font and Secondary font pickers.
+Yes. On Enrove Folios → Settings → Fonts, or under a folio's font pickers, **Add a Font** adds any Google Fonts family, or takes a typeface's own files: one WOFF2, WOFF, TTF or OTF file for each style. An added font appears in every folio's Primary font and Secondary font pickers.
 
 Fonts are licensed, and you are responsible for the licence of any typeface you upload. Its licence must allow it on a website, and in PDFs made from your folios, which embed the font. A desktop licence often does not. Enrove Folios asks you to confirm this when you upload, and does not check licences. Google Fonts families are open-licensed and need no such confirmation.
 
@@ -108,7 +136,7 @@ Saving as a PDF uses your browser's own print window, so nothing is sent anywher
 
 = Where do folios live on my site? =
 
-Under a base path, `/folio/` by default. You can change it on Enrove → Settings → Routing.
+Under a base path, `/folio/` by default. You can change it on Enrove Folios → Settings → Routing.
 
 = Where can I get help? =
 

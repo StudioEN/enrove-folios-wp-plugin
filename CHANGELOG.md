@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin's full name is now **Enrove Folios – Ebooks, Proposals, Microsites & Landing Pages**, in the plugin header and in `readme.txt`, and the readme leads with what a folio is for. In the directory's search on 2026-12-23, "ebook" and "landing page" did not find the plugin, whose name said neither.
+
+### Added
+
+- A Live Preview for the WordPress.org listing: the released plugin in WordPress Playground, opened on a finished proposal, with an ebook and a landing page beside it. Its source is `.wordpress-org/`, which does not ship in the plugin; `php .wordpress-org/build-blueprint.php` writes the blueprint.
+
 ## [1.0] - 2026-12-22
 
 ### Security
