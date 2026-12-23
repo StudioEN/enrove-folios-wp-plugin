@@ -116,11 +116,15 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Screenshots ==
 
-1. The theme picker.
-2. A theme preview.
-3. The folio editor.
-4. The folio page editor.
+1. Customize a folio beside a live preview, here a landing page on a WordPress theme.
+2. Preview a theme before you choose it.
+3. An article in the Enrove Magazine theme.
+4. A folio theme's own blocks in the page editor.
 5. The Settings screen.
+6. Start a landing page or a microsite on a WordPress theme.
+7. Five folio themes made for reading.
+8. The folio editor.
+9. Write each page in the block editor.
 
 == Changelog ==
 
