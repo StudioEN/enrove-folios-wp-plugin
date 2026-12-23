@@ -1,8 +1,8 @@
 # Enrove Folios
 
-Create, manage, and publish beautiful digital literature directly within WordPress — ebooks, newsletters, product catalogs, portfolios, proposals, and more. Enrove Folios provides custom themes, access permissions, dynamic previews, and a dedicated folio builder interface powered by the Block Editor.
+Publish ebooks, newsletters, proposals, landing pages and microsites in the WordPress block editor, each with its own theme, while the site keeps its own.
 
-A "Folio" is a general-purpose multi-page document container; the theme you pick determines whether it reads as an ebook, newsletter, portfolio, proposal, landing page, or another format.
+Each one is a **folio**: a set of pages on either a folio theme, made for reading, or a WordPress block theme that is installed on the site but need not be active.
 
 - **Plugin URI:** https://enrove.studioen.us/
 - **Author:** [StudioEN](https://studioen.us/)

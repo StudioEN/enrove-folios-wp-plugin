@@ -1,6 +1,6 @@
 === Enrove Folios ===
 Contributors: studioen
-Tags: ebook, newsletter, portfolio, publishing, documents
+Tags: ebook, newsletter, portfolio, landing page, publishing
 Requires at least: 5.9
 Tested up to: 7.2
 Requires PHP: 7.1
@@ -8,18 +8,23 @@ Stable tag: 1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Write multi-page folios (ebooks, newsletters, magazines, proposals) in the block editor and publish each through a theme made for reading.
+Publish ebooks, newsletters, proposals, landing pages and microsites in the block editor, each with its own theme. Your site keeps its own.
 
 == Description ==
 
-Enrove Folios turns WordPress into a place to write and publish longer, multi-page pieces: an ebook, a newsletter issue, a magazine, a portfolio, a client proposal, a landing page or a small site of its own. A **folio** is a cover plus an ordered set of pages. You write every page in the block editor you already know, and the folio's theme decides whether it reads as a book, a newsletter or a pitch.
+Some things you publish need a design of their own: an ebook, a newsletter issue, a client proposal, a landing page, a microsite for a launch. Enrove Folios lets you make each one a **folio**: a set of pages, written in the block editor you already know, with its own theme. Your site keeps the theme it has.
 
-A folio has its own theme, separate from your site's. Most use one of Enrove's folio themes, which are self-contained, so the folio looks the same whatever your site looks like. A folio can also use a WordPress block theme installed on your site, while the site itself keeps its own. Either way, changing your site's theme does not change your folios.
+Choose a theme for each folio:
+
+* **A folio theme**, made for reading, with a cover, a contents menu and Save as PDF. Five are built in.
+* **A WordPress block theme**, for landing pages and microsites. Use one installed on your site without activating it. The folio shows its own name, logo and menu, so one WordPress site can hold several designs, with no second install.
+
+Change your site's theme whenever you like. Your folios stay as they are.
 
 = What you get =
 
 * **Five built-in folio themes:** Folio Starter, Enrove eBook, Enrove Newsletter, Enrove Magazine and Enrove Proposal. Each has its own cover, page layout, typography and, where it helps, its own content blocks.
-* **WordPress themes for folios:** give a folio any installed block theme an administrator has allowed, with the folio's own name, logo and menu in place of the site's. Start from a landing page, a microsite or a blank page. Needs WordPress 6.6 or later.
+* **WordPress themes for folios:** start from a landing page, a microsite or a blank page, in any installed block theme an administrator has allowed. Needs WordPress 6.6 or later.
 * **A dedicated folio editor:** add, reorder and edit pages, and set the cover, logo and details.
 * **Customize with a live preview:** choose a folio's fonts, and on a WordPress theme its style, colors, header and footer, beside the real pages at desktop or phone size. Readers see nothing until you save.
 * **Sample content** for every folio theme, so a new folio starts as a finished example you can write over.
@@ -29,7 +34,7 @@ A folio has its own theme, separate from your site's. Most use one of Enrove's f
 * **Password-protected folios**, with a reading gate styled to match the theme.
 * **Collection tags** to organise folios, plus quick edit and duplication from the All Folios list.
 * **Configurable URLs:** folios live under a base path you choose, for example `/folio/your-title/`.
-* **Theme documentation built in:** the full folio theme specification and a step-by-step playbook are on Enrove → Themes. Support for third-party themes is coming soon.
+* **Theme documentation built in:** the full folio theme specification and a step-by-step playbook are on Enrove → Themes. Support for third-party folio themes is coming soon.
 
 = Privacy =
 
@@ -85,7 +90,7 @@ The sample photos come from Pexels, whose licence does not allow them to be redi
 
 = Can I make my own folio theme? =
 
-A folio theme is a small folder with a manifest, a cover template, a page template and a stylesheet. The full specification and a step-by-step playbook are on Enrove → Themes, under the Spec and Playbook tabs. Installing a theme of your own is not possible yet; support for third-party themes is coming soon.
+A folio theme is a small folder with a manifest, a cover template, a page template and a stylesheet. The full specification and a step-by-step playbook are on Enrove → Themes, under the Spec and Playbook tabs. Installing a folio theme of your own is not possible yet; support for third-party folio themes is coming soon.
 
 = Why do my folios use system fonts? =
 
