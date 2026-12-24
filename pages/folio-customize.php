@@ -54,6 +54,9 @@ class Folio_Customize
         if ($this->wp_theme !== '') {
           $this->display_wp_theme_sections(wp_get_theme($this->wp_theme));
         } else {
+          if (\Enrove\Setup\First_Run::should_offer()) {
+            \Enrove\Setup\First_Run::display_offer();
+          }
           $this->display_section(__('Fonts', 'enrove-folios'), function () {
             $this->display_fonts(__('Theme default', 'enrove-folios'));
           });
@@ -438,13 +441,15 @@ class Folio_Customize
       return;
     }
 
+    // The offer at the top of the panel says so already, with the download.
+    if ($missing && \Enrove\Setup\First_Run::should_offer()) {
+      return;
+    }
+
     $can_manage = current_user_can('manage_options');
     $fonts_url = Request::admin_url(Settings::PAGE_ID, array('tab_key' => 'fonts'));
-    // The setup dialog is on this screen while fonts are unsettled; the link
-    // opens it there and falls back to the Fonts tab without script.
-    $opens_setup = $missing && \Enrove\Setup\First_Run::should_offer();
     ?>
-    <p class="g-font-hint"<?php echo $opens_setup ? ' data-enrove-setup-entry' : ''; ?>>
+    <p class="g-font-hint">
       <span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
       <span>
         <?php
@@ -455,7 +460,7 @@ class Folio_Customize
         }
         ?>
         <?php if ($can_manage): ?>
-        <a href="<?php echo esc_url($fonts_url); ?>"<?php echo $opens_setup ? ' data-enrove-setup-open' : ''; ?>>
+        <a href="<?php echo esc_url($fonts_url); ?>">
           <?php
           if ($system) {
             esc_html_e('Change in Settings', 'enrove-folios');

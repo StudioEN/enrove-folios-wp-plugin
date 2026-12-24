@@ -57,7 +57,7 @@ This plugin uses two third-party services. Neither receives anything about your 
 
 = Google Fonts =
 
-Folio themes set their type in open-licence fonts from Google Fonts. Folios never load them from Google: they are served from your own site, so your readers' browsers do not contact Google. An administrator fetches them by pressing **Download Fonts** on Enrove Folios → Settings → Fonts, or by choosing to download them in the **Finish setting up Enrove Folios** dialog that opens the first time an administrator visits an Enrove screen. That sends one request per font family to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com` (about 110 files, 4 MB) from **your server**. Google receives your server's IP address and the names of the fonts requested. The dialog only offers the download: nothing is fetched until one of those buttons is pressed, and until then folios use system fonts. The fonts are then served from your own uploads folder.
+Folio themes set their type in open-licence fonts from Google Fonts. Folios never load them from Google: they are served from your own site, so your readers' browsers do not contact Google. An administrator fetches them by pressing **Download Fonts** on Enrove Folios → Settings → Fonts, or **Download fonts and photos** beside a folio on its Customize tab, whose **Options** open the same choice as a dialog. That sends one request per font family to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com` (about 110 files, 4 MB) from **your server**. Google receives your server's IP address and the names of the fonts requested. Nothing is fetched until one of those buttons is pressed, and until then folios use system fonts. The fonts are then served from your own uploads folder.
 
 An administrator can also add another Google Fonts family with **Add a Font** on the same tab, or under a folio's font pickers. Searching for a family sends nothing anywhere, as the list of families ships with the plugin. Pressing **Add font** fetches that one family in the same way, from your server: one request to `fonts.googleapis.com` and one per font file to `fonts.gstatic.com`. Uploading a typeface's own files sends nothing to anyone.
 
@@ -66,7 +66,7 @@ An administrator can also add another Google Fonts family with **Add a Font** on
 
 = Pexels (sample photos) =
 
-Theme covers and the photos in sample content come from Pexels. Their licence does not allow them to be packaged with the plugin, so the plugin does not include them. An administrator can fetch them by pressing **Download Photos** on Enrove Folios → Settings → Imagery, or in the same setup dialog. That sends one request per photo (46 in total, about 4 MB) from **your server** to `images.pexels.com`. Pexels receives your server's IP address and the addresses of the photos requested. Nothing else is sent, no account or API key is involved, and nothing is fetched until one of those buttons is pressed. The photos are then served from your own uploads folder.
+Theme covers and the photos in sample content come from Pexels. Their licence does not allow them to be packaged with the plugin, so the plugin does not include them. An administrator can fetch them by pressing **Download Photos** on Enrove Folios → Settings → Imagery, or with the same button beside a folio. That sends one request per photo (46 in total, about 4 MB) from **your server** to `images.pexels.com`. Pexels receives your server's IP address and the addresses of the photos requested. Nothing else is sent, no account or API key is involved, and nothing is fetched until one of those buttons is pressed. The photos are then served from your own uploads folder.
 
 The developers choose these photos with the Pexels API (`api.pexels.com`), their own API key and a curation script. None of these is part of the released plugin, so the released plugin never contacts the Pexels API.
 
@@ -78,9 +78,9 @@ The developers choose these photos with the Pexels API (`api.pexels.com`), their
 
 1. In your WordPress admin, go to Plugins → Add New Plugin and search for "Enrove Folios", or upload the ZIP with Upload Plugin.
 2. Activate the plugin.
-3. Go to **Enrove Folios → Add New Folio**, pick a theme, and tick the sample content box to start from a finished example.
+3. Go to **Enrove Folios** and choose what you want to make: an ebook, a proposal, a landing page and more. Look through the finished example, then press **Create draft**.
 4. Write over the example, then press **Publish**.
-5. Optional: the first time you open Enrove Folios, a dialog offers the theme fonts and the sample photos. You can also download them later from **Enrove Folios → Settings**, under Fonts and Imagery.
+5. Optional: press **Download fonts and photos** on the example's Customize tab to see it in its own fonts, with its photos. You can also do this later from **Enrove Folios → Settings**, under Fonts and Imagery.
 
 == Frequently Asked Questions ==
 

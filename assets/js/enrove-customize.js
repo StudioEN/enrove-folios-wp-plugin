@@ -306,7 +306,68 @@
     first.focus({ preventScroll: true })
   })
 
+  // ── The fonts and photos this site does not have yet ─────────────────────
+  // First_Run::display_offer(). The steps are enrove-download.js's.
+  var offer = panel.querySelector('[data-enrove-offer]')
+  var isDownloading = false
+
+  function finishOffer() {
+    if (!offer) return
+    offer.remove()
+    offer = null
+    // The same address, but the folio behind it has its fonts and photos now.
+    shownUrl = ''
+    schedulePreview()
+  }
+
+  if (offer && window.enroveDownload) {
+    var actions = offer.querySelector('[data-enrove-offer-actions]')
+    var progress = offer.querySelector('[data-enrove-offer-progress]')
+    var bar = progress.querySelector('progress')
+    var message = offer.querySelector('[data-enrove-offer-status]')
+    var items = offer.getAttribute('data-items').split(',')
+    var present = offer.getAttribute('data-present').split(',').map(Number)
+
+    var showProgress = function () {
+      var done = present.reduce(function (sum, count) { return sum + count }, 0)
+      if (done > 0) bar.value = done
+      else bar.removeAttribute('value')
+    }
+
+    offer.querySelector('[data-enrove-offer-run]').addEventListener('click', function () {
+      if (isDownloading) return
+      isDownloading = true
+      actions.hidden = true
+      message.hidden = true
+      progress.hidden = false
+      showProgress()
+
+      // In turn, as the dialog does it: two at once are half as likely to
+      // finish inside the server's time limit.
+      items.reduce(function (chain, item, index) {
+        return chain.then(function () {
+          return window.enroveDownload.run(item, present[index], function (data) {
+            present[index] = data.present
+            showProgress()
+          })
+        })
+      }, Promise.resolve()).then(function () {
+        isDownloading = false
+        window.enroveShowToast(offer.getAttribute('data-done'), 'success')
+        finishOffer()
+      }, function (error) {
+        isDownloading = false
+        progress.hidden = true
+        actions.hidden = false
+        message.textContent = error.message
+        message.hidden = false
+      })
+    })
+  }
+
+  document.addEventListener('enrove:setup-finished', finishOffer)
+
   window.addEventListener('beforeunload', function (event) {
-    if (hasChanges) event.preventDefault()
+    if (hasChanges || isDownloading) event.preventDefault()
   })
 })()

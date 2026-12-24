@@ -15,6 +15,9 @@ class Overview extends Page
   const PAGE_ID = 'enrove-overview';
   const MENU_PRIORITY = 10;
 
+  /** As many as fit beside the examples. */
+  const FOLIOS_LISTED = 5;
+
   public function get_title()
   {
     return 'Overview';
@@ -77,111 +80,60 @@ class Overview extends Page
     );
   }
 
-  public function display_glance()
+  /**
+   * The folios worked on last. What is not listed is counted under them, by
+   * status, so a short list says everything once.
+   */
+  private function display_folios()
   {
-    // Aggregate all non-trash statuses for each post type.
-    $folio_counts = wp_count_posts('enrove_folio');
-
-    $folio_total = (int)($folio_counts->publish ?? 0)
-      + (int)($folio_counts->draft ?? 0)
-      + (int)($folio_counts->private ?? 0)
-      + (int)($folio_counts->pending ?? 0);
-
-    // Count collection tags that are actually assigned to folios.
-    $collection_total = wp_count_terms(array(
-      'taxonomy' => 'enrove_collection_tag',
-      'hide_empty' => false,
-    ));
-    if (is_wp_error($collection_total)) {
-      $collection_total = 0;
-    }
-    $collection_total = (int) $collection_total;
-
-    $folios_url = admin_url('admin.php?page=enrove-all-folios');
-    ?>
-<section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-  <div class="flex items-center justify-between mb-4">
-    <h2 class="text-sm font-semibold text-gray-800 m-0"><?php esc_html_e('At a Glance', 'enrove-folios'); ?></h2>
-    <a class="button button-primary" href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array('open_add_new' => 1))); ?>">
-      <?php esc_html_e('Add New Folio', 'enrove-folios'); ?>
-    </a>
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-    <a href="<?php echo esc_url($folios_url); ?>" class="block rounded-lg border border-gray-200 bg-gray-50/50 p-4 hover:bg-gray-100">
-      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide"><?php esc_html_e('Folios', 'enrove-folios'); ?></div>
-      <div class="mt-2 text-2xl font-semibold text-gray-900"><?php echo esc_html(number_format_i18n($folio_total)); ?></div>
-      <div class="mt-1 text-xs text-gray-600">
-        <?php
-        /* translators: %s: number of folios */
-        printf(esc_html(_n('%s item', '%s items', $folio_total, 'enrove-folios')), esc_html(number_format_i18n($folio_total)));
-        ?>
-      </div>
-    </a>
-
-    <div class="rounded-lg border border-gray-200 bg-gray-50/50 p-4">
-      <div class="text-xs font-medium text-gray-500 uppercase tracking-wide"><?php esc_html_e('Collections', 'enrove-folios'); ?></div>
-      <div class="mt-2 text-2xl font-semibold text-gray-900"><?php echo esc_html(number_format_i18n($collection_total)); ?></div>
-      <div class="mt-1 text-xs text-gray-600">
-        <?php
-        /* translators: %s: number of collection tags */
-        printf(esc_html(_n('%s tag', '%s tags', $collection_total, 'enrove-folios')), esc_html(number_format_i18n($collection_total)));
-        ?>
-      </div>
-    </div>
-  </div>
-</section>
-<?php
-  }
-
-  public function display_activity()
-  {
-    $recent_posts = get_posts(array(
+    $folios = get_posts(array(
       'post_type' => 'enrove_folio',
       'post_status' => 'any',
-      'posts_per_page' => 5,
+      'posts_per_page' => self::FOLIOS_LISTED,
       'orderby' => 'modified',
-      'order' => 'DESC'
+      'order' => 'DESC',
+    ));
+    $counts = array_filter(array_intersect_key(
+      array_map('intval', (array) wp_count_posts('enrove_folio')),
+      array_flip(array('publish', 'future', 'draft', 'pending', 'private'))
     ));
     ?>
-<section class="bg-white border border-gray-200 rounded-lg shadow-sm p-4">
-  <div class="flex items-center justify-between mb-4">
-    <h2 class="text-sm font-semibold text-gray-800 m-0"><?php esc_html_e('Recent Activity', 'enrove-folios'); ?></h2>
-    <a class="button button-secondary" href="<?php echo esc_url(admin_url('admin.php?page=enrove-all-folios')); ?>">
-      <?php esc_html_e('View All Folios', 'enrove-folios'); ?>
-    </a>
+<section class="g-overview__folios bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="g-overview-folios-title">
+  <div class="g-overview__head">
+    <h2 id="g-overview-folios-title" class="g-overview__title"><?php esc_html_e('Your folios', 'enrove-folios'); ?></h2>
+    <a href="<?php echo esc_url(admin_url('admin.php?page=' . All_Folios::PAGE_ID)); ?>"><?php esc_html_e('View all', 'enrove-folios'); ?></a>
   </div>
-
-  <?php if (!empty($recent_posts)): ?>
-  <div class="overflow-x-auto">
-    <table class="min-w-full border-collapse">
-      <thead class="bg-gray-50 border-b border-gray-200">
-        <tr>
-          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"><?php esc_html_e('Folio', 'enrove-folios'); ?></th>
-          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"><?php esc_html_e('Status', 'enrove-folios'); ?></th>
-          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500"><?php esc_html_e('Updated', 'enrove-folios'); ?></th>
-        </tr>
-      </thead>
-      <tbody class="bg-white divide-y divide-gray-100">
-        <?php foreach ($recent_posts as $post): ?>
-        <?php
-          $title = get_the_title($post);
-          $title = $title ? $title : esc_html__('(no title)', 'enrove-folios');
-          $link = Folio::get_edit_url((int) $post->ID);
-          $status_object = get_post_status_object($post->post_status);
-          $status_label = $status_object ? $status_object->label : ucfirst($post->post_status);
-          ?>
-        <tr class="hover:bg-gray-50/50">
-          <td class="px-4 py-3"><a href="<?php echo esc_url($link); ?>" class="text-indigo-600 hover:text-indigo-500"><?php echo esc_html($title); ?></a></td>
-          <td class="px-4 py-3 text-gray-700"><?php echo esc_html($status_label); ?></td>
-          <td class="px-4 py-3 text-gray-700 whitespace-nowrap"><?php echo esc_html(get_the_modified_date(get_option('date_format') . ' ' . get_option('time_format'), $post)); ?></td>
-        </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </div>
-  <?php else: ?>
-  <p class="text-sm text-gray-600"><?php esc_html_e('No recent activity found.', 'enrove-folios'); ?></p>
+  <ul class="g-overview__list">
+    <?php foreach ($folios as $folio): ?>
+    <?php
+      $title = get_the_title($folio);
+      $status = get_post_status_object($folio->post_status);
+      $modified = (int) get_post_timestamp($folio, 'modified');
+    ?>
+    <li>
+      <a class="g-overview__folio" href="<?php echo esc_url(Folio::get_edit_url((int) $folio->ID)); ?>">
+        <span class="g-overview__folio-title"><?php echo esc_html($title !== '' ? $title : __('(no title)', 'enrove-folios')); ?></span>
+        <span class="g-overview__folio-meta">
+          <?php echo esc_html($status ? $status->label : $folio->post_status); ?> ·
+          <time datetime="<?php echo esc_attr(gmdate('c', $modified)); ?>" title="<?php echo esc_attr(get_the_modified_date(get_option('date_format') . ' ' . get_option('time_format'), $folio)); ?>"><?php
+            /* translators: %s: a length of time, such as "5 minutes" */
+            echo esc_html(sprintf(__('%s ago', 'enrove-folios'), human_time_diff($modified)));
+          ?></time>
+        </span>
+      </a>
+    </li>
+    <?php endforeach; ?>
+  </ul>
+  <?php if (array_sum($counts) > count($folios)): ?>
+  <ul class="g-overview__counts">
+    <?php foreach ($counts as $status => $count): ?>
+    <li><?php
+      $status_object = get_post_status_object($status);
+      $label = translate_nooped_plural($status_object->label_count, $count);
+      printf(wp_kses($label, array('span' => array('class' => true))), esc_html(number_format_i18n($count)));
+    ?></li>
+    <?php endforeach; ?>
+  </ul>
   <?php endif; ?>
 </section>
 <?php
@@ -222,28 +174,26 @@ class Overview extends Page
   public function display_content()
   {
     $this->toast_reset_outcome();
-    ?>
-<div class="space-y-6">
-  <?php if (First_Run::should_offer()): ?>
-  <?php First_Run::display_overview_panel(); ?>
-  <?php elseif (First_Run::should_offer_return()): ?>
-  <?php First_Run::display_return_panel(); ?>
-  <?php else: ?>
-  <div class="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3">
-    <p class="m-0 text-sm text-indigo-900">
-      <?php esc_html_e('Welcome to Enrove Folios. Manage your folios, review recent changes, and create new work from here.', 'enrove-folios'); ?>
-    </p>
-  </div>
-  <?php endif; ?>
 
-  <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-    <div class="lg:col-span-2">
-      <?php $this->display_glance(); ?>
-    </div>
-    <div>
-      <?php $this->display_activity(); ?>
+    if (Start::is_needed()) {
+      Start::display();
+      return;
+    }
+    ?>
+<div class="g-overview">
+  <?php if (First_Run::should_offer()) {
+    First_Run::display_overview_panel();
+  } ?>
+  <div class="g-overview__body">
+    <div class="g-overview__columns">
+      <?php Start::display_panel_for_more(); ?>
+      <?php $this->display_folios(); ?>
     </div>
   </div>
+  <?php // Already answered with a no, so it waits under what the page is for.
+  if (First_Run::should_offer_return()) {
+    First_Run::display_return_panel();
+  } ?>
 </div>
 <?php
   }

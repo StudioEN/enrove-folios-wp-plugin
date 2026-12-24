@@ -12,6 +12,7 @@ use Enrove\Pages\Settings;
 use Enrove\Pages\Themes;
 use Enrove\Menu\Menu_Manager;
 use Enrove\Themes\Customize_Preview;
+use Enrove\Themes\Example_Preview;
 use Enrove\Themes\Folio_Print;
 use Enrove\Themes\Themes_Manager;
 use Enrove\Themes\Theme_Blocks;
@@ -148,6 +149,7 @@ class Plugin
 		$this->menu_manager = new Menu_Manager();
 		$this->modules_manager = new Modules_Manager();
 		$this->contents_manager = new Contents_Manager();
+		\Enrove\Themes\Sample_Images::register();
 
 		// Registers the setup dialog's AJAX handlers; the dialog itself is
 		// printed by the enrove-main module on Enrove's own screens.
@@ -155,6 +157,7 @@ class Plugin
 			\Enrove\Setup\First_Run::instance();
 			// The Add a font dialog's request; the pages that offer it print it.
 			\Enrove\Pages\Font_Dialog::instance();
+			\Enrove\Setup\Plugins_Screen::register();
 		}
 
 		$this->menu_manager->register_actions();
@@ -218,6 +221,15 @@ class Plugin
 		}
 
 		$view = sanitize_key(Utils::get_route_var('enrove_preview_view'));
+
+		// A theme's whole example, not the picker's two pages of stand-in text.
+		if ($view === Example_Preview::VIEW) {
+			return array(
+				'theme_id' => $theme_id,
+				'view' => $view,
+				'page_index' => absint(get_query_var('enrove_preview_page')),
+			);
+		}
 
 		return array(
 			'theme_id' => $theme_id,
@@ -313,6 +325,14 @@ class Plugin
 				$view = $preview['view'];
 				$page_index = $preview['page_index'];
 				Site_Theme_Isolation::isolate_front_end();
+				if ($view === Example_Preview::VIEW) {
+					if (!Example_Preview::start($theme_id, $page_index)) {
+						status_header(404);
+						exit;
+					}
+					require_once plugin_dir_path(__FILE__) . 'folio-preview-template.php';
+					exit;
+				}
 				require_once plugin_dir_path(__FILE__) . 'theme-picker-preview-template.php';
 				exit;
 			}

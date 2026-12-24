@@ -89,7 +89,7 @@
     function focusables() {
       var found = modal.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea');
       return Array.prototype.filter.call(found, function (el) {
-        return el.offsetParent !== null && !el.disabled;
+        return el.offsetParent !== null && !el.disabled && window.getComputedStyle(el).visibility !== 'hidden';
       });
     }
 

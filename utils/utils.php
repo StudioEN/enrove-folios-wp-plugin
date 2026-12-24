@@ -468,7 +468,9 @@ class Utils
       return Utils::get_folio_preview_query_url_by_id($post_id);
     }
 
-    $preview_url = \Enrove\Wp_Themes\Preview::get_url((int) $post_id) ?: \Enrove\Themes\Customize_Preview::get_url((int) $post_id);
+    $preview_url = \Enrove\Wp_Themes\Preview::get_url((int) $post_id)
+      ?: \Enrove\Themes\Example_Preview::get_url((int) $post_id)
+      ?: \Enrove\Themes\Customize_Preview::get_url((int) $post_id);
     if ($preview_url !== '') {
       return $preview_url;
     }

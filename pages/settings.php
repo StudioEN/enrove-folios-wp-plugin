@@ -654,6 +654,7 @@ class Settings extends Page
     $failed = count($result['failed']);
 
     if ($failed === 0 && $result['remaining'] === 0) {
+      \Enrove\Themes\Sample_Images::attach_waiting();
       $this->set_tab_notice('success', __('Photos downloaded.', 'enrove-folios'));
       $this->redirect_to_imagery_tab();
     }

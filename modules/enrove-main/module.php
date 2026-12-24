@@ -91,11 +91,21 @@ class Module extends BaseModule
 			wp_set_script_translations('enrove-themes', 'enrove-folios');
 		}
 
+		// Overview's examples and their preview.
+		if ($current_page === \Enrove\Pages\Overview::PAGE_ID) {
+			$enrove_start_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-start.js';
+			$enrove_start_js_version = file_exists($enrove_start_js_path) ? (string) filemtime($enrove_start_js_path) : ENROVE_VERSION;
+			wp_enqueue_script('enrove-start', $this->get_js_assets_url('enrove-start'), ['enrove-dialog'], $enrove_start_js_version, true);
+		}
+
 		// The folio editor's previews: the Customize tab, and Setup's Theme card.
 		if ($current_page === \Enrove\Pages\Folio::PAGE_ID) {
 			$enrove_customize_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-customize.js';
 			$enrove_customize_js_version = file_exists($enrove_customize_js_path) ? (string) filemtime($enrove_customize_js_path) : ENROVE_VERSION;
-			wp_enqueue_script('enrove-customize', $this->get_js_assets_url('enrove-customize'), ['enrove-main'], $enrove_customize_js_version, true);
+			// The offer of the theme fonts and photos runs the stepped downloads,
+			// which are enqueued below whenever there is something to offer.
+			$enrove_customize_deps = \Enrove\Setup\First_Run::should_offer() ? ['enrove-main', 'enrove-toast', 'enrove-download'] : ['enrove-main'];
+			wp_enqueue_script('enrove-customize', $this->get_js_assets_url('enrove-customize'), $enrove_customize_deps, $enrove_customize_js_version, true);
 		}
 
 		// The reset confirmation, on its Settings tab only.
@@ -167,13 +177,9 @@ class Module extends BaseModule
 			$enrove_setup_js_version = file_exists($enrove_setup_js_path) ? (string) filemtime($enrove_setup_js_path) : ENROVE_VERSION;
 			wp_enqueue_script('enrove-setup', $this->get_js_assets_url('enrove-setup'), ['enrove-dialog', 'enrove-toast', 'enrove-download'], $enrove_setup_js_version, true);
 
-			// Not over the Add New dialog that All Folios opens from a link.
-			// Opens by itself only while something is undecided, never to revisit
-			// a "no".
-			$auto_open = \Enrove\Setup\First_Run::should_offer() && !Request::has('open_add_new') && \Enrove\Setup\First_Run::take_auto_open();
 			wp_add_inline_script(
 				'enrove-setup',
-				'window.ENROVE_SETUP = ' . wp_json_encode(\Enrove\Setup\First_Run::script_settings($auto_open), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
+				'window.ENROVE_SETUP = ' . wp_json_encode(\Enrove\Setup\First_Run::script_settings(), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
 				'before'
 			);
 			add_action('admin_footer', ['\Enrove\Setup\First_Run', 'render_dialog']);

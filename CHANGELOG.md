@@ -4,11 +4,21 @@
 
 ### Changed
 
+- **A new user meets a finished example first.** With no folios yet, Overview asks "What do you want to make?" and offers an ebook, a proposal, a landing page, a newsletter, a magazine, a microsite and a portfolio. Each opens its example over the whole screen: every page of it, with its menu working, and a panel on the right with what it is for and what it comes with. For a landing page or a microsite the panel also has the WordPress theme, and the preview follows the choice. The info button hides the panel to give the example the full width. Nothing is made until **Create draft** is pressed. The draft is the example just seen, and opens on Customize beside its live preview. Any folio made with sample content now opens there too, and an empty one still opens on Setup.
+- Overview is two panels once there are folios. **Start a new folio** keeps the examples, each opening the same full-screen preview, with a card for a blank folio or one made from existing posts. **Your folios** lists the five worked on last, with their status and when they changed, and counts the rest by status. They replace the welcome message, At a Glance and Recent Activity, which showed the same folios three times and had two buttons for the same dialog.
+- The setup dialog no longer opens by itself on the first visit. Customize offers the theme fonts and sample photos beside the folio they are missing from: one press downloads both, with a progress bar, and the preview shows them when they arrive. **Options** opens the dialog, to choose one or turn either down.
+- Choosing a WordPress theme for a folio allows it, for someone who may allow themes. Add New and Change theme list every installed block theme, rather than sending an administrator to the Themes screen first. Authors still see only the allowed ones.
 - The plugin's full name is now **Enrove Folios – Ebooks, Proposals, Microsites & Landing Pages**, in the plugin header and in `readme.txt`, and the readme leads with what a folio is for. In the directory's search on 2026-12-23, "ebook" and "landing page" did not find the plugin, whose name said neither.
 
 ### Added
 
+- **Create a folio** on the plugin's row on the Plugins screen, and one notice with the same link after the plugin is activated on a site with no folios.
 - A Live Preview for the WordPress.org listing: the released plugin in WordPress Playground, opened on a finished proposal, with an ebook and a landing page beside it. Its source is `.wordpress-org/`, which does not ship in the plugin; `php .wordpress-org/build-blueprint.php` writes the blueprint.
+
+### Fixed
+
+- Sample content no longer shows broken images before the photos are downloaded. A block whose photo is not on the site is left out of the page, with its credit, and the page editor shows a plain gradient in its place. Both fill in when the photos arrive.
+- Magazine and newsletter pages made before the photos were downloaded now get their featured images once they are.
 
 ## [1.0] - 2026-12-22
 

@@ -661,6 +661,9 @@ class Folio extends Page
     $theme_choice = isset($_POST['theme_id']) ? sanitize_text_field(wp_unslash($_POST['theme_id'])) : '';
     $stored_wp_theme = Catalog::get_folio_theme($id);
     $wp_theme = $theme_choice !== '' ? Catalog::read_choice($theme_choice) : $stored_wp_theme;
+    if ($wp_theme !== '' && $wp_theme !== $stored_wp_theme) {
+      Catalog::allow_chosen($wp_theme);
+    }
     // A folio keeps a theme that has become unusable until it is given another.
     if ($wp_theme !== '' && $wp_theme !== $stored_wp_theme && Catalog::get_problem($wp_theme) !== '') {
       wp_send_json(array('code' => 403, 'message' => __('That theme cannot be used for folios. Reload the page and choose another.', 'enrove-folios')));

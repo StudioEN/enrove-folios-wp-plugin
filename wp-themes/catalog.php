@@ -122,6 +122,49 @@ class Catalog
 		});
 	}
 
+	/**
+	 * The themes the current user can choose for a folio: the usable ones and,
+	 * for someone who may allow a theme, those that only want allowing, which
+	 * choosing one does (allow_chosen()). The site's own theme comes last, as
+	 * a folio on it looks like the site.
+	 *
+	 * @return \WP_Theme[] By folder name.
+	 */
+	public static function get_choosable(): array
+	{
+		$can_allow = current_user_can(self::CAPABILITY);
+		$themes = array_filter(static::get_installed(), static function ($theme) use ($can_allow) {
+			return static::get_problem($theme->get_stylesheet(), $can_allow) === '';
+		});
+
+		$active = get_stylesheet();
+		if (isset($themes[$active])) {
+			$own = $themes[$active];
+			unset($themes[$active]);
+			$themes[$active] = $own;
+		}
+
+		return $themes;
+	}
+
+	/**
+	 * Allow a theme someone has just chosen for a folio, if they may and it
+	 * needs nothing else. The caller has verified the form's nonce, and checks
+	 * get_problem() afterwards as for any theme.
+	 */
+	public static function allow_chosen(string $slug): void
+	{
+		if (current_user_can(self::CAPABILITY) && static::get_problem($slug) === 'not_allowed' && static::get_problem($slug, true) === '') {
+			static::set_is_allowed($slug, true);
+		}
+	}
+
+	/** What choosing a theme does, for whoever may allow one. */
+	public static function get_allow_note(): string
+	{
+		return __('Choosing a theme allows it for folios, and its own code runs there.', 'enrove-folios');
+	}
+
 	/** A theme as Themes_Manager describes its own, for a card in a dialog. */
 	public static function describe(\WP_Theme $theme): array
 	{

@@ -57,6 +57,8 @@ function enrove_flush_rewrite_rules()
 	// Keep this as a plain flush for forward compatibility.
 	// Current folio routing is handled by plugin template interception.
 	flush_rewrite_rules();
+
+	\Enrove\Setup\Plugins_Screen::note_activation();
 }
 
 /**

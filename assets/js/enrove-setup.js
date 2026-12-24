@@ -1,5 +1,5 @@
 // ── First-run setup dialog ─────────────────────────────────────────────────
-// Asks, once, whether this site should download the theme fonts and the
+// Asks whether this site should download the theme fonts and the
 // sample photos, then runs the downloads through window.enroveDownload
 // (enrove-download.js), a series of short requests so the progress is visible
 // and a slow host never times out. The markup, and each item's starting
@@ -264,6 +264,9 @@
 
       var message = t.finished;
 
+      // Customize takes its own offer away and shows the folio again.
+      document.dispatchEvent(new CustomEvent('enrove:setup-finished'));
+
       // Nothing is left to finish, so the header buttons go. With an item
       // still at "no", the panel stays: it is the way back to this dialog.
       var gone = items.every(isReady) ? '[data-enrove-setup-entry]' : '.g-setup-entry[data-enrove-setup-entry]';
@@ -325,10 +328,4 @@
     }
   });
   refreshActions();
-
-  if (cfg.autoOpen) {
-    // A beat after the screen paints, so it reads as the screen asking rather
-    // than as something in the way of it.
-    window.setTimeout(dialog.open, 400);
-  }
 })();

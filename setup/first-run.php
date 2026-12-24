@@ -3,6 +3,7 @@ namespace Enrove\Setup;
 
 use Enrove\Pexels\Library;
 use Enrove\Themes\Font_Library;
+use Enrove\Themes\Sample_Images;
 
 if (!defined('ABSPATH')) {
   exit;
@@ -17,13 +18,16 @@ if (!defined('ABSPATH')) {
  * Settings tabs, most people would never find out, and would take the themes
  * for plainer than they are.
  *
- * So the first Enrove screen an administrator opens asks, once, in a dialog
- * that also runs the downloads and shows their progress. Each item is a choice
- * with a real "no" — system fonts instead of Google's, gradients instead of
- * photos — and an answer either way settles that item. Closing the dialog
- * settles nothing: it does not open by itself again, but a panel on Overview
- * and a "Finish setup" button in the other screens' headers bring it back
- * until both items are settled. A "no" is not final either: while an item is
+ * So the Customize tab offers them beside the folio they are missing from
+ * (display_offer()), where one press downloads both and the preview shows what
+ * they do. Nothing opens by itself: a new user meets a finished example first
+ * (Pages\Start), and this question once there is something to judge it by.
+ *
+ * The dialog is the longer form, with each item a choice with a real "no" —
+ * system fonts instead of Google's, gradients instead of photos — and an answer
+ * either way settles that item. The offer, a panel on Overview and a "Finish
+ * setup" button in the other screens' headers open it until both items are
+ * settled. A "no" is not final either: while an item is
  * declined, a quieter panel on Overview (no header button, so a choice made
  * on purpose is not nagged about) opens the same dialog with that choice
  * selected, to download after all.
@@ -37,9 +41,8 @@ if (!defined('ABSPATH')) {
 class First_Run
 {
   /**
-   * User option set once the dialog has opened by itself for that user. A
-   * per-site option rather than plain user meta, so on a multisite network
-   * each site asks its own administrators once.
+   * User option of versions before 1.1, whose dialog opened by itself once for
+   * each administrator. Nothing sets it now; Reset still clears it.
    */
   const PROMPTED_META = 'enrove_setup_prompted';
 
@@ -236,6 +239,9 @@ class First_Run
     } else {
       Library::set_source(Library::SOURCE_PEXELS);
       $result = Library::download_missing(self::STEP_BUDGET);
+      if (empty($result['failed']) && $result['remaining'] === 0) {
+        Sample_Images::attach_waiting();
+      }
     }
 
     self::$status = null;
@@ -304,25 +310,6 @@ class First_Run
   // ── Screen ─────────────────────────────────────────────────────────────
 
   /**
-   * Whether the dialog should open by itself on this request: the first
-   * Enrove screen this administrator opens, and only once. Reading it marks
-   * it done, so a reload or the next screen does not ask again.
-   *
-   * @return bool
-   */
-  public static function take_auto_open(): bool
-  {
-    $user_id = get_current_user_id();
-    if ($user_id <= 0 || get_user_option(self::PROMPTED_META, $user_id)) {
-      return false;
-    }
-
-    update_user_option($user_id, self::PROMPTED_META, 1);
-
-    return true;
-  }
-
-  /**
    * Config for assets/js/enrove-download.js, which runs the steps for this
    * dialog and for Download Fonts and Download Photos on Settings.
    *
@@ -356,13 +343,11 @@ class First_Run
   /**
    * Config for assets/js/enrove-setup.js.
    *
-   * @param bool $auto_open
    * @return array
    */
-  public static function script_settings(bool $auto_open): array
+  public static function script_settings(): array
   {
     return array(
-      'autoOpen' => $auto_open,
       'i18n' => array(
         /* translators: 1: files downloaded so far, 2: files in total. */
         'progress' => __('%1$s of %2$s', 'enrove-folios'),
@@ -408,6 +393,54 @@ class First_Run
     }
 
     return __('The sample photos are not on this site yet, so folio covers use gradients for now.', 'enrove-folios');
+  }
+
+  /**
+   * The offer at the top of the Customize tab, for a folio on a folio theme:
+   * one press downloads what is missing, and the preview beside it loads again
+   * with it (enrove-customize.js). Options opens the dialog, where either item
+   * can be turned down.
+   */
+  public static function display_offer(): void
+  {
+    $status = static::status();
+    $items = array_filter($status, static function ($item) {
+      return in_array($item['state'], array('pending', 'partial'), true);
+    });
+
+    if (count($items) === 2) {
+      $title = __('Fonts and photos', 'enrove-folios');
+      $desc = __('This theme is designed around its own fonts and photos, which are not on your site yet. Download them from Google Fonts and Pexels, about 8 MB.', 'enrove-folios');
+      $button = __('Download fonts and photos', 'enrove-folios');
+    } elseif (isset($items['fonts'])) {
+      $title = __('Theme fonts', 'enrove-folios');
+      $desc = __('This theme is designed around its own fonts, which are not on your site yet. Download them from Google Fonts, about 4 MB.', 'enrove-folios');
+      $button = __('Download fonts', 'enrove-folios');
+    } else {
+      $title = __('Photos', 'enrove-folios');
+      $desc = __('This theme’s cover and sample photos are not on your site yet. Download them from Pexels, about 4 MB.', 'enrove-folios');
+      $button = __('Download photos', 'enrove-folios');
+    }
+
+    $total = array_sum(array_column($items, 'total'));
+    $present = array_sum(array_column($items, 'present'));
+    ?>
+      <section class="g-customize__section g-offer" data-enrove-offer data-items="<?php echo esc_attr(implode(',', array_keys($items))); ?>"
+        data-present="<?php echo esc_attr(implode(',', array_column($items, 'present'))); ?>"
+        data-done="<?php echo esc_attr(count($items) === 2 ? __('Fonts and photos downloaded.', 'enrove-folios') : (isset($items['fonts']) ? __('Fonts downloaded.', 'enrove-folios') : __('Photos downloaded.', 'enrove-folios'))); ?>">
+        <h3 class="g-customize__title"><?php echo esc_html($title); ?></h3>
+        <p class="g-offer__desc"><?php echo esc_html($desc); ?></p>
+        <div class="g-offer__actions" data-enrove-offer-actions>
+          <button type="button" class="button button-secondary" data-enrove-offer-run><?php echo esc_html($button); ?></button>
+          <button type="button" class="button-link" data-enrove-setup-open aria-haspopup="dialog"><?php esc_html_e('Options', 'enrove-folios'); ?></button>
+        </div>
+        <div class="g-offer__progress" data-enrove-offer-progress hidden>
+          <progress class="g-progress" aria-label="<?php esc_attr_e('Download progress', 'enrove-folios'); ?>"
+            max="<?php echo esc_attr((string) max(1, $total)); ?>" value="<?php echo esc_attr((string) $present); ?>"></progress>
+        </div>
+        <p class="g-offer__status" role="status" data-enrove-offer-status hidden></p>
+      </section>
+    <?php
   }
 
   /**

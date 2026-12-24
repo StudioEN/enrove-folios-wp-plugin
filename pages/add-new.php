@@ -7,6 +7,7 @@ use Enrove\Menu\Menu_Manager;
 use Enrove\Menu\Add_New_Menu_Item;
 use Enrove\Utils\Request;
 use Enrove\Contents\FolioPage\Import;
+use Enrove\Themes\Sample_Images;
 use Enrove\Wp_Themes\Catalog;
 use Enrove\Wp_Themes\Starters;
 
@@ -63,6 +64,9 @@ class Add_New extends Page
     $wp_theme = Catalog::read_choice($choice);
     $starter = $wp_theme !== '' && isset($_POST['starter']) ? sanitize_key(wp_unslash($_POST['starter'])) : Starters::BLANK;
     $theme_id = $wp_theme !== '' ? Catalog::THEME_ID : sanitize_key($choice);
+    if ($wp_theme !== '') {
+      Catalog::allow_chosen($wp_theme);
+    }
     if ($wp_theme !== '' ? Catalog::get_problem($wp_theme) !== '' : !isset($themes[$theme_id])) {
       wp_die(esc_html__('Invalid theme selection.', 'enrove-folios'));
     }
@@ -124,7 +128,7 @@ class Add_New extends Page
       $title = $import['items'][0]['post']->post_title;
     }
     if ($title === '') {
-      $title = $wp_theme !== '' ? Starters::get_folio_title($importing ? Starters::BLANK : $starter) : \Enrove\Themes\Themes_Manager::get_default_folio_title($theme_id);
+      $title = $wp_theme !== '' ? Starters::get_folio_title($importing ? Starters::BLANK : $starter) : static::get_new_folio_title($theme_id);
     }
 
     $fields = array(
@@ -133,31 +137,11 @@ class Add_New extends Page
       'post_title' => $title,
       'post_name' => sanitize_title($title),
       'post_content' => '',
-      'meta_input' => array(
-        'theme_id' => $theme_id,
-        'subtitle' => '',
-        'use_folio' => '1',
-        'show_logo' => '1',
-        'copyright' => '',
-      ),
+      'meta_input' => static::get_new_folio_meta($theme_id, $seed_sample_content ? $sample_content : null),
     );
 
     if ($wp_theme !== '') {
       $fields['meta_input'][Catalog::META_THEME] = $wp_theme;
-    }
-
-    if ($theme_id === 'enrove-proposal') {
-      $fields['meta_input']['proposal_show_in_page_nav'] = '1';
-      $fields['meta_input']['proposal_color_scheme'] = 'default';
-    }
-
-    if ($seed_sample_content) {
-      if ($sample_content['subtitle'] !== '') {
-        $fields['meta_input']['subtitle'] = $sample_content['subtitle'];
-      }
-      foreach ($sample_content['folio_meta'] as $meta_key => $meta_value) {
-        $fields['meta_input'][$meta_key] = $meta_value;
-      }
     }
 
     // Slashed, as wp_insert_post() unslashes what it is given.
@@ -183,12 +167,50 @@ class Add_New extends Page
         exit;
       }
 
-      wp_safe_redirect(Folio::get_edit_url((int) $folio_id));
+      // A finished example opens beside its preview; an empty folio, on Setup.
+      wp_safe_redirect(Folio::get_edit_url((int) $folio_id, $seed_sample_content ? array('tab_key' => 'customize') : array()));
       exit;
     }
     else {
       wp_die(esc_html($folio_id->get_error_message()));
     }
+  }
+
+  /** A new folio's title on a folio theme: the site's own default, or the theme's. */
+  public static function get_new_folio_title(string $theme_id): string
+  {
+    $title = trim((string) get_option('enrove_default_folio_title', ''));
+
+    return $title !== '' ? $title : \Enrove\Themes\Themes_Manager::get_default_folio_title($theme_id);
+  }
+
+  /**
+   * A new folio's meta. Themes\Example_Preview shows an example with it before
+   * the folio is made, so what a new folio starts with belongs here.
+   *
+   * @param array|null $sample The content it starts with (Themes_Manager::get_sample_content()), if any.
+   */
+  public static function get_new_folio_meta(string $theme_id, ?array $sample): array
+  {
+    $meta = array(
+      'theme_id' => $theme_id,
+      'subtitle' => '',
+      'use_folio' => '1',
+      'show_logo' => '1',
+      'copyright' => '',
+    );
+
+    if ($theme_id === 'enrove-proposal') {
+      $meta['proposal_show_in_page_nav'] = '1';
+      $meta['proposal_color_scheme'] = 'default';
+    }
+
+    if ($sample !== null) {
+      $meta['subtitle'] = $sample['subtitle'];
+      $meta = array_merge($meta, $sample['folio_meta']);
+    }
+
+    return $meta;
   }
 
   public function get_title()
@@ -289,7 +311,7 @@ class Add_New extends Page
     $kind = $current !== '' && !isset($themes[$current]) ? 'wordpress' : 'folio';
     $can_allow = current_user_can(Catalog::CAPABILITY);
     $wp_themes = array();
-    foreach (Catalog::get_usable() as $slug => $theme) {
+    foreach (Catalog::get_choosable() as $slug => $theme) {
       $wp_themes[Catalog::get_choice((string) $slug)] = Catalog::describe($theme);
     }
 
@@ -306,7 +328,11 @@ class Add_New extends Page
       echo '<div data-theme-kind-panel="' . esc_attr($group) . '"' . ($group === $kind ? '' : ' hidden') . '>';
       if ($cards) {
         if ($group === 'wordpress') {
-          echo '<p class="g-themes-kind__desc g-folio__themes-note">' . esc_html__('Save as PDF is not available with WordPress themes.', 'enrove-folios') . '</p>';
+          echo '<p class="g-themes-kind__desc g-folio__themes-note">' . esc_html__('Save as PDF is not available with WordPress themes.', 'enrove-folios');
+          if ($can_allow) {
+            echo ' ' . esc_html(Catalog::get_allow_note());
+          }
+          echo '</p>';
         }
         $first = (string) array_key_first($cards);
         $selected = isset($cards[$current]) ? $current : ($group === 'wordpress' && $preselect_wp ? $first : '');
@@ -317,13 +343,25 @@ class Add_New extends Page
         }
         echo '</div>';
       } else {
-        echo '<div class="g-themes-empty g-folio__themes-empty"><p>' . esc_html__('No WordPress themes are allowed for folios yet.', 'enrove-folios');
-        if ($can_allow) {
-          echo ' <a href="' . esc_url(Themes::get_kind_url('wordpress')) . '">' . esc_html__('Choose which to allow', 'enrove-folios') . '</a>';
-        }
+        echo '<div class="g-themes-empty g-folio__themes-empty"><p>';
+        self::display_no_wp_themes();
         echo '</p></div>';
       }
       echo '</div>';
+    }
+  }
+
+  /** Why there is no WordPress theme to choose, and what to do about it. */
+  public static function display_no_wp_themes(): void
+  {
+    if (!current_user_can(Catalog::CAPABILITY)) {
+      esc_html_e('No WordPress themes are allowed for folios yet.', 'enrove-folios');
+      return;
+    }
+
+    esc_html_e('No block themes are installed. Add one, and leave it inactive: folios can use it all the same.', 'enrove-folios');
+    if (current_user_can('install_themes')) {
+      echo ' <a href="' . esc_url(admin_url('theme-install.php?browse=block-themes')) . '">' . esc_html__('Add a theme', 'enrove-folios') . '</a>';
     }
   }
 
@@ -365,14 +403,14 @@ class Add_New extends Page
   <div class="g-folio__theme-button">
     <?php
     // A WordPress.org install has no sample photos until they are downloaded
-    // (see \Enrove\Pexels\Library). Seeding without them still works: inline
-    // images fill in once the photos arrive, but page featured images are only
-    // attached at seed time. Say so where the choice is made.
+    // (see \Enrove\Pexels\Library). Seeding without them still works, and
+    // the photos fill in when they arrive (Themes\Sample_Images). Say so where
+    // the choice is made.
     $photos_missing = !empty(\Enrove\Pexels\Library::status()['missing']);
     foreach ($sample_definitions as $sample_theme_id => $sample) :
       $is_selected_theme = ($sample_theme_id === $first_theme_id);
       if ($photos_missing) {
-        $sample['description'] = trim($sample['description'] . ' ' . __('The sample photos are not on this site yet. Download them from Settings → Imagery first to get the full sample, including each page’s featured image.', 'enrove-folios'));
+        $sample['description'] = trim($sample['description'] . ' ' . __('Its photos appear once they are downloaded to this site.', 'enrove-folios'));
       }
       // Fields in a hidden section start disabled so a no-JS submit cannot seed
       // the wrong theme's content; enrove-main.js re-enables the visible one.
@@ -460,100 +498,9 @@ class Add_New extends Page
       }
 
       // Themes that build a hero from the featured image (magazine, newsletter)
-      // ask for one by slug. Silently skipped when the placeholder pool has not
-      // been curated yet — the page still gets its body content.
-      $attachment_id = $this->get_sample_image_attachment_id((string) $page['feature_image']);
-      if ($attachment_id > 0) {
-        set_post_thumbnail((int) $page_id, $attachment_id);
-      }
+      // ask for one by slug.
+      Sample_Images::set_featured_image((int) $page_id, (string) $page['feature_image']);
     }
-  }
-
-  /**
-   * Attachment ID for a curated placeholder slug, importing it once if needed.
-   *
-   * The placeholder pool lives on disk rather than in the media library, so the
-   * first seed that wants one copies it into uploads and tags the attachment
-   * with `_enrove_pexels_slug` so later seeds reuse it instead of duplicating.
-   *
-   * @param string $slug  Manifest slug, e.g. 'ph-cityscape'.
-   * @return int          0 when the file has not been curated or the import failed.
-   */
-  private function get_sample_image_attachment_id(string $slug): int
-  {
-    static $resolved = array();
-
-    $slug = sanitize_key($slug);
-    if ($slug === '') {
-      return 0;
-    }
-    if (isset($resolved[$slug])) {
-      return $resolved[$slug];
-    }
-
-    $resolved[$slug] = 0;
-
-    $source = \Enrove\Themes\Themes_Manager::sample_image_path($slug);
-    if ($source === '' || !is_readable($source)) {
-      return 0; // Curation has not run — the page simply has no featured image.
-    }
-
-    $existing = get_posts(array(
-      'post_type' => 'attachment',
-      'post_status' => 'inherit',
-      'posts_per_page' => 1,
-      'fields' => 'ids',
-      'no_found_rows' => true,
-      'meta_key' => '_enrove_pexels_slug', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- One-row lookup of an imported sample image, run only while seeding a new folio.
-      'meta_value' => $slug, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- As above.
-    ));
-    if (!empty($existing)) {
-      $resolved[$slug] = (int) $existing[0];
-      return $resolved[$slug];
-    }
-
-    $contents = file_get_contents($source);
-    if ($contents === false) {
-      return 0;
-    }
-
-    $upload = wp_upload_bits('enrove-' . $slug . '.jpg', null, $contents);
-    if (!is_array($upload) || !empty($upload['error']) || empty($upload['file'])) {
-      return 0;
-    }
-
-    $attachment_id = wp_insert_attachment(array(
-      'post_mime_type' => 'image/jpeg',
-      'post_title' => $slug,
-      'post_content' => '',
-      'post_status' => 'inherit',
-    ), $upload['file']);
-
-    if (is_wp_error($attachment_id) || !$attachment_id) {
-      return 0;
-    }
-
-    require_once ABSPATH . 'wp-admin/includes/image.php';
-    wp_update_attachment_metadata(
-      (int) $attachment_id,
-      wp_generate_attachment_metadata((int) $attachment_id, $upload['file'])
-    );
-
-    update_post_meta((int) $attachment_id, '_enrove_pexels_slug', $slug);
-
-    // Alt text comes from the Pexels manifest when it exists; never fatal when
-    // the integration or credits.json is absent.
-    if (class_exists('\Enrove\Pexels\Credits')) {
-      $credit = \Enrove\Pexels\Credits::get($slug);
-      $alt = is_array($credit) && !empty($credit['alt']) ? sanitize_text_field((string) $credit['alt']) : '';
-      if ($alt !== '') {
-        update_post_meta((int) $attachment_id, '_wp_attachment_image_alt', $alt);
-      }
-    }
-
-    $resolved[$slug] = (int) $attachment_id;
-
-    return $resolved[$slug];
   }
 
   /**
