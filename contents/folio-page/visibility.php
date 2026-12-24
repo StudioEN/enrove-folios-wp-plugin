@@ -13,8 +13,8 @@ if (!defined('ABSPATH')) {
  * A folio page is no more visible than its folio. The plugin's own addresses
  * check that (Utils::can_current_request_view_post()), but a folio page is
  * also a public post type, and core serves those at addresses of its own:
- * ?enrove_folio_page=<slug>, the REST API, the post search endpoint, feeds,
- * searches and the sitemap. A published page of a private, password-locked
+ * ?enrove_folio_page=<slug>, the REST API, the post search endpoint, oEmbed,
+ * feeds, searches and the sitemap. A published page of a private, password-locked
  * or unpublished folio stays published (Publishing leaves a page's status
  * alone when its folio goes private), so each of those is told to leave it
  * out, and a page or folio core finds at one of its addresses is sent to the
@@ -37,6 +37,7 @@ class Visibility
     add_filter('rest_post_search_query', array(static::class, 'hide_pages_from_rest_query'));
     add_filter('wp_sitemaps_posts_query_args', array(static::class, 'hide_pages_from_sitemap'), 10, 2);
     add_filter('rest_prepare_enrove_folio', array(static::class, 'withhold_folio_meta'), 10, 2);
+    add_filter('oembed_request_post_id', array(static::class, 'hide_page_from_oembed'));
   }
 
   /**
@@ -235,6 +236,23 @@ class Visibility
       __('Sorry, you are not allowed to do that.', 'enrove-folios'),
       array('status' => rest_authorization_required_code())
     );
+  }
+
+  /**
+   * Leaves hidden pages out of oEmbed, which gives the title and author of any
+   * published post to whoever asks for its address.
+   *
+   * @param int $post_id
+   * @return int 0, no post, for a page the request may not see.
+   */
+  public static function hide_page_from_oembed($post_id)
+  {
+    $post = $post_id ? get_post($post_id) : null;
+    if ($post instanceof \WP_Post && $post->post_type === 'enrove_folio_page' && !Utils::can_current_request_view_post($post)) {
+      return 0;
+    }
+
+    return $post_id;
   }
 
   /**

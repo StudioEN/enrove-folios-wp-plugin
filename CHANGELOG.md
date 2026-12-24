@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.1] - 2026-12-24
+
+### Security
+
+- WordPress's oEmbed address no longer gives out the title and author of a page in a private or password-protected folio. The page's text was never in it.
+
 ### Changed
 
 - **A new user meets a finished example first.** With no folios yet, All Folios asks "What do you want to make?" and offers an ebook, a proposal, a landing page, a newsletter, a magazine, a microsite and a portfolio. Each opens its example over the whole screen: every page of it, with its menu working, and a panel on the right with what it is for and what it comes with. For a landing page or a microsite the panel also has the WordPress theme, and the preview follows the choice. The info button hides the panel to give the example the full width. Nothing is made until **Create draft** is pressed. The draft is the example just seen, and opens on Customize beside its live preview. Any folio made with sample content now opens there too, and an empty one still opens on Setup.
@@ -29,6 +35,9 @@
 - The message after a bulk action no longer comes back on each page of the list you turn to.
 - Scheduled folios have their own status link on All Folios, and scheduled pages on a folio's Pages tab. They were counted in All and listed nowhere else.
 - Closing the Add New dialog with Escape as it opened no longer leaves the screen unresponsive.
+- A bulk action on a later page of All Folios, or of a folio's Pages tab, comes back to that page. It went to the first.
+- Enrove Magazine's pages have a margin on the left in windows from 1025 to 1247 pixels wide, such as a tablet held sideways. The text touched the edge.
+- Settings → Privacy and Settings → Reset say where the theme fonts and sample photos are offered now.
 
 ## [1.0] - 2026-12-22
 

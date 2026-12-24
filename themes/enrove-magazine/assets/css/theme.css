@@ -1260,6 +1260,15 @@ html {
    RESPONSIVE
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* Narrower than the 1200px column and its margins, but with room for the sidebar. */
+@media screen and (min-width: 1025px) and (max-width: 1247px) {
+  .gm-page__center {
+    width: 100%;
+    padding: 0 24px;
+    box-sizing: border-box;
+  }
+}
+
 @media screen and (max-width: 1024px) {
   .gm-page__center {
     width: 100%;

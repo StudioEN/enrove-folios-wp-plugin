@@ -2332,6 +2332,8 @@ class Folio extends Page
       <input type="hidden" name="orderby" value="<?php echo esc_attr($orderby); ?>" />
       <input type="hidden" name="order" value="<?php echo esc_attr($order); ?>" />
       <input type="hidden" name="s" value="<?php echo esc_attr($search); ?>" />
+      <?php // A bulk action comes back to the page it was run on. ?>
+      <input type="hidden" name="paged" value="<?php echo esc_attr((string) $paged); ?>" />
       <?php wp_nonce_field('enrove_bulk_pages_action', '_enrove_bulk_nonce'); ?>
       <?php Request::nonce_field(); ?>
 

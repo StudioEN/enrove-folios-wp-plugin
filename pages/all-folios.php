@@ -1237,6 +1237,8 @@ class All_Folios extends Page
 			<input type="hidden" name="s" value="<?php echo esc_attr($search); ?>" />
 			<input type="hidden" name="orderby" value="<?php echo esc_attr($orderby); ?>" />
 			<input type="hidden" name="order" value="<?php echo esc_attr($order); ?>" />
+			<?php // A bulk action comes back to the page it was run on. ?>
+			<input type="hidden" name="paged" value="<?php echo esc_attr((string) $paged); ?>" />
 			<?php foreach ($current_collection_tags as $collection_tag): ?>
 				<input type="hidden" name="collection_tag[]" value="<?php echo esc_attr($collection_tag); ?>" />
 			<?php endforeach; ?>

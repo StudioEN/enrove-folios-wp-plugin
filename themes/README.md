@@ -361,8 +361,8 @@ Google Fonts URL in `ensure_script()`, no hand-written `<link>`. Everything goes
 `Enrove\Themes\Font_Loader`, and a folio never loads a font from a CDN at all: a reader's browser asking
 Google for a font hands Google the reader's IP address, which WordPress.org counts as phoning home.
 `Enrove\Themes\Font_Library` downloads every family into `uploads/enrove-folios/fonts/` when an
-administrator chooses to — in the setup dialog the first Enrove screen offers, or with *Download Fonts* on
-*Enrove → Settings → Fonts* — and folios load those copies. The administrator can choose system fonts
+administrator chooses to — beside a folio on its *Customize* tab, in the setup dialog, or with *Download
+Fonts* on *Enrove → Settings → Fonts* — and folios load those copies. The administrator can choose system fonts
 instead, and then no folio loads a downloaded family even if it is on disk.
 
 Declare the theme's defaults in `setup.php` instead:
