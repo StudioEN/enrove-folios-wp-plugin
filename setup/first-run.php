@@ -25,10 +25,10 @@ if (!defined('ABSPATH')) {
  *
  * The dialog is the longer form, with each item a choice with a real "no" —
  * system fonts instead of Google's, gradients instead of photos — and an answer
- * either way settles that item. The offer, a panel on Overview and a "Finish
+ * either way settles that item. The offer, a panel on All Folios and a "Finish
  * setup" button in the other screens' headers open it until both items are
  * settled. A "no" is not final either: while an item is
- * declined, a quieter panel on Overview (no header button, so a choice made
+ * declined, a quieter panel on All Folios (no header button, so a choice made
  * on purpose is not nagged about) opens the same dialog with that choice
  * selected, to download after all.
  *
@@ -373,7 +373,7 @@ class First_Run
   }
 
   /**
-   * The copy that says what an administrator is missing, for the Overview
+   * The copy that says what an administrator is missing, for the
    * panel: names only the items still unsettled.
    *
    * @return string
@@ -444,11 +444,11 @@ class First_Run
   }
 
   /**
-   * The Overview panel that stands in for the dialog once it has been closed.
+   * The panel on All Folios that stands in for the dialog once it has been closed.
    * A standing condition, so it is inline and stays until the items are
    * settled, rather than a toast or a dismissible notice.
    */
-  public static function display_overview_panel(): void
+  public static function display_panel(): void
   {
     ?>
 <section class="g-setup-panel" data-enrove-setup-entry aria-labelledby="g-setup-panel-title">
@@ -464,7 +464,7 @@ class First_Run
   }
 
   /**
-   * The Overview panel once everything is decided but something was declined:
+   * The panel on All Folios once everything is decided but something was declined:
    * says what folios use instead, and opens the dialog to download after all.
    * Quieter than the setup panel, and only here, since the choice was made.
    */
@@ -536,7 +536,7 @@ class First_Run
 
   /**
    * The dialog. Printed in the admin footer of every Enrove screen while
-   * something is undecided, and of Overview while something is declined, so
+   * something is undecided, and of All Folios while something is declined, so
    * every entry point opens the same one.
    *
    * Both items are always shown. One that is already on this site —

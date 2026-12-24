@@ -48,6 +48,12 @@ jQuery(function () {
     // transitionend bubbles, so a button's own hover fade inside the dialog
     // would end this early. Only the dialog's fade counts.
     const dialogEl = modalEl.querySelector('.g-add-new-modal__dialog')
+    // Closed before it had begun to show: there is no fade to wait for.
+    if (window.getComputedStyle(dialogEl).opacity === '0') {
+      modalEl.setAttribute('hidden', '')
+      return
+    }
+
     modalEl.addEventListener('transitionend', function handler(event) {
       if (event.target !== dialogEl || event.propertyName !== 'opacity') {
         return

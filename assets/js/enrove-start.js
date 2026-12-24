@@ -1,4 +1,26 @@
-// ── Overview: What do you want to make? ────────────────────────────────────
+// ── All Folios: open the row of examples out, or back into a row ───────────
+(function () {
+  var row = document.querySelector('[data-enrove-start-row]');
+  if (!row) return;
+
+  var toggle = row.querySelector('[data-enrove-start-toggle]');
+  var grid = row.querySelector('.g-start__grid');
+
+  // Nothing to show where the whole row fits.
+  function update() {
+    var isOpen = row.classList.contains('is-open');
+    toggle.hidden = !isOpen && grid.scrollWidth <= grid.clientWidth;
+    toggle.textContent = toggle.getAttribute(isOpen ? 'data-less' : 'data-more');
+  }
+
+  toggle.addEventListener('click', function () {
+    row.classList.toggle('is-open');
+    update();
+  });
+  new ResizeObserver(update).observe(grid);
+})();
+
+// ── All Folios: What do you want to make? ──────────────────────────────────
 // A choice opens its finished example over the whole screen, with what there is
 // to know about it in a panel on the right. Nothing is made until Create draft.
 // The markup is Pages\Start's; this shows the chosen one's panel, its pages as

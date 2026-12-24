@@ -2321,7 +2321,7 @@ body.enrove .g-theme-picker-modal__close:focus-visible {
 /* ── First-run setup ─────────────────────────────────────────────────────
    The fonts-and-photos dialog (\Enrove\Setup\First_Run) wears the theme
    details frame, narrower, and the two ways back to it once it is closed:
-   the Overview panel and the header button. Everything that lands on a text
+   the All Folios panel and the header button. Everything that lands on a text
    element is component CSS here rather than utilities, which core's p, h2
    and legend rules would beat. */
 
@@ -2608,7 +2608,7 @@ body.enrove .g-setup__status {
   color: var(--g-red-50);
 }
 
-/* ── Overview: What do you want to make? ─────────────────────────────── */
+/* ── All Folios: What do you want to make? ───────────────────────────── */
 
 .g-start {
   container-type: inline-size;
@@ -2743,34 +2743,73 @@ body.enrove .g-start__other p {
   color: var(--g-text-muted);
 }
 
-/* Beside a user's folios: pictures and names only, eight with the blank one.
-   One row that scrolls on a phone, or four and four. The row's padding is room
-   for the cards' outlines, which a scroll box cuts off. */
-.g-start--more {
+.g-start__trash {
+  margin-left: auto;
+  font-size: 13px;
+}
+
+/* Above a user's folios: one row, which scrolls, until it is opened out. */
+.g-all-folios__start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  clear: both;
+  margin-bottom: 24px;
+}
+
+.g-start--row {
   padding: 16px;
 }
 
-body.enrove .g-start--more .g-start__grid {
+.g-start__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+body.enrove .g-start--row .g-start__title {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+body.enrove .g-start--row .g-start__grid {
+  margin-top: 16px;
+}
+
+/* The padding is room for the cards' outlines, which a scroll box cuts off. */
+body.enrove .g-start--row:not(.is-open) .g-start__grid {
   grid-template-columns: none;
   grid-auto-flow: column;
-  grid-auto-columns: 136px;
-  gap: 20px 16px;
+  grid-auto-columns: 176px;
+  gap: 16px;
   margin: 10px -6px -6px;
   padding: 6px;
   overflow-x: auto;
+  scroll-padding: 6px;
 }
 
-@container (min-width: 540px) {
-  body.enrove .g-start--more .g-start__grid {
+.g-start--row:not(.is-open) .g-start__name {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.g-start--row:not(.is-open) .g-start__desc {
+  display: none;
+}
+
+/* Eight cards here, with the way to the themes. */
+@container (min-width: 700px) {
+  body.enrove .g-start--row.is-open .g-start__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-auto-flow: row;
-    overflow: visible;
   }
 }
 
-.g-start--more .g-start__name {
-  margin-top: 8px;
-  font-size: 13px;
+@container (min-width: 1600px) {
+  body.enrove .g-start--row.is-open .g-start__grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
 }
 
 .g-start__image--blank {
@@ -2782,115 +2821,6 @@ body.enrove .g-start--more .g-start__grid {
 
 .g-start__card:hover .g-start__image--blank {
   color: var(--g-accent);
-}
-
-/* ── Overview once there are folios ──────────────────────────────────── */
-
-.g-overview {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-}
-
-.g-overview__body {
-  container-type: inline-size;
-}
-
-.g-overview__columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
-}
-
-@container (min-width: 900px) {
-  .g-overview__columns {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  }
-}
-
-body.enrove .g-overview__title {
-  margin: 0;
-  padding: 0;
-  font-size: 16px;
-  line-height: 1.5;
-  font-weight: 600;
-  color: var(--g-text);
-}
-
-.g-overview__folios {
-  padding: 16px;
-}
-
-.g-overview__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-body.enrove .g-overview__list {
-  margin: 8px -8px 0;
-  padding: 0;
-  list-style: none;
-}
-
-body.enrove .g-overview__list > li {
-  margin: 0;
-}
-
-body.enrove .g-overview__folio {
-  display: block;
-  padding: 8px;
-  border-radius: 6px;
-  color: var(--g-text);
-  text-decoration: none;
-}
-
-body.enrove .g-overview__folio:hover {
-  background: var(--g-surface-alt);
-  color: var(--g-accent);
-}
-
-body.enrove .g-overview__folio:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-body.enrove .g-overview__folio:focus-visible {
-  outline: 2px solid var(--g-accent);
-}
-
-.g-overview__folio-title {
-  display: block;
-  overflow: hidden;
-  font-size: 14px;
-  line-height: 1.4;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.g-overview__folio-meta {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--g-text-muted);
-}
-
-body.enrove .g-overview__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
-  color: var(--g-text-muted);
-}
-
-body.enrove .g-overview__counts > li {
-  margin: 0;
 }
 
 /* ── Start: an example over the whole screen, and what to know about it ──
@@ -3106,7 +3036,7 @@ body.enrove .g-start-preview__footer .g-start-preview__note {
   }
 }
 
-/* Overview: the panel that stands in for the dialog once it is closed. */
+/* All Folios: the panel that stands in for the dialog once it is closed. */
 .g-setup-panel {
   display: flex;
   align-items: center;
@@ -3147,6 +3077,11 @@ body.enrove .g-setup-panel__desc {
 /* Once setup is decided with a "no": the way back, without the accent wash. */
 .g-setup-panel--quiet {
   background: var(--g-surface);
+}
+
+/* Under the list on All Folios. */
+#posts-filter + .g-setup-panel {
+  margin-top: 24px;
 }
 
 /* Every other screen: a quiet button in the header. */
@@ -4245,11 +4180,12 @@ body.enrove .g-settings-list__title {
 }
 
 @media (max-width: 600px) {
-  .g-start:not(.g-start--more) {
+  .g-start:not(.g-start--row) {
     padding: 20px 16px;
   }
 
-  body.enrove .g-start:not(.g-start--more) .g-start__grid {
+  body.enrove .g-start:not(.g-start--row) .g-start__grid,
+  body.enrove .g-start--row.is-open .g-start__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 24px 16px;
   }
@@ -4499,14 +4435,27 @@ body.enrove .g-all-folios__collection-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin: 0;
+  margin: 0 0 8px;
+}
+
+.g-all-folios__none {
+  clear: both;
+  padding: 40px 16px;
+  border: 1px solid var(--g-border);
+  border-radius: 8px;
+  background: var(--g-surface);
+  text-align: center;
+}
+
+body.enrove .g-all-folios__none p {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 body.enrove .g-all-folios__filters-row {
   clear: both;
-  margin: 4px 0 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--g-gray-30);
 }
 
 body.enrove .g-all-folios__collection-pill {

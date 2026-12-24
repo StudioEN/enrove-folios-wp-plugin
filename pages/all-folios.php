@@ -7,6 +7,7 @@ use Enrove\Menu\All_Folios_Menu_Item;
 use Enrove\Menu\Menu_Manager;
 use Enrove\Pages\Overview;
 use Enrove\Pages\Page;
+use Enrove\Setup\First_Run;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
 use Enrove\Wp_Themes\Catalog;
@@ -15,6 +16,10 @@ if (!defined('ABSPATH')) {
 	exit; // Exit if accessed directly.
 }
 
+/**
+ * The plugin's first screen: what there is to start from, then every folio,
+ * the last updated first. With no folios it asks what to make (Pages\Start).
+ */
 class All_Folios extends Page
 {
 	const PAGE_ID = 'enrove-all-folios';
@@ -32,18 +37,14 @@ class All_Folios extends Page
 		return array();
 	}
 
+	/** This screen has a panel for it instead. */
+	protected function shows_setup_entry()
+	{
+		return false;
+	}
+
 	public function __construct()
 	{
-		$this->left_button_items = [
-			array(
-				'text'        => esc_html__('Add New', 'enrove-folios'),
-				'type'        => 'primary',
-				'action'      => 'enrove_open_add_new',
-				'button_type' => 'button',
-				'attrs'       => ['data-enrove-open-add-new' => '1'],
-			)
-		];
-
 		add_action('enrove/menu/register', function (Menu_Manager $menu) {
 			$menu->register(static::PAGE_ID, new All_Folios_Menu_Item($this));
 		}, Overview::MENU_PRIORITY + 20);
@@ -90,7 +91,8 @@ class All_Folios extends Page
 		}
 
 		global $plugin_page;
-		if ($plugin_page !== static::PAGE_ID) {
+		// No table, no columns to choose.
+		if ($plugin_page !== static::PAGE_ID || Start::is_needed($this->get_current_status() === 'trash')) {
 			return;
 		}
 
@@ -1089,9 +1091,50 @@ class All_Folios extends Page
 		return $author ? $author->display_name : esc_html__('Unknown user', 'enrove-folios');
 	}
 
+	/**
+	 * The outcome of a reset (Settings → Reset), which lands here, where a
+	 * fresh install starts.
+	 */
+	private function toast_reset_outcome()
+	{
+		// Set by the reset handler's own signed redirect (Utils\Request).
+		$outcome = Request::key('enrove_reset');
+		$folios = Request::int('enrove_reset_folios');
+		$pages = Request::int('enrove_reset_pages');
+		$tags = Request::int('enrove_reset_tags');
+
+		$consumed = array('enrove_reset', 'enrove_reset_folios', 'enrove_reset_pages', 'enrove_reset_tags');
+
+		if ($outcome === 'none') {
+			\Enrove\Toast::success(__('Enrove Folios was reset.', 'enrove-folios'), $consumed);
+		} elseif ($outcome === 'kept') {
+			\Enrove\Toast::success(__('Enrove Folios was reset. Your folios were kept.', 'enrove-folios'), $consumed);
+		} elseif ($outcome === 'deleted') {
+			\Enrove\Toast::success(sprintf(
+				/* translators: 1: number of folios, 2: number of folio pages, 3: number of collection tags — each already a phrase such as "3 folios". */
+				__('Enrove Folios was reset. Deleted %1$s, %2$s and %3$s.', 'enrove-folios'),
+				/* translators: %s: number of folios. */
+				sprintf(_n('%s folio', '%s folios', $folios, 'enrove-folios'), number_format_i18n($folios)),
+				/* translators: %s: number of folio pages. */
+				sprintf(_n('%s page', '%s pages', $pages, 'enrove-folios'), number_format_i18n($pages)),
+				/* translators: %s: number of collection tags. */
+				sprintf(_n('%s collection tag', '%s collection tags', $tags, 'enrove-folios'), number_format_i18n($tags))
+			), $consumed);
+		}
+	}
+
 	public function display_content()
 	{
+		$this->toast_reset_outcome();
+		$this->queue_bulk_toast();
+
 		$status = $this->get_current_status();
+		if (Start::is_needed($status === 'trash')) {
+			Start::display();
+			$this->display_add_new_modal();
+			return;
+		}
+
 		$search = $this->get_search_term();
 		$current_collection_tags = $this->get_current_collection_tags();
 		$collection_tag_terms = $this->get_collection_tag_terms();
@@ -1101,15 +1144,31 @@ class All_Folios extends Page
 		$status_counts = $this->get_status_counts();
 		$bulk_actions = $this->get_available_bulk_actions($status);
 		$results = $this->get_folios_results($status, $search, $paged, $orderby, $order);
+		if ($paged > 1 && empty($results['posts'])) {
+			// Past the end, as when a bulk action empties the last page. The
+			// query counts nothing there, so the first page says how many there are.
+			$results = $this->get_folios_results($status, $search, 1, $orderby, $order);
+			$paged = max(1, (int) $results['total_pages']);
+			if ($paged > 1) {
+				$results = $this->get_folios_results($status, $search, $paged, $orderby, $order);
+			}
+		}
 		$quick_edit_table = new Folio_List_Table($this, static::POST_TYPE);
 		$hidden_columns = $this->get_hidden_table_columns();
-		$visible_column_count = max(1, count(array_diff(array_keys($this->get_table_columns()), $hidden_columns)));
 		$posts = (array) $results['posts'];
 		$page_counts = (array) $results['page_counts'];
 		$total_items = (int) $results['total_items'];
 		$total_pages = (int) $results['total_pages'];
 		?>
-		<?php $this->queue_bulk_toast(); ?>
+		<?php if ($status !== 'trash'): ?>
+		<div class="g-all-folios__start">
+			<?php if (First_Run::should_offer()) {
+				First_Run::display_panel();
+			} ?>
+			<?php Start::display_row(); ?>
+		</div>
+		<?php endif; ?>
+		<h2 class="screen-reader-text"><?php esc_html_e('Folios list', 'enrove-folios'); ?></h2>
 		<form id="posts-filter" method="get">
 			<input type="hidden" name="page" value="<?php echo esc_attr(static::PAGE_ID); ?>" />
 			<input type="hidden" name="post_status" value="<?php echo esc_attr($status); ?>" />
@@ -1154,6 +1213,10 @@ class All_Folios extends Page
 
 			<ul class="subsubsub">
 				<?php
+				// As core's lists do: only the statuses there is something in.
+				$status_counts = array_filter($status_counts, static function ($count, $key) use ($status) {
+					return $count > 0 || $key === 'all' || $key === $status;
+				}, ARRAY_FILTER_USE_BOTH);
 				$total_statuses = count($status_counts);
 				$status_index = 0;
 				foreach ($status_counts as $status_key => $count) {
@@ -1194,6 +1257,9 @@ class All_Folios extends Page
 					value="<?php esc_attr_e('Search Folios', 'enrove-folios'); ?>" />
 			</p>
 
+			<?php if (empty($posts)): ?>
+				<?php $this->display_none_found($status, $search); ?>
+			<?php else: ?>
 			<div class="tablenav top">
 				<div class="alignleft actions bulkactions">
 					<label for="bulk-action-selector-top"
@@ -1318,7 +1384,6 @@ class All_Folios extends Page
 					</tr>
 				</thead>
 				<tbody id="the-list">
-					<?php if (!empty($posts)): ?>
 						<?php foreach ($posts as $post): ?>
 							<?php
 							$post_id = (int) $post->ID;
@@ -1464,13 +1529,6 @@ class All_Folios extends Page
 								</td>
 							</tr>
 						<?php endforeach; ?>
-					<?php else: ?>
-						<tr class="no-items">
-							<td class="colspanchange" colspan="<?php echo esc_attr((string) $visible_column_count); ?>">
-								<?php esc_html_e('No folios found for the current filters.', 'enrove-folios'); ?>
-							</td>
-						</tr>
-					<?php endif; ?>
 				</tbody>
 				<tfoot>
 					<tr>
@@ -1506,7 +1564,6 @@ class All_Folios extends Page
 					</tr>
 				</tfoot>
 			</table>
-			<?php if (!empty($posts)): ?>
 				<?php
 				$quick_edit_post = get_post((int) $posts[0]->ID);
 				if ($quick_edit_post instanceof \WP_Post) {
@@ -1517,7 +1574,6 @@ class All_Folios extends Page
 					wp_reset_postdata();
 				}
 				?>
-			<?php endif; ?>
 
 			<?php if ($total_pages > 1): ?>
 				<div class="tablenav bottom">
@@ -1587,8 +1643,47 @@ class All_Folios extends Page
 					<br class="clear" />
 				</div>
 			<?php endif; ?>
+			<?php endif; ?>
 		</form>
+		<?php // Already answered with a no, so it waits under what the screen is for.
+		if (First_Run::should_offer_return()) {
+			First_Run::display_return_panel();
+		} ?>
 		<?php $this->display_add_new_modal(); ?>
+		<?php
+	}
+
+	/** In place of the table, when the view asked for has no folios in it. */
+	private function display_none_found(string $status, string $search)
+	{
+		$has_filter = !empty($this->get_current_collection_tags())
+			|| $this->get_current_theme_filter() !== ''
+			|| $this->get_current_wp_theme_filter() !== '';
+		$url = static::get_url();
+		$link = __('Show all folios', 'enrove-folios');
+
+		if ($search !== '') {
+			/* translators: %s: what was searched for */
+			$message = sprintf(__('No folios match “%s”.', 'enrove-folios'), $search);
+			$url = $this->build_page_url($status !== 'all' ? array('post_status' => $status) : array());
+			$link = __('Clear search', 'enrove-folios');
+		} elseif ($has_filter) {
+			$message = __('No folios match these filters.', 'enrove-folios');
+		} else {
+			$messages = array(
+				'publish' => __('No published folios.', 'enrove-folios'),
+				'draft' => __('No drafts.', 'enrove-folios'),
+				'pending' => __('No folios pending review.', 'enrove-folios'),
+				'private' => __('No private folios.', 'enrove-folios'),
+				'trash' => __('Trash is empty.', 'enrove-folios'),
+			);
+			$message = $messages[$status] ?? __('No folios found.', 'enrove-folios');
+		}
+		?>
+		<div class="g-all-folios__none">
+			<p><?php echo esc_html($message); ?></p>
+			<a href="<?php echo esc_url($url); ?>"><?php echo esc_html($link); ?></a>
+		</div>
 		<?php
 	}
 

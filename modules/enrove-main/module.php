@@ -91,8 +91,8 @@ class Module extends BaseModule
 			wp_set_script_translations('enrove-themes', 'enrove-folios');
 		}
 
-		// Overview's examples and their preview.
-		if ($current_page === \Enrove\Pages\Overview::PAGE_ID) {
+		// The examples on All Folios and their preview.
+		if ($current_page === \Enrove\Pages\All_Folios::PAGE_ID) {
 			$enrove_start_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-start.js';
 			$enrove_start_js_version = file_exists($enrove_start_js_path) ? (string) filemtime($enrove_start_js_path) : ENROVE_VERSION;
 			wp_enqueue_script('enrove-start', $this->get_js_assets_url('enrove-start'), ['enrove-dialog'], $enrove_start_js_version, true);
@@ -157,7 +157,7 @@ class Module extends BaseModule
 		// The stepped downloads: Download Fonts and Download Photos on Settings,
 		// and the first-run dialog below, which depends on it.
 		$offers_setup = \Enrove\Setup\First_Run::should_offer()
-			|| ($current_page === \Enrove\Pages\Overview::PAGE_ID && \Enrove\Setup\First_Run::should_offer_return());
+			|| ($current_page === \Enrove\Pages\All_Folios::PAGE_ID && \Enrove\Setup\First_Run::should_offer_return());
 		if ($current_page === \Enrove\Pages\Settings::PAGE_ID || ($current_page !== '' && $offers_setup)) {
 			$enrove_download_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-download.js';
 			$enrove_download_js_version = file_exists($enrove_download_js_path) ? (string) filemtime($enrove_download_js_path) : ENROVE_VERSION;
@@ -169,9 +169,8 @@ class Module extends BaseModule
 			);
 		}
 
-		// First-run setup, on Enrove's own admin pages (not the list tables or
-		// the block editor) while fonts or photos are undecided; and on
-		// Overview, whose panel is the way back, while one is declined.
+		// First-run setup, on Enrove's own admin pages (not the block editor) while fonts or photos are undecided; and on
+		// All Folios, whose panel is the way back, while one is declined.
 		if ($current_page !== '' && $offers_setup) {
 			$enrove_setup_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-setup.js';
 			$enrove_setup_js_version = file_exists($enrove_setup_js_path) ? (string) filemtime($enrove_setup_js_path) : ENROVE_VERSION;

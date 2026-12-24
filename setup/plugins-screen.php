@@ -2,7 +2,6 @@
 namespace Enrove\Setup;
 
 use Enrove\Pages\All_Folios;
-use Enrove\Pages\Overview;
 use Enrove\Pages\Start;
 use Enrove\Utils\Request;
 
@@ -79,6 +78,6 @@ class Plugins_Screen
   {
     return Start::has_folios()
       ? Request::admin_url(All_Folios::PAGE_ID, array('open_add_new' => 1))
-      : admin_url('admin.php?page=' . Overview::PAGE_ID);
+      : All_Folios::get_url();
   }
 }

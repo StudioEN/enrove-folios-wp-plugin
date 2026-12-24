@@ -843,8 +843,8 @@ class Settings extends Page
 
   /**
    * Reset the plugin (\Enrove\Setup\Reset), keeping the folios unless the
-   * confirmation dialog's answer was to delete them. Lands on Overview, where a
-   * fresh install starts, so the setup dialog greets the administrator again.
+   * confirmation dialog's answer was to delete them. Lands on All Folios, where
+   * a fresh install starts.
    */
   public function handle_plugin_reset()
   {
@@ -868,7 +868,7 @@ class Settings extends Page
     }
 
     wp_safe_redirect(Request::admin_url(
-      Overview::PAGE_ID,
+      All_Folios::PAGE_ID,
       array(
         'enrove_reset' => $outcome,
         'enrove_reset_folios' => $deleted['folios'],

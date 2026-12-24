@@ -13,8 +13,8 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * "What do you want to make?": what Overview shows while there are no folios,
- * and, once there are some, the same choices in a panel beside them.
+ * "What do you want to make?": what All Folios shows while there are no folios,
+ * and, once there are some, the same choices in a row above them.
  *
  * Each choice opens a preview over the whole screen: the finished example,
  * every page of it, with what there is to know about it beside it. Nothing is
@@ -29,25 +29,37 @@ class Start
   /** View parameter naming a starter there is no WordPress theme for. */
   const ARG = 'start';
 
-  /** Whether Overview should ask, rather than sum up folios there are none of. */
-  public static function is_needed(): bool
+  /**
+   * Whether All Folios should ask, rather than list folios there are none of.
+   * Folios in the trash are not a list to come back to: the question has a link
+   * to them, and the trash is the one view they are listed in.
+   *
+   * @param bool $is_trash Whether that view is the one asked for.
+   */
+  public static function is_needed(bool $is_trash = false): bool
   {
-    if (!current_user_can('edit_posts')) {
-      return false;
+    if (static::get_starter() !== '') {
+      return true;
     }
 
-    return static::get_starter() !== '' || !static::has_folios();
+    return !static::has_folios() && !($is_trash && static::count_trash() > 0);
   }
 
+  /** Folios this user would find in the list: not someone else's private ones. */
   public static function has_folios(): bool
   {
-    foreach ((array) wp_count_posts('enrove_folio') as $status => $count) {
+    foreach ((array) wp_count_posts('enrove_folio', 'readable') as $status => $count) {
       if ((int) $count > 0 && !in_array($status, array('trash', 'auto-draft'), true)) {
         return true;
       }
     }
 
     return false;
+  }
+
+  private static function count_trash(): int
+  {
+    return (int) (wp_count_posts('enrove_folio', 'readable')->trash ?? 0);
   }
 
   private static function get_starter(): string
@@ -179,6 +191,7 @@ class Start
 
     $choices = static::get_choices();
     static::print_preview_in_footer($choices, $wp_themes);
+    $trashed = static::count_trash();
     ?>
 <section class="g-start bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="g-start-title">
   <h2 id="g-start-title" class="g-start__title"><?php esc_html_e('What do you want to make?', 'enrove-folios'); ?></h2>
@@ -186,21 +199,35 @@ class Start
   <?php static::display_cards($choices, (bool) $wp_themes); ?>
   <div class="g-start__other">
     <p><?php esc_html_e('Rather start blank, or from posts and pages you already have?', 'enrove-folios'); ?></p>
-    <a class="button button-secondary" href="<?php echo esc_url(static::get_add_new_url()); ?>"><?php esc_html_e('Choose a theme', 'enrove-folios'); ?></a>
+    <button type="button" class="button button-secondary" aria-haspopup="dialog" data-enrove-open-add-new="1"><?php esc_html_e('Choose a theme', 'enrove-folios'); ?></button>
+    <?php if ($trashed > 0): ?>
+    <a class="g-start__trash" href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array('post_status' => 'trash'))); ?>"><?php
+      /* translators: %s: number of folios */
+      echo esc_html(sprintf(_n('%s folio in Trash', '%s folios in Trash', $trashed, 'enrove-folios'), number_format_i18n($trashed)));
+    ?></a>
+    <?php endif; ?>
   </div>
 </section>
 <?php
   }
 
-  /** The same choices for a site with folios: pictures and names, and a blank folio. */
-  public static function display_panel_for_more(): void
+  /**
+   * The same choices for a site with folios: a row to scroll through, after the
+   * way to the themes. Show all opens it out, with what each one is.
+   */
+  public static function display_row(): void
   {
     $wp_themes = Catalog::is_supported() ? Catalog::get_choosable() : array();
     $choices = static::get_choices();
     static::print_preview_in_footer($choices, $wp_themes);
     ?>
-<section class="g-start g-start--more bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="g-start-title">
-  <h2 id="g-start-title" class="g-overview__title"><?php esc_html_e('Start a new folio', 'enrove-folios'); ?></h2>
+<section class="g-start g-start--row bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="g-start-title" data-enrove-start-row>
+  <div class="g-start__head">
+    <h2 id="g-start-title" class="g-start__title"><?php esc_html_e('Start a new folio', 'enrove-folios'); ?></h2>
+    <?php // The script shows it, where the row has more than fits. ?>
+    <button type="button" class="button-link" data-enrove-start-toggle hidden
+      data-more="<?php esc_attr_e('Show all', 'enrove-folios'); ?>" data-less="<?php esc_attr_e('Show less', 'enrove-folios'); ?>"><?php esc_html_e('Show all', 'enrove-folios'); ?></button>
+  </div>
   <?php static::display_cards($choices, (bool) $wp_themes, true); ?>
 </section>
 <?php
@@ -214,42 +241,37 @@ class Start
     });
   }
 
-  /** The Add New dialog: the way to a blank folio, or one made from posts and pages. */
-  private static function get_add_new_url(): string
-  {
-    return Request::admin_url(All_Folios::PAGE_ID, array('open_add_new' => 1));
-  }
-
-  /** @param bool $is_compact Without the descriptions, and with a card for a blank folio. */
-  private static function display_cards(array $choices, bool $has_wp_themes, bool $is_compact = false): void
+  /** @param bool $has_themes Whether to begin with the way to the themes, and a blank folio. */
+  private static function display_cards(array $choices, bool $has_wp_themes, bool $has_themes = false): void
   {
     ?>
   <ul class="g-start__grid">
-    <?php foreach ($choices as $choice): ?>
+    <?php if ($has_themes): ?>
     <li>
-      <?php if (isset($choice['starter']) && !$has_wp_themes): ?>
-      <a class="g-start__card" href="<?php echo esc_url(Request::admin_url(Overview::PAGE_ID, array(self::ARG => $choice['starter']))); ?>">
-        <?php static::display_card($choice, !$is_compact); ?>
-      </a>
-      <?php else: ?>
-      <button type="button" class="g-start__card" aria-haspopup="dialog" data-enrove-start="<?php echo esc_attr($choice['theme'] ?? $choice['starter']); ?>">
-        <?php static::display_card($choice, !$is_compact); ?>
-      </button>
-      <?php endif; ?>
-    </li>
-    <?php endforeach; ?>
-    <?php if ($is_compact): ?>
-    <li>
-      <a class="g-start__card" href="<?php echo esc_url(static::get_add_new_url()); ?>">
+      <button type="button" class="g-start__card" aria-haspopup="dialog" data-enrove-open-add-new="1">
         <span class="g-start__image g-start__image--blank">
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
           </svg>
         </span>
-        <span class="g-start__name"><?php esc_html_e('Blank, or from posts', 'enrove-folios'); ?></span>
-      </a>
+        <span class="g-start__name"><?php esc_html_e('Choose a theme', 'enrove-folios'); ?></span>
+        <span class="g-start__desc"><?php esc_html_e('Start blank, or from posts and pages you already have.', 'enrove-folios'); ?></span>
+      </button>
     </li>
     <?php endif; ?>
+    <?php foreach ($choices as $choice): ?>
+    <li>
+      <?php if (isset($choice['starter']) && !$has_wp_themes): ?>
+      <a class="g-start__card" href="<?php echo esc_url(Request::admin_url(All_Folios::PAGE_ID, array(self::ARG => $choice['starter']))); ?>">
+        <?php static::display_card($choice); ?>
+      </a>
+      <?php else: ?>
+      <button type="button" class="g-start__card" aria-haspopup="dialog" data-enrove-start="<?php echo esc_attr($choice['theme'] ?? $choice['starter']); ?>">
+        <?php static::display_card($choice); ?>
+      </button>
+      <?php endif; ?>
+    </li>
+    <?php endforeach; ?>
   </ul>
 <?php
   }
@@ -259,7 +281,7 @@ class Start
   {
     ?>
 <section class="g-start bg-white border border-gray-200 rounded-lg shadow-sm" aria-labelledby="g-start-title">
-  <p class="g-start__back"><a href="<?php echo esc_url(admin_url('admin.php?page=' . Overview::PAGE_ID)); ?>"><?php esc_html_e('Back', 'enrove-folios'); ?></a></p>
+  <p class="g-start__back"><a href="<?php echo esc_url(All_Folios::get_url()); ?>"><?php esc_html_e('Back', 'enrove-folios'); ?></a></p>
   <h2 id="g-start-title" class="g-start__title"><?php echo $starter === Starters::LANDING
     ? esc_html__('A landing page needs a WordPress theme', 'enrove-folios')
     : esc_html__('A microsite needs a WordPress theme', 'enrove-folios'); ?></h2>
@@ -268,14 +290,12 @@ class Start
 <?php
   }
 
-  private static function display_card(array $choice, bool $has_desc): void
+  private static function display_card(array $choice): void
   {
     ?>
         <span class="g-start__image"><img src="<?php echo esc_url($choice['image']); ?>" alt="" /></span>
         <span class="g-start__name"><?php echo esc_html($choice['title']); ?></span>
-        <?php if ($has_desc): ?>
         <span class="g-start__desc"><?php echo esc_html($choice['desc']); ?></span>
-        <?php endif; ?>
 <?php
   }
 

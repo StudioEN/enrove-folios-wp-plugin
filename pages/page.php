@@ -359,7 +359,7 @@ abstract class Page extends Assets
 
 	/**
 	 * Whether this screen's header carries the "Finish setup" button while
-	 * first-run setup is unsettled. Overview has a panel for it instead, and
+	 * first-run setup is unsettled. All Folios has a panel for it instead, and
 	 * the folio editor keeps its header for the folio's own actions.
 	 *
 	 * @return bool
