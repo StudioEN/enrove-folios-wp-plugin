@@ -244,6 +244,23 @@ body.enrove.enrove-folios_page_enrove-folio #wpbody-content {
   margin-top: 0 !important;
 }
 
+/* Core keeps 65px under every admin screen for a footer 40px tall, so a screen
+ * that fits its window with the footer still scrolled, up to 25px of nothing.
+ * The footer's own 10px of padding is the space above its text. Up to 782px the
+ * footer follows the content instead of lying over this space, so none is kept.
+ *
+ * By screen and not by `body.enrove` alone, which core's screens have too: the
+ * block editor sets this padding to 0. */
+body.enrove[class*="_page_enrove-"] #wpbody-content {
+  padding-bottom: 40px;
+}
+
+@media screen and (max-width: 782px) {
+  body.enrove[class*="_page_enrove-"] #wpbody-content {
+    padding-bottom: 0;
+  }
+}
+
 /* Remove WP admin default field margins that create extra spacing in settings rows. */
 body.enrove.enrove-overview_page_enrove-settings .g-settings-form input[type="text"],
 body.enrove.enrove-overview_page_enrove-settings .g-settings-form input[type="email"],
@@ -1798,7 +1815,8 @@ body.enrove .g-offer__status {
 
 .g-customize__stage {
   position: relative;
-  height: calc(100vh - 250px);
+  /* What is above it, 225px, and the footer: the page itself never scrolls. */
+  height: calc(100vh - 265px);
   min-height: 420px;
   overflow: hidden;
   border: 1px solid var(--g-border-strong);

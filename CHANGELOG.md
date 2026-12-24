@@ -38,6 +38,7 @@
 - A bulk action on a later page of All Folios, or of a folio's Pages tab, comes back to that page. It went to the first.
 - Enrove Magazine's pages have a margin on the left in windows from 1025 to 1247 pixels wide, such as a tablet held sideways. The text touched the edge.
 - Settings → Privacy and Settings → Reset say where the theme fonts and sample photos are offered now.
+- All Folios and the other Enrove screens no longer scroll when everything on them fits the window. WordPress keeps more space under a screen than its footer needs. Customize was always a little taller than its window, and now fits it.
 
 ## [1.0] - 2026-12-22
 
