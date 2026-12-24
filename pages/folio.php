@@ -28,6 +28,7 @@ class Folio extends Page
 {
   const PAGE_ID = 'enrove-folio';
   const POST_TYPE = 'enrove_folio_page';
+  const PAGES_SEARCH_FORM = 'folio-pages-search';
   /** save_folio() status for Save and autosave: whatever the folio has now. */
   const KEEP_STATUS = '__keep__';
   /** Nonce action of the folio form, per folio; see get_save_nonce_action(). */
@@ -1867,7 +1868,7 @@ class Folio extends Page
 
   private function get_pages_tab_current_status()
   {
-    return Request::choice('post_status', array('all', 'publish', 'draft', 'pending', 'private', 'trash'), 'all');
+    return Request::choice('post_status', array('all', 'publish', 'future', 'draft', 'pending', 'private', 'trash'), 'all');
   }
 
   private function get_pages_tab_search_term()
@@ -1900,6 +1901,8 @@ class Folio extends Page
     switch ($status) {
       case 'publish':
         return esc_html__('Published', 'enrove-folios');
+      case 'future':
+        return esc_html__('Scheduled', 'enrove-folios');
       case 'draft':
         return esc_html__('Draft', 'enrove-folios');
       case 'pending':
@@ -1935,6 +1938,8 @@ class Folio extends Page
     switch ($status) {
       case 'publish':
         return esc_html__('Published', 'enrove-folios');
+      case 'future':
+        return esc_html__('Scheduled', 'enrove-folios');
       case 'draft':
       case 'auto-draft':
         return esc_html__('Draft', 'enrove-folios');
@@ -1963,6 +1968,7 @@ class Folio extends Page
       return array(
         'all' => 0,
         'publish' => 0,
+        'future' => 0,
         'draft' => 0,
         'pending' => 0,
         'private' => 0,
@@ -2008,6 +2014,7 @@ class Folio extends Page
     return array(
       'all' => $counts['publish'] + $counts['draft'] + $counts['pending'] + $counts['private'] + $counts['future'],
       'publish' => $counts['publish'],
+      'future' => $counts['future'],
       'draft' => $counts['draft'],
       'pending' => $counts['pending'],
       'private' => $counts['private'],
@@ -2290,12 +2297,27 @@ class Folio extends Page
     $status_counts = $this->get_pages_tab_status_counts($folio_id);
     $bulk_actions = $this->get_pages_tab_available_bulk_actions($status);
     $results = $this->get_pages_tab_results($folio_id, $status, $search, $paged, $orderby, $order);
+    if ($paged > 1 && empty($results['posts'])) {
+      // Past the end; see All_Folios::display_content().
+      $results = $this->get_pages_tab_results($folio_id, $status, $search, 1, $orderby, $order);
+      $paged = max(1, (int) $results['total_pages']);
+      if ($paged > 1) {
+        $results = $this->get_pages_tab_results($folio_id, $status, $search, $paged, $orderby, $order);
+      }
+    }
     $posts = (array) $results['posts'];
     $total_items = (int) $results['total_items'];
     $total_pages = (int) $results['total_pages'];
     $quick_edit_table = new Folio_Page_List_Table($this, static::POST_TYPE);
     ?>
     <?php $this->queue_pages_tab_bulk_toast(); ?>
+    <?php $this->print_search_form(static::PAGES_SEARCH_FORM, array(
+      'tab_key' => 'pages',
+      'folio_id' => $folio_id,
+      'post_status' => $status,
+      'orderby' => $orderby,
+      'order' => $order,
+    )); ?>
     <form id="pages-filter" method="get">
       <input type="hidden" name="page" value="<?php echo esc_attr(static::PAGE_ID); ?>" />
       <input type="hidden" name="tab_key" value="pages" />
@@ -2303,11 +2325,22 @@ class Folio extends Page
       <input type="hidden" name="post_status" class="post_status_page" value="<?php echo esc_attr($status); ?>" />
       <input type="hidden" name="orderby" value="<?php echo esc_attr($orderby); ?>" />
       <input type="hidden" name="order" value="<?php echo esc_attr($order); ?>" />
+      <input type="hidden" name="s" value="<?php echo esc_attr($search); ?>" />
       <?php wp_nonce_field('enrove_bulk_pages_action', '_enrove_bulk_nonce'); ?>
       <?php Request::nonce_field(); ?>
 
+      <?php if (array_sum($status_counts) === 0): ?>
+      <div class="g-all-folios__none">
+        <p><?php esc_html_e('No pages yet.', 'enrove-folios'); ?></p>
+        <?php esc_html_e('Use Add Page at the top. Its menu imports posts and pages you already have.', 'enrove-folios'); ?>
+      </div>
+      <?php else: ?>
       <ul class="subsubsub">
         <?php
+        // As core's lists do: only the statuses there is something in.
+        $status_counts = array_filter($status_counts, static function ($count, $key) use ($status) {
+          return $count > 0 || $key === 'all' || $key === $status;
+        }, ARRAY_FILTER_USE_BOTH);
         $total_statuses = count($status_counts);
         $status_index = 0;
         foreach ($status_counts as $status_key => $count) {
@@ -2339,14 +2372,22 @@ class Folio extends Page
         ?>
       </ul>
 
-      <p class="search-box">
-        <label class="screen-reader-text"
-          for="post-search-input"><?php esc_html_e('Search folio pages', 'enrove-folios'); ?>:</label>
-        <input type="search" id="post-search-input" name="s" value="<?php echo esc_attr($search); ?>" />
-        <input type="submit" id="search-submit" class="button"
-          value="<?php esc_attr_e('Search Folio Pages', 'enrove-folios'); ?>" />
-      </p>
-
+      <?php if (empty($posts)): ?>
+      <?php if ($search !== ''): ?>
+      <div class="tablenav top"><?php $this->print_search_box(static::PAGES_SEARCH_FORM, __('Search Folio Pages', 'enrove-folios'), $search); ?></div>
+      <?php endif; ?>
+      <div class="g-all-folios__none">
+        <?php if ($search !== ''): ?>
+        <p><?php /* translators: %s: what was searched for */ echo esc_html(sprintf(__('No pages match “%s”.', 'enrove-folios'), $search)); ?></p>
+        <a href="<?php echo esc_url($this->build_pages_tab_url($folio_id, $status !== 'all' ? array('post_status' => $status) : array())); ?>"><?php esc_html_e('Clear search', 'enrove-folios'); ?></a>
+        <?php else: ?>
+        <p><?php echo $status === 'all' ? esc_html__('Every page is in the trash.', 'enrove-folios') : esc_html__('No pages here.', 'enrove-folios'); ?></p>
+        <?php if ($status !== 'all'): ?>
+        <a href="<?php echo esc_url($this->build_pages_tab_url($folio_id, array())); ?>"><?php esc_html_e('Show all pages', 'enrove-folios'); ?></a>
+        <?php endif; ?>
+        <?php endif; ?>
+      </div>
+      <?php else: ?>
       <div class="tablenav top">
         <div class="alignleft actions bulkactions">
           <label for="bulk-action-selector-top"
@@ -2359,6 +2400,7 @@ class Folio extends Page
           </select>
           <input type="submit" id="doaction" class="button action" value="<?php esc_attr_e('Apply', 'enrove-folios'); ?>" />
         </div>
+        <?php $this->print_search_box(static::PAGES_SEARCH_FORM, __('Search Folio Pages', 'enrove-folios'), $search); ?>
         <div class="tablenav-pages">
           <?php if ($total_pages > 1): ?>
             <?php
@@ -2373,7 +2415,7 @@ class Folio extends Page
                 return $value !== null;
               })
             ));
-            $pagination_links = paginate_links(array(
+            $pagination_links = Request::paginate_links(array(
               'base' => $base_url,
               'format' => '',
               'current' => $paged,
@@ -2449,7 +2491,6 @@ class Folio extends Page
           </tr>
         </thead>
         <tbody id="the-list">
-          <?php if (!empty($posts)): ?>
             <?php foreach ($posts as $post): ?>
               <?php
               $post_id = (int) $post->ID;
@@ -2545,14 +2586,8 @@ class Folio extends Page
                 </td>
               </tr>
             <?php endforeach; ?>
-          <?php else: ?>
-            <tr class="no-items">
-              <td class="colspanchange" colspan="5">
-                <?php esc_html_e('No pages found for the current filters.', 'enrove-folios'); ?>
-              </td>
-            </tr>
-          <?php endif; ?>
         </tbody>
+        <?php if (count($posts) > All_Folios::SHORT_LIST): ?>
         <tfoot>
           <tr>
             <td class="manage-column column-cb check-column">
@@ -2566,22 +2601,12 @@ class Folio extends Page
             <th scope="col" class="manage-column"><?php esc_html_e('Last Updated', 'enrove-folios'); ?></th>
           </tr>
         </tfoot>
+        <?php endif; ?>
       </table>
 
-      <?php if (!empty($posts)): ?>
-        <?php
-        $quick_edit_post = get_post((int) $posts[0]->ID);
-        if ($quick_edit_post instanceof \WP_Post) {
-          setup_postdata($quick_edit_post);
-        }
-        $quick_edit_table->inline_edit();
-        if ($quick_edit_post instanceof \WP_Post) {
-          wp_reset_postdata();
-        }
-        ?>
-      <?php endif; ?>
 
-      <?php if ($total_pages > 1): ?>
+      <?php if (count($posts) <= All_Folios::SHORT_LIST): ?>
+      <?php elseif ($total_pages > 1): ?>
         <div class="tablenav bottom">
           <div class="alignleft actions bulkactions">
             <label for="bulk-action-selector-bottom"
@@ -2617,7 +2642,7 @@ class Folio extends Page
               })
             ));
             echo wp_kses_post(
-              paginate_links(array(
+              Request::paginate_links(array(
                 'base' => $bottom_base_url,
                 'format' => '',
                 'current' => $paged,
@@ -2647,7 +2672,20 @@ class Folio extends Page
           <br class="clear" />
         </div>
       <?php endif; ?>
+      <?php endif; ?>
+      <?php endif; ?>
     </form>
+    <?php // Quick Edit's own form, after the list's as in core: a form cannot sit inside another, and its closing tag would end the list's before the bottom bar.
+    if (!empty($posts)) {
+      $quick_edit_post = get_post((int) $posts[0]->ID);
+      if ($quick_edit_post instanceof \WP_Post) {
+        setup_postdata($quick_edit_post);
+      }
+      $quick_edit_table->inline_edit();
+      if ($quick_edit_post instanceof \WP_Post) {
+        wp_reset_postdata();
+      }
+    } ?>
     <?php
   }
 

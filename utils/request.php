@@ -57,6 +57,30 @@ final class Request
     return add_query_arg(self::NONCE_ARG, wp_create_nonce(self::NONCE_ACTION), $url);
   }
 
+  /**
+   * Core's paginate_links(), without the arguments it copies from the current
+   * address: a bulk action's outcome is one, and would be reported again on
+   * every page turned to. The links carry what the base carries.
+   *
+   * @param array $args As paginate_links() takes them. The base has the whole query.
+   * @return string|array|null
+   */
+  public static function paginate_links(array $args)
+  {
+    wp_parse_str((string) wp_parse_url($args['base'], PHP_URL_QUERY), $kept);
+    $clean = static function ($link) use ($kept) {
+      wp_parse_str((string) wp_parse_url($link, PHP_URL_QUERY), $found);
+
+      return remove_query_arg(array_keys(array_diff_key($found, $kept)), $link);
+    };
+
+    add_filter('paginate_links', $clean);
+    $links = paginate_links($args);
+    remove_filter('paginate_links', $clean);
+
+    return $links;
+  }
+
   /** The view nonce as a hidden field, for a GET form that carries view parameters. */
   public static function nonce_field(): void
   {

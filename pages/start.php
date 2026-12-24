@@ -213,7 +213,8 @@ class Start
 
   /**
    * The same choices for a site with folios: a row to scroll through, after the
-   * way to the themes. Show all opens it out, with what each one is.
+   * way to the themes. Show all opens it out, with what each one is, in place of
+   * the list.
    */
   public static function display_row(): void
   {
@@ -225,8 +226,11 @@ class Start
   <div class="g-start__head">
     <h2 id="g-start-title" class="g-start__title"><?php esc_html_e('Start a new folio', 'enrove-folios'); ?></h2>
     <?php // The script shows it, where the row has more than fits. ?>
-    <button type="button" class="button-link" data-enrove-start-toggle hidden
-      data-more="<?php esc_attr_e('Show all', 'enrove-folios'); ?>" data-less="<?php esc_attr_e('Show less', 'enrove-folios'); ?>"><?php esc_html_e('Show all', 'enrove-folios'); ?></button>
+    <button type="button" class="g-start__toggle" data-enrove-start-toggle hidden
+      data-more="<?php esc_attr_e('Show all', 'enrove-folios'); ?>" data-less="<?php esc_attr_e('Show less', 'enrove-folios'); ?>">
+      <span><?php esc_html_e('Show all', 'enrove-folios'); ?></span>
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </button>
   </div>
   <?php static::display_cards($choices, (bool) $wp_themes, true); ?>
 </section>

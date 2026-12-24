@@ -1,4 +1,5 @@
 // ── All Folios: open the row of examples out, or back into a row ───────────
+// Opened out it takes the list's place (enrove-main.css).
 (function () {
   var row = document.querySelector('[data-enrove-start-row]');
   if (!row) return;
@@ -6,16 +7,84 @@
   var toggle = row.querySelector('[data-enrove-start-toggle]');
   var grid = row.querySelector('.g-start__grid');
 
+  var label = toggle.querySelector('span');
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.g-start__card'));
+  var isOpen = false;
+  var transition = null;
+
   // Nothing to show where the whole row fits.
   function update() {
-    var isOpen = row.classList.contains('is-open');
     toggle.hidden = !isOpen && grid.scrollWidth <= grid.clientWidth;
-    toggle.textContent = toggle.getAttribute(isOpen ? 'data-less' : 'data-more');
+    label.textContent = toggle.getAttribute(isOpen ? 'data-less' : 'data-more');
+  }
+
+  function apply() {
+    row.classList.toggle('is-open', isOpen);
+    update();
+  }
+
+  // The cards in the top row whether it is open or closed, and whole in both:
+  // these go from one size to the other. A card that has to change rows would
+  // cross the others, and one cut off by the row's end would be drawn whole, over
+  // the panel's edge, so those fade instead.
+  function getStaying() {
+    var wasOpen = row.classList.contains('is-open');
+    var scrolled = grid.scrollLeft;
+
+    row.classList.remove('is-open');
+    if (!wasOpen) grid.scrollLeft = scrolled;
+    var view = grid.getBoundingClientRect();
+    var whole = cards.filter(function (card) {
+      var box = card.getBoundingClientRect();
+      return box.left >= view.left && box.right <= view.right;
+    });
+
+    row.classList.add('is-open');
+    var top = cards[0].getBoundingClientRect().top;
+    var staying = whole.filter(function (card) {
+      return card.getBoundingClientRect().top === top;
+    });
+
+    row.classList.toggle('is-open', wasOpen);
+    if (!wasOpen) grid.scrollLeft = scrolled;
+    return staying;
+  }
+
+  // Names pair a card's picture and its title before and after. They are there
+  // only while it runs, as a name makes a stacking context.
+  function nameCards(named) {
+    cards.forEach(function (card, i) {
+      var isNamed = named.indexOf(card) !== -1;
+      var image = card.querySelector('.g-start__image');
+      var name = card.querySelector('.g-start__name');
+      image.style.viewTransitionName = isNamed ? 'g-start-image-' + i : '';
+      image.style.viewTransitionClass = isNamed ? 'g-start-card' : '';
+      name.style.viewTransitionName = isNamed ? 'g-start-name-' + i : '';
+      name.style.viewTransitionClass = isNamed ? 'g-start-card g-start-name' : '';
+    });
   }
 
   toggle.addEventListener('click', function () {
-    row.classList.toggle('is-open');
-    update();
+    isOpen = !isOpen;
+
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      apply();
+      return;
+    }
+
+    var root = document.documentElement;
+    nameCards(getStaying());
+    root.classList.add('is-start-moving');
+    var running = document.startViewTransition(apply);
+    transition = running;
+    // Pressed again before it is done, it ends there and the next one starts.
+    running.ready.catch(function () {});
+    running.finished.finally(function () {
+      if (transition !== running) return;
+      transition = null;
+      root.classList.remove('is-start-moving');
+      nameCards([]);
+    });
   });
   new ResizeObserver(update).observe(grid);
 })();

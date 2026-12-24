@@ -3,6 +3,7 @@
 namespace Enrove\Pages;
 
 use Enrove\Modules\Assets;
+use Enrove\Utils\Request;
 
 if (!defined('ABSPATH')) {
 	exit; // Exit if accessed directly.
@@ -395,6 +396,40 @@ abstract class Page extends Assets
 			$this->display_tabs();
 		}
 		?>
+		<?php
+	}
+
+	/**
+	 * The form a list's search field belongs to. It is apart from the list's own,
+	 * so that Enter in the field searches: in the list's form it would press the
+	 * first button there, which is Apply. Print it outside any other form.
+	 *
+	 * @param array $args The view searched in: query arguments, without the search.
+	 */
+	protected function print_search_form(string $form_id, array $args): void
+	{
+		?>
+		<form id="<?php echo esc_attr($form_id); ?>" method="get">
+			<input type="hidden" name="page" value="<?php echo esc_attr(static::PAGE_ID); ?>" />
+			<?php foreach ($args as $name => $value): ?>
+				<?php foreach ((array) $value as $item): ?>
+				<input type="hidden" name="<?php echo esc_attr(is_array($value) ? $name . '[]' : $name); ?>" value="<?php echo esc_attr((string) $item); ?>" />
+				<?php endforeach; ?>
+			<?php endforeach; ?>
+			<?php Request::nonce_field(); ?>
+		</form>
+		<?php
+	}
+
+	/** The search field, for the list's toolbar. */
+	protected function print_search_box(string $form_id, string $label, string $search): void
+	{
+		?>
+				<p class="search-box">
+					<label class="screen-reader-text" for="post-search-input"><?php echo esc_html($label); ?></label>
+					<input type="search" id="post-search-input" name="s" form="<?php echo esc_attr($form_id); ?>" value="<?php echo esc_attr($search); ?>" />
+					<input type="submit" id="search-submit" class="button" form="<?php echo esc_attr($form_id); ?>" value="<?php echo esc_attr($label); ?>" />
+				</p>
 		<?php
 	}
 

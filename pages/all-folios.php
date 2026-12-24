@@ -8,6 +8,7 @@ use Enrove\Menu\Menu_Manager;
 use Enrove\Pages\Overview;
 use Enrove\Pages\Page;
 use Enrove\Setup\First_Run;
+use Enrove\Themes\Themes_Manager;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
 use Enrove\Wp_Themes\Catalog;
@@ -26,6 +27,15 @@ class All_Folios extends Page
 	const POST_TYPE = 'enrove_folio';
 	/** Nonce action on the Duplicate row action. */
 	const DUPLICATE_NONCE = 'enrove_duplicate_folio';
+	/** Folios on a page of the list: Screen Options, kept for each user. */
+	const PER_PAGE_OPTION = 'enrove_folios_per_page';
+	const PER_PAGE = 20;
+	const SEARCH_FORM = 'folios-search';
+	/** A list longer than this repeats its headings and bulk actions under it. */
+	const SHORT_LIST = 10;
+
+	/** @var array|null The query arguments of the view asked for; see get_view_args(). */
+	private $view_args = null;
 
 	public function get_title()
 	{
@@ -52,6 +62,10 @@ class All_Folios extends Page
 		add_action('admin_init', array($this, 'handle_duplicate_action'));
 		add_action('admin_init', array($this, 'handle_bulk_action'));
 		add_action('current_screen', array($this, 'register_column_preferences'));
+		add_filter('set_screen_option_' . static::PER_PAGE_OPTION, static function ($screen_option, $option, $value) {
+			// The range core's own lists take.
+			return max(1, min(999, (int) $value));
+		}, 10, 3);
 	}
 
 	/**
@@ -97,6 +111,11 @@ class All_Folios extends Page
 		}
 
 		add_filter("manage_{$screen->id}_columns", array($this, 'get_table_columns'));
+		$screen->add_option('per_page', array(
+			'label' => __('Folios per page:', 'enrove-folios'),
+			'default' => static::PER_PAGE,
+			'option' => static::PER_PAGE_OPTION,
+		));
 	}
 
 	/**
@@ -191,26 +210,16 @@ class All_Folios extends Page
 		}
 
 		$new_id = $this->duplicate_folio($post_id);
-		$status = $this->get_current_status();
-		$search = $this->get_search_term();
-
-		$redirect_args = array_filter(array(
-			'post_status' => $status !== 'all' ? $status : null,
-			's' => $search !== '' ? $search : null,
-			'collection_tag' => $this->get_collection_tag_query_arg($this->get_current_collection_tags()),
+		wp_safe_redirect($this->build_page_url($this->get_view_args(array(
 			'bulk_action' => 'duplicate',
 			'bulk_count' => $new_id ? 1 : 0,
-		), function ($value) {
-			return $value !== null;
-		});
-
-		wp_safe_redirect($this->build_page_url($redirect_args));
+		))));
 		exit;
 	}
 
 	private function get_current_status()
 	{
-		return Request::choice('post_status', array('all', 'publish', 'draft', 'pending', 'private', 'trash'), 'all');
+		return Request::choice('post_status', array('all', 'publish', 'future', 'draft', 'pending', 'private', 'trash'), 'all');
 	}
 
 	private function get_search_term()
@@ -229,19 +238,51 @@ class All_Folios extends Page
 		return empty($tags) ? null : $tags;
 	}
 
-	private function get_collection_tag_terms()
+	/**
+	 * The collection tags to filter by, each with how many folios it would list:
+	 * the ones on folios in this view, and the one it is filtered by.
+	 *
+	 * @return array[] array('term' => WP_Term, 'count' => int), by name.
+	 */
+	private function get_collection_choices(string $status, string $search): array
 	{
-		$terms = get_terms(array(
-			'taxonomy' => 'enrove_collection_tag',
-			'hide_empty' => false,
-			'orderby' => 'name',
-			'order' => 'ASC',
-		));
+		$query_args = array(
+			'post_type' => static::POST_TYPE,
+			'post_status' => $status === 'all' ? array('publish', 'draft', 'pending', 'private', 'future') : $status,
+			'perm' => 'readable',
+			'posts_per_page' => -1,
+			'fields' => 'ids',
+			'suppress_filters' => false,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		);
+		if ($search !== '') {
+			$query_args['s'] = $search;
+		}
+		$ids = get_posts(array_merge($query_args, $this->get_theme_filter_query()));
 
-		return is_wp_error($terms) ? array() : (array) $terms;
+		$choices = array();
+		// One term for each folio it is on.
+		$terms = $ids ? wp_get_object_terms($ids, 'enrove_collection_tag', array('fields' => 'all_with_object_id')) : array();
+		foreach (is_wp_error($terms) ? array() : $terms as $term) {
+			$choices[$term->slug] = array('term' => $term, 'count' => ($choices[$term->slug]['count'] ?? 0) + 1);
+		}
+
+		foreach ($this->get_current_collection_tags() as $slug) {
+			$term = isset($choices[$slug]) ? null : get_term_by('slug', $slug, 'enrove_collection_tag');
+			if ($term instanceof \WP_Term) {
+				$choices[$slug] = array('term' => $term, 'count' => 0);
+			}
+		}
+
+		usort($choices, static function ($a, $b) {
+			return strnatcasecmp($a['term']->name, $b['term']->name);
+		});
+
+		return $choices;
 	}
 
-	private function get_collection_tag_links($post_id, $status, $search, $orderby, $order)
+	private function get_collection_tag_links($post_id)
 	{
 		$terms = get_the_terms((int) $post_id, 'enrove_collection_tag');
 		if (is_wp_error($terms) || empty($terms)) {
@@ -250,46 +291,11 @@ class All_Folios extends Page
 
 		$links = array();
 		foreach ($terms as $term) {
-			if (!$term instanceof \WP_Term) {
-				continue;
-			}
-
-			$url = $this->build_page_url(array_filter(array(
-				'post_status' => $status !== 'all' ? $status : null,
-				's' => $search !== '' ? $search : null,
-				'orderby' => $orderby !== 'modified' ? $orderby : null,
-				'order' => $order !== 'DESC' ? $order : null,
-				'collection_tag' => array($term->slug),
-			), function ($value) {
-				return $value !== null;
-			}));
-
+			$url = $this->build_page_url($this->get_view_args(array('collection_tag' => array($term->slug))));
 			$links[] = '<a href="' . esc_url($url) . '">' . esc_html($term->name) . '</a>';
 		}
 
 		return implode(', ', $links);
-	}
-
-	private function get_collection_tag_toggle_url($slug, $status, $search, $orderby, $order)
-	{
-		$slug = sanitize_title($slug);
-		$current_tags = $this->get_current_collection_tags();
-
-		if (in_array($slug, $current_tags, true)) {
-			$updated_tags = array();
-		} else {
-			$updated_tags = array($slug);
-		}
-
-		return $this->build_page_url(array_filter(array(
-			'post_status' => $status !== 'all' ? $status : null,
-			's' => $search !== '' ? $search : null,
-			'orderby' => $orderby !== 'modified' ? $orderby : null,
-			'order' => $order !== 'DESC' ? $order : null,
-			'collection_tag' => $this->get_collection_tag_query_arg($updated_tags),
-		), function ($value) {
-			return $value !== null;
-		}));
 	}
 
 	private function get_current_paged()
@@ -320,6 +326,26 @@ class All_Folios extends Page
 	private function get_current_wp_theme_filter()
 	{
 		return Catalog::sanitize_slug(Request::text('wp_theme'));
+	}
+
+	/** The name of the theme the list is filtered by, or ''. */
+	private function get_theme_filter_name(): string
+	{
+		$wp_theme = $this->get_current_wp_theme_filter();
+		if ($wp_theme !== '') {
+			return Catalog::get_name($wp_theme);
+		}
+
+		$theme_id = $this->get_current_theme_filter();
+
+		return (string) (Themes_Manager::get_all_themes()[$theme_id]['name'] ?? $theme_id);
+	}
+
+	private function has_filter(): bool
+	{
+		return !empty($this->get_current_collection_tags())
+			|| $this->get_current_theme_filter() !== ''
+			|| $this->get_current_wp_theme_filter() !== '';
 	}
 
 	/** Query arguments for the theme filter, and none when there is no filter. */
@@ -369,6 +395,7 @@ class All_Folios extends Page
 		return array(
 			'all' => $publish + $draft + $pending + $private + $future,
 			'publish' => $publish,
+			'future' => $future,
 			'draft' => $draft,
 			'pending' => $pending,
 			'private' => $private,
@@ -381,6 +408,8 @@ class All_Folios extends Page
 		switch ($status) {
 			case 'publish':
 				return esc_html__('Published', 'enrove-folios');
+			case 'future':
+				return esc_html__('Scheduled', 'enrove-folios');
 			case 'draft':
 				return esc_html__('Draft', 'enrove-folios');
 			case 'pending':
@@ -394,12 +423,47 @@ class All_Folios extends Page
 		}
 	}
 
+	/**
+	 * The query arguments of the view asked for, without its page number, so a
+	 * link that changes one thing about it keeps the rest.
+	 *
+	 * @param array $changes Arguments to add or replace; null takes one out.
+	 */
+	private function get_view_args(array $changes = array()): array
+	{
+		if ($this->view_args === null) {
+			$status = $this->get_current_status();
+			$orderby = $this->get_current_orderby();
+			$order = $this->get_current_order();
+			$this->view_args = array(
+				'post_status' => $status !== 'all' ? $status : null,
+				's' => $this->get_search_term() ?: null,
+				'orderby' => $orderby !== 'modified' ? $orderby : null,
+				'order' => $order !== 'DESC' ? $order : null,
+				'theme_id' => $this->get_current_theme_filter() ?: null,
+				'wp_theme' => $this->get_current_wp_theme_filter() ?: null,
+				'collection_tag' => $this->get_collection_tag_query_arg($this->get_current_collection_tags()),
+			);
+		}
+
+		return array_filter(array_merge($this->view_args, $changes), static function ($value) {
+			return $value !== null;
+		});
+	}
+
+	private function get_per_page(): int
+	{
+		$per_page = (int) get_user_option(static::PER_PAGE_OPTION);
+
+		return $per_page > 0 ? $per_page : static::PER_PAGE;
+	}
+
 	private function build_page_url($args = array())
 	{
 		return Request::admin_url(static::PAGE_ID, $args);
 	}
 
-	private function get_folios_query($status, $search, $paged, $orderby, $order, $per_page = 20)
+	private function get_folios_query($status, $search, $paged, $orderby, $order, $per_page)
 	{
 		$query_args = array(
 			'post_type' => static::POST_TYPE,
@@ -487,7 +551,7 @@ class All_Folios extends Page
 
 	private function get_folios_results($status, $search, $paged, $orderby, $order)
 	{
-		$per_page = 20;
+		$per_page = $this->get_per_page();
 
 		if ($orderby !== 'page_count') {
 			$query = $this->get_folios_query($status, $search, $paged, $orderby, $order, $per_page);
@@ -570,24 +634,14 @@ class All_Folios extends Page
 		);
 	}
 
-	private function get_sort_url($column, $current_orderby, $current_order, $status, $search)
+	private function get_sort_url($column, $current_orderby, $current_order)
 	{
 		$next_order = 'ASC';
 		if ($column === $current_orderby && $current_order === 'ASC') {
 			$next_order = 'DESC';
 		}
 
-		return $this->build_page_url(array_filter(array(
-			'post_status' => $status !== 'all' ? $status : null,
-			's' => $search !== '' ? $search : null,
-			'orderby' => $column,
-			'order' => $next_order,
-			'theme_id' => $this->get_current_theme_filter(),
-			'wp_theme' => $this->get_current_wp_theme_filter(),
-			'collection_tag' => $this->get_collection_tag_query_arg($this->get_current_collection_tags()),
-		), function ($value) {
-			return $value !== null;
-		}));
+		return $this->build_page_url($this->get_view_args(array('orderby' => $column, 'order' => $next_order)));
 	}
 
 	private function get_available_bulk_actions($status)
@@ -1064,7 +1118,7 @@ class All_Folios extends Page
 
 	private function get_folio_pages_url($folio_id)
 	{
-		return Folio::get_edit_url($folio_id);
+		return Folio::get_edit_url($folio_id, array('tab_key' => 'pages'));
 	}
 
 	private function get_post_status_display_label($post_status)
@@ -1137,7 +1191,6 @@ class All_Folios extends Page
 
 		$search = $this->get_search_term();
 		$current_collection_tags = $this->get_current_collection_tags();
-		$collection_tag_terms = $this->get_collection_tag_terms();
 		$paged = $this->get_current_paged();
 		$orderby = $this->get_current_orderby();
 		$order = $this->get_current_order();
@@ -1160,56 +1213,24 @@ class All_Folios extends Page
 		$total_items = (int) $results['total_items'];
 		$total_pages = (int) $results['total_pages'];
 		?>
-		<?php if ($status !== 'trash'): ?>
-		<div class="g-all-folios__start">
-			<?php if (First_Run::should_offer()) {
-				First_Run::display_panel();
-			} ?>
-			<?php Start::display_row(); ?>
-		</div>
+		<?php if (First_Run::should_offer()): ?>
+		<div class="g-all-folios__setup"><?php First_Run::display_panel(); ?></div>
 		<?php endif; ?>
 		<h2 class="screen-reader-text"><?php esc_html_e('Folios list', 'enrove-folios'); ?></h2>
+		<?php $this->print_search_form(static::SEARCH_FORM, $this->get_view_args(array('s' => null))); ?>
 		<form id="posts-filter" method="get">
 			<input type="hidden" name="page" value="<?php echo esc_attr(static::PAGE_ID); ?>" />
 			<input type="hidden" name="post_status" value="<?php echo esc_attr($status); ?>" />
+			<input type="hidden" name="s" value="<?php echo esc_attr($search); ?>" />
 			<input type="hidden" name="orderby" value="<?php echo esc_attr($orderby); ?>" />
 			<input type="hidden" name="order" value="<?php echo esc_attr($order); ?>" />
 			<?php foreach ($current_collection_tags as $collection_tag): ?>
 				<input type="hidden" name="collection_tag[]" value="<?php echo esc_attr($collection_tag); ?>" />
 			<?php endforeach; ?>
+			<input type="hidden" name="theme_id" value="<?php echo esc_attr($this->get_current_theme_filter()); ?>" />
+			<input type="hidden" name="wp_theme" value="<?php echo esc_attr($this->get_current_wp_theme_filter()); ?>" />
 			<?php wp_nonce_field('enrove_bulk_folios_action', '_enrove_bulk_nonce'); ?>
 			<?php Request::nonce_field(); ?>
-
-			<div class="g-all-folios__filters-row">
-				<?php if (!empty($collection_tag_terms)): ?>
-					<div class="g-all-folios__collection-filters" aria-label="<?php esc_attr_e('Collection tag filters', 'enrove-folios'); ?>">
-						<a
-							href="<?php echo esc_url($this->build_page_url(array_filter(array(
-								'post_status' => $status !== 'all' ? $status : null,
-								's' => $search !== '' ? $search : null,
-								'orderby' => $orderby !== 'modified' ? $orderby : null,
-								'order' => $order !== 'DESC' ? $order : null,
-							), function ($value) {
-								return $value !== null;
-							}))); ?>"
-							class="g-all-folios__collection-pill<?php echo empty($current_collection_tags) ? ' is-active' : ''; ?>"
-							data-tooltip="<?php esc_attr_e('Show all collections', 'enrove-folios'); ?>">
-							<?php esc_html_e('All Collections', 'enrove-folios'); ?>
-						</a>
-						<?php foreach ($collection_tag_terms as $term): ?>
-							<?php if (!$term instanceof \WP_Term) {
-								continue;
-							} ?>
-							<a
-								href="<?php echo esc_url($this->get_collection_tag_toggle_url($term->slug, $status, $search, $orderby, $order)); ?>"
-								class="g-all-folios__collection-pill<?php echo in_array($term->slug, $current_collection_tags, true) ? ' is-active' : ''; ?>"
-								data-tooltip="<?php esc_attr_e('Show collection', 'enrove-folios'); ?>">
-								<?php echo esc_html($term->name); ?>
-							</a>
-						<?php endforeach; ?>
-					</div>
-				<?php endif; ?>
-			</div>
 
 			<ul class="subsubsub">
 				<?php
@@ -1222,17 +1243,7 @@ class All_Folios extends Page
 				foreach ($status_counts as $status_key => $count) {
 					$status_index++;
 					$is_active = $status_key === $status;
-					$status_url = $this->build_page_url(array_filter(array(
-						'post_status' => $status_key,
-						's' => $search !== '' ? $search : null,
-						'orderby' => $orderby !== 'modified' ? $orderby : null,
-						'order' => $order !== 'DESC' ? $order : null,
-						'theme_id' => $this->get_current_theme_filter(),
-						'wp_theme' => $this->get_current_wp_theme_filter(),
-						'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
-					), function ($value) {
-						return $value !== null;
-					}));
+					$status_url = $this->build_page_url($this->get_view_args(array('post_status' => $status_key !== 'all' ? $status_key : null)));
 					?>
 					<li class="<?php echo esc_attr($status_key); ?>">
 						<a href="<?php echo esc_url($status_url); ?>"
@@ -1249,80 +1260,28 @@ class All_Folios extends Page
 				?>
 			</ul>
 
-			<p class="search-box">
-				<label class="screen-reader-text"
-					for="post-search-input"><?php esc_html_e('Search folios', 'enrove-folios'); ?>:</label>
-				<input type="search" id="post-search-input" name="s" value="<?php echo esc_attr($search); ?>" />
-				<input type="submit" id="search-submit" class="button"
-					value="<?php esc_attr_e('Search Folios', 'enrove-folios'); ?>" />
-			</p>
+			<?php // Part of the All view, not of a search, a filter or a later page.
+			if ($status === 'all' && $search === '' && $paged === 1 && !$this->has_filter()): ?>
+			<div class="g-all-folios__start"><?php Start::display_row(); ?></div>
+			<?php endif; ?>
+
+			<?php // Everything that narrows the list is on it, whatever is above.
+			if ($posts || $search !== '' || $this->has_filter()): ?>
+			<div class="tablenav top">
+				<?php if ($posts) {
+					$this->display_bulk_actions('top', $bulk_actions);
+				}
+				$this->display_filters($status, $search);
+				$this->print_search_box(static::SEARCH_FORM, __('Search Folios', 'enrove-folios'), $search);
+				if ($posts) {
+					$this->display_page_links($total_items, $total_pages, $paged);
+				} ?>
+			</div>
+			<?php endif; ?>
 
 			<?php if (empty($posts)): ?>
 				<?php $this->display_none_found($status, $search); ?>
 			<?php else: ?>
-			<div class="tablenav top">
-				<div class="alignleft actions bulkactions">
-					<label for="bulk-action-selector-top"
-						class="screen-reader-text"><?php esc_html_e('Select bulk action', 'enrove-folios'); ?></label>
-					<select name="action" id="bulk-action-selector-top">
-						<option value="-1"><?php esc_html_e('Bulk actions', 'enrove-folios'); ?></option>
-						<?php foreach ($bulk_actions as $action_key => $action_label): ?>
-							<option value="<?php echo esc_attr($action_key); ?>"><?php echo esc_html($action_label); ?></option>
-						<?php endforeach; ?>
-					</select>
-					<input type="submit" id="doaction" class="button action"
-						value="<?php esc_attr_e('Apply', 'enrove-folios'); ?>" />
-				</div>
-				<div class="tablenav-pages">
-					<?php if ($total_pages > 1): ?>
-						<?php
-						$base_url = add_query_arg('paged', '%#%', $this->build_page_url(array_filter(array(
-							'post_status' => $status !== 'all' ? $status : null,
-							's' => $search !== '' ? $search : null,
-							'orderby' => $orderby !== 'modified' ? $orderby : null,
-							'order' => $order !== 'DESC' ? $order : null,
-							'theme_id' => $this->get_current_theme_filter(),
-							'wp_theme' => $this->get_current_wp_theme_filter(),
-							'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
-						), function ($value) {
-							return $value !== null;
-						})));
-						$pagination_links = paginate_links(array(
-							'base' => $base_url,
-							'format' => '',
-							'current' => $paged,
-							'total' => $total_pages,
-							'type' => 'array',
-							'prev_text' => '&lsaquo;',
-							'next_text' => '&rsaquo;',
-						));
-						?>
-						<span class="displaying-num">
-							<?php
-							printf(
-								/* translators: %s: number of items */
-								esc_html(_n('%s item', '%s items', $total_items, 'enrove-folios')),
-								esc_html(number_format_i18n($total_items))
-							);
-							?>
-						</span>
-						<span class="pagination-links">
-							<?php echo wp_kses_post(implode(' ', (array) $pagination_links)); ?>
-						</span>
-					<?php else: ?>
-						<span class="displaying-num">
-							<?php
-							printf(
-								/* translators: %s: number of items */
-								esc_html(_n('%s item', '%s items', $total_items, 'enrove-folios')),
-								esc_html(number_format_i18n($total_items))
-							);
-							?>
-						</span>
-					<?php endif; ?>
-				</div>
-				<br class="clear" />
-			</div>
 
 			<table class="wp-list-table widefat striped table-view-list posts">
 				<thead>
@@ -1336,7 +1295,7 @@ class All_Folios extends Page
 						<th scope="col" id="title"
 							class="<?php echo esc_attr($this->column_classes('title', $hidden_columns, 'manage-column column-primary ' . ($orderby === 'title' ? 'sorted ' . strtolower($order) : 'sortable desc'))); ?>">
 							<a
-								href="<?php echo esc_url($this->get_sort_url('title', $orderby, $order, $status, $search)); ?>">
+								href="<?php echo esc_url($this->get_sort_url('title', $orderby, $order)); ?>">
 								<span><?php esc_html_e('Folio Name', 'enrove-folios'); ?></span>
 								<span class="sorting-indicators"><span class="sorting-indicator asc"
 										aria-hidden="true"></span><span class="sorting-indicator desc"
@@ -1346,7 +1305,7 @@ class All_Folios extends Page
 						<th scope="col" id="theme_name"
 							class="<?php echo esc_attr($this->column_classes('theme_name', $hidden_columns, 'manage-column ' . ($orderby === 'theme_name' ? 'sorted ' . strtolower($order) : 'sortable desc'))); ?>">
 							<a
-								href="<?php echo esc_url($this->get_sort_url('theme_name', $orderby, $order, $status, $search)); ?>">
+								href="<?php echo esc_url($this->get_sort_url('theme_name', $orderby, $order)); ?>">
 								<span><?php esc_html_e('Theme Name', 'enrove-folios'); ?></span>
 								<span class="sorting-indicators"><span class="sorting-indicator asc"
 										aria-hidden="true"></span><span class="sorting-indicator desc"
@@ -1360,7 +1319,7 @@ class All_Folios extends Page
 						<th scope="col" id="page_count"
 							class="<?php echo esc_attr($this->column_classes('page_count', $hidden_columns, 'manage-column ' . ($orderby === 'page_count' ? 'sorted ' . strtolower($order) : 'sortable desc'))); ?>">
 							<a
-								href="<?php echo esc_url($this->get_sort_url('page_count', $orderby, $order, $status, $search)); ?>">
+								href="<?php echo esc_url($this->get_sort_url('page_count', $orderby, $order)); ?>">
 								<span><?php esc_html_e('Page Count', 'enrove-folios'); ?></span>
 								<span class="sorting-indicators"><span class="sorting-indicator asc"
 										aria-hidden="true"></span><span class="sorting-indicator desc"
@@ -1374,7 +1333,7 @@ class All_Folios extends Page
 						<th scope="col" id="modified"
 							class="<?php echo esc_attr($this->column_classes('modified', $hidden_columns, 'manage-column ' . ($orderby === 'modified' ? 'sorted ' . strtolower($order) : 'sortable desc'))); ?>">
 							<a
-								href="<?php echo esc_url($this->get_sort_url('modified', $orderby, $order, $status, $search)); ?>">
+								href="<?php echo esc_url($this->get_sort_url('modified', $orderby, $order)); ?>">
 								<span><?php esc_html_e('Last Updated', 'enrove-folios'); ?></span>
 								<span class="sorting-indicators"><span class="sorting-indicator asc"
 										aria-hidden="true"></span><span class="sorting-indicator desc"
@@ -1452,15 +1411,7 @@ class All_Folios extends Page
 										<?php endif; ?>
 										<?php if ($can_edit && $post_status !== 'trash'): ?>
 											<span class="duplicate">
-												<a href="<?php echo esc_url(self::get_duplicate_url($post_id, array_filter(array(
-													'post_status' => $status !== 'all' ? $status : null,
-													's' => $search !== '' ? $search : null,
-													'orderby' => $orderby !== 'modified' ? $orderby : null,
-													'order' => $order !== 'DESC' ? $order : null,
-													'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
-												), function ($value) {
-													return $value !== null;
-												}))); ?>"><?php esc_html_e('Duplicate', 'enrove-folios'); ?></a> |
+												<a href="<?php echo esc_url(self::get_duplicate_url($post_id, $this->get_view_args())); ?>"><?php esc_html_e('Duplicate', 'enrove-folios'); ?></a> |
 											</span>
 										<?php endif; ?>
 										<?php $print_url = $can_edit && $post_status !== 'trash' ? Utils::get_folio_print_url($post_id) : ''; ?>
@@ -1509,7 +1460,7 @@ class All_Folios extends Page
 								<td class="<?php echo esc_attr($this->column_classes('collection_tags', $hidden_columns)); ?>"
 									data-colname="<?php esc_attr_e('Collection Tags', 'enrove-folios'); ?>">
 									<?php
-									$collection_tag_links = $this->get_collection_tag_links($post_id, $status, $search, $orderby, $order);
+									$collection_tag_links = $this->get_collection_tag_links($post_id);
 									echo $collection_tag_links !== '' ? wp_kses_post($collection_tag_links) : '&mdash;';
 									?>
 								</td>
@@ -1530,6 +1481,7 @@ class All_Folios extends Page
 							</tr>
 						<?php endforeach; ?>
 				</tbody>
+				<?php if (count($posts) > static::SHORT_LIST): ?>
 				<tfoot>
 					<tr>
 						<td class="<?php echo esc_attr($this->column_classes('cb', $hidden_columns, 'manage-column check-column')); ?>">
@@ -1563,88 +1515,29 @@ class All_Folios extends Page
 						</th>
 					</tr>
 				</tfoot>
+				<?php endif; ?>
 			</table>
-				<?php
-				$quick_edit_post = get_post((int) $posts[0]->ID);
-				if ($quick_edit_post instanceof \WP_Post) {
-					setup_postdata($quick_edit_post);
-				}
-				$quick_edit_table->inline_edit();
-				if ($quick_edit_post instanceof \WP_Post) {
-					wp_reset_postdata();
-				}
-				?>
 
-			<?php if ($total_pages > 1): ?>
-				<div class="tablenav bottom">
-					<div class="alignleft actions bulkactions">
-						<label for="bulk-action-selector-bottom"
-							class="screen-reader-text"><?php esc_html_e('Select bulk action', 'enrove-folios'); ?></label>
-						<select name="action2" id="bulk-action-selector-bottom">
-							<option value="-1"><?php esc_html_e('Bulk actions', 'enrove-folios'); ?></option>
-							<?php foreach ($bulk_actions as $action_key => $action_label): ?>
-								<option value="<?php echo esc_attr($action_key); ?>"><?php echo esc_html($action_label); ?></option>
-							<?php endforeach; ?>
-						</select>
-						<input type="submit" id="doaction2" class="button action"
-							value="<?php esc_attr_e('Apply', 'enrove-folios'); ?>" />
-					</div>
-					<div class="tablenav-pages">
-						<span class="displaying-num">
-							<?php
-							printf(
-								/* translators: %s: number of items */
-								esc_html(_n('%s item', '%s items', $total_items, 'enrove-folios')),
-								esc_html(number_format_i18n($total_items))
-							);
-							?>
-						</span>
-						<?php
-						$bottom_base_url = add_query_arg('paged', '%#%', $this->build_page_url(array_filter(array(
-							'post_status' => $status !== 'all' ? $status : null,
-							's' => $search !== '' ? $search : null,
-							'orderby' => $orderby !== 'modified' ? $orderby : null,
-							'order' => $order !== 'DESC' ? $order : null,
-							'theme_id' => $this->get_current_theme_filter(),
-							'wp_theme' => $this->get_current_wp_theme_filter(),
-							'collection_tag' => $this->get_collection_tag_query_arg($current_collection_tags),
-						), function ($value) {
-							return $value !== null;
-						})));
-						echo wp_kses_post(
-							paginate_links(array(
-								'base' => $bottom_base_url,
-								'format' => '',
-								'current' => $paged,
-								'total' => $total_pages,
-								'type' => 'plain',
-								'prev_text' => '&lsaquo;',
-								'next_text' => '&rsaquo;',
-							))
-						);
-						?>
-					</div>
-					<br class="clear" />
-				</div>
-			<?php else: ?>
-				<div class="tablenav bottom">
-					<div class="alignleft actions bulkactions">
-						<label for="bulk-action-selector-bottom"
-							class="screen-reader-text"><?php esc_html_e('Select bulk action', 'enrove-folios'); ?></label>
-						<select name="action2" id="bulk-action-selector-bottom">
-							<option value="-1"><?php esc_html_e('Bulk actions', 'enrove-folios'); ?></option>
-							<?php foreach ($bulk_actions as $action_key => $action_label): ?>
-								<option value="<?php echo esc_attr($action_key); ?>"><?php echo esc_html($action_label); ?></option>
-							<?php endforeach; ?>
-						</select>
-						<input type="submit" id="doaction2" class="button action"
-							value="<?php esc_attr_e('Apply', 'enrove-folios'); ?>" />
-					</div>
-					<br class="clear" />
-				</div>
+			<?php if (count($posts) > static::SHORT_LIST): ?>
+			<div class="tablenav bottom">
+				<?php $this->display_bulk_actions('bottom', $bulk_actions); ?>
+				<?php $this->display_page_links($total_items, $total_pages, $paged); ?>
+				<br class="clear" />
+			</div>
 			<?php endif; ?>
 			<?php endif; ?>
 		</form>
+		<?php // Quick Edit's own form, after the list's as in core: a form cannot sit inside another, and its closing tag would end the list's before the bottom bar.
+		if (!empty($posts)) {
+			$quick_edit_post = get_post((int) $posts[0]->ID);
+			if ($quick_edit_post instanceof \WP_Post) {
+				setup_postdata($quick_edit_post);
+			}
+			$quick_edit_table->inline_edit();
+			if ($quick_edit_post instanceof \WP_Post) {
+				wp_reset_postdata();
+			}
+		} ?>
 		<?php // Already answered with a no, so it waits under what the screen is for.
 		if (First_Run::should_offer_return()) {
 			First_Run::display_return_panel();
@@ -1653,25 +1546,136 @@ class All_Folios extends Page
 		<?php
 	}
 
+	/**
+	 * What the list is filtered by, or can be: the theme, which is chosen on
+	 * Enrove → Themes and only taken off here, and the collection tag.
+	 */
+	private function display_filters(string $status, string $search)
+	{
+		$theme_name = $this->get_theme_filter_name();
+		$choices = $this->get_collection_choices($status, $search);
+		if (!$choices && $theme_name === '') {
+			return;
+		}
+
+		$current = $this->get_current_collection_tags();
+		$current_names = array();
+		foreach ($choices as $choice) {
+			if (in_array($choice['term']->slug, $current, true)) {
+				$current_names[] = $choice['term']->name;
+			}
+		}
+		?>
+				<div class="alignleft actions g-list-filters">
+					<?php if ($choices): ?>
+					<div class="g-list-filter" data-enrove-menu>
+						<button type="button" class="g-list-filter__control<?php echo $current_names ? ' is-active' : ''; ?>" data-enrove-menu-toggle
+							aria-haspopup="menu" aria-expanded="false" aria-controls="g-collection-filter-menu">
+							<span class="g-list-filter__text"><?php
+							echo $current_names
+								/* translators: %s: collection tag name */
+								? esc_html(sprintf(__('Collection: %s', 'enrove-folios'), implode(', ', $current_names)))
+								: esc_html__('All collections', 'enrove-folios');
+							?></span>
+							<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+						</button>
+						<div class="g-menu g-list-filter__menu" id="g-collection-filter-menu" role="menu" aria-label="<?php esc_attr_e('Filter by collection', 'enrove-folios'); ?>" hidden>
+							<a class="g-menu__item" role="menuitem" tabindex="-1" href="<?php echo esc_url($this->build_page_url($this->get_view_args(array('collection_tag' => null)))); ?>"
+								<?php echo $current_names ? '' : 'aria-current="true"'; ?>><?php esc_html_e('All collections', 'enrove-folios'); ?></a>
+							<?php foreach ($choices as $choice): ?>
+							<a class="g-menu__item" role="menuitem" tabindex="-1" href="<?php echo esc_url($this->build_page_url($this->get_view_args(array('collection_tag' => array($choice['term']->slug))))); ?>"
+								<?php echo in_array($choice['term']->slug, $current, true) ? 'aria-current="true"' : ''; ?>>
+								<span class="g-list-filter__name"><?php echo esc_html($choice['term']->name); ?></span>
+								<span class="g-list-filter__count"><?php echo esc_html(number_format_i18n($choice['count'])); ?></span>
+							</a>
+							<?php endforeach; ?>
+						</div>
+					</div>
+					<?php endif; ?>
+					<?php if ($theme_name !== ''): ?>
+					<a class="g-list-filter__control is-active" href="<?php echo esc_url($this->build_page_url($this->get_view_args(array('theme_id' => null, 'wp_theme' => null)))); ?>"
+						aria-label="<?php /* translators: %s: theme name */ echo esc_attr(sprintf(__('Theme: %s. Show folios on every theme', 'enrove-folios'), $theme_name)); ?>">
+						<span class="g-list-filter__text"><?php /* translators: %s: theme name */ echo esc_html(sprintf(__('Theme: %s', 'enrove-folios'), $theme_name)); ?></span>
+						<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+					</a>
+					<?php endif; ?>
+				</div>
+		<?php
+	}
+
+	/**
+	 * @param string $which 'top' or 'bottom'; core's script reads the second
+	 *                      select and button by the names it gives them.
+	 */
+	private function display_bulk_actions(string $which, array $bulk_actions)
+	{
+		$suffix = $which === 'top' ? '' : '2';
+		?>
+				<div class="alignleft actions bulkactions">
+					<label for="bulk-action-selector-<?php echo esc_attr($which); ?>"
+						class="screen-reader-text"><?php esc_html_e('Select bulk action', 'enrove-folios'); ?></label>
+					<select name="action<?php echo esc_attr($suffix); ?>" id="bulk-action-selector-<?php echo esc_attr($which); ?>">
+						<option value="-1"><?php esc_html_e('Bulk actions', 'enrove-folios'); ?></option>
+						<?php foreach ($bulk_actions as $action_key => $action_label): ?>
+							<option value="<?php echo esc_attr($action_key); ?>"><?php echo esc_html($action_label); ?></option>
+						<?php endforeach; ?>
+					</select>
+					<input type="submit" id="doaction<?php echo esc_attr($suffix); ?>" class="button action"
+						value="<?php esc_attr_e('Apply', 'enrove-folios'); ?>" />
+				</div>
+		<?php
+	}
+
+	/** The number of folios, and the links to the list's other pages. */
+	private function display_page_links(int $total_items, int $total_pages, int $paged)
+	{
+		?>
+				<div class="tablenav-pages">
+					<span class="displaying-num">
+						<?php
+						printf(
+							/* translators: %s: number of items */
+							esc_html(_n('%s item', '%s items', $total_items, 'enrove-folios')),
+							esc_html(number_format_i18n($total_items))
+						);
+						?>
+					</span>
+					<?php if ($total_pages > 1): ?>
+						<span class="pagination-links">
+							<?php
+							echo wp_kses_post(implode(' ', (array) Request::paginate_links(array(
+								'base' => add_query_arg('paged', '%#%', $this->build_page_url($this->get_view_args())),
+								'format' => '',
+								'current' => $paged,
+								'total' => $total_pages,
+								'type' => 'array',
+								'prev_text' => '&lsaquo;',
+								'next_text' => '&rsaquo;',
+							))));
+							?>
+						</span>
+					<?php endif; ?>
+				</div>
+		<?php
+	}
+
 	/** In place of the table, when the view asked for has no folios in it. */
 	private function display_none_found(string $status, string $search)
 	{
-		$has_filter = !empty($this->get_current_collection_tags())
-			|| $this->get_current_theme_filter() !== ''
-			|| $this->get_current_wp_theme_filter() !== '';
 		$url = static::get_url();
 		$link = __('Show all folios', 'enrove-folios');
 
 		if ($search !== '') {
 			/* translators: %s: what was searched for */
 			$message = sprintf(__('No folios match “%s”.', 'enrove-folios'), $search);
-			$url = $this->build_page_url($status !== 'all' ? array('post_status' => $status) : array());
+			$url = $this->build_page_url($this->get_view_args(array('s' => null)));
 			$link = __('Clear search', 'enrove-folios');
-		} elseif ($has_filter) {
+		} elseif ($this->has_filter()) {
 			$message = __('No folios match these filters.', 'enrove-folios');
 		} else {
 			$messages = array(
 				'publish' => __('No published folios.', 'enrove-folios'),
+				'future' => __('No scheduled folios.', 'enrove-folios'),
 				'draft' => __('No drafts.', 'enrove-folios'),
 				'pending' => __('No folios pending review.', 'enrove-folios'),
 				'private' => __('No private folios.', 'enrove-folios'),

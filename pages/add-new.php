@@ -270,7 +270,8 @@ class Add_New extends Page
 
   /**
    * Folio themes | WordPress themes. enrove-main.js shows the matching
-   * [data-theme-kind-panel] elements of the same [data-theme-kinds].
+   * [data-theme-kind-panel] elements of the same [data-theme-kinds]. Those in a
+   * .g-theme-panels lie one over the other, the one not shown inert.
    *
    * @param string $selected 'folio' or 'wordpress'.
    * @param array  $counts   Number of themes listed under each kind; a kind left out shows none.
@@ -324,8 +325,9 @@ class Add_New extends Page
     if ($has_kinds) {
       $groups['wordpress'] = $wp_themes;
     }
+    echo $has_kinds ? '<div class="g-theme-panels">' : '';
     foreach ($groups as $group => $cards) {
-      echo '<div data-theme-kind-panel="' . esc_attr($group) . '"' . ($group === $kind ? '' : ' hidden') . '>';
+      echo '<div data-theme-kind-panel="' . esc_attr($group) . '"' . ($group === $kind ? '' : ' inert') . '>';
       if ($cards) {
         if ($group === 'wordpress') {
           echo '<p class="g-themes-kind__desc g-folio__themes-note">' . esc_html__('Save as PDF is not available with WordPress themes.', 'enrove-folios');
@@ -349,6 +351,7 @@ class Add_New extends Page
       }
       echo '</div>';
     }
+    echo $has_kinds ? '</div>' : '';
   }
 
   /** Why there is no WordPress theme to choose, and what to do about it. */

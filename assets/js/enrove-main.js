@@ -152,19 +152,24 @@ jQuery(function () {
       this.checked = this.value === kind
     })
     jQuery(root).find('[data-theme-kind-panel]').each(function () {
-      this.hidden = this.getAttribute('data-theme-kind-panel') !== kind
+      const isOff = this.getAttribute('data-theme-kind-panel') !== kind
+      if (this.parentElement.classList.contains('g-theme-panels')) {
+        this.toggleAttribute('inert', isOff)
+      } else {
+        this.hidden = isOff
+      }
     })
   }
 
   jQuery(document).on('change', '[data-theme-kind]', function () {
-    const root = jQuery(this).closest('[data-theme-kinds]')
+    const root = jQuery(this).closest('[data-theme-kinds]').addClass('is-kind-switched')
     showThemeKind(root, this.value)
     root.trigger('enrove:theme-kind', [this.value])
   })
 
   // The card chosen among those of the kind on show, if there is one.
   function visibleSelectedCard(root) {
-    return jQuery(root).find('[data-theme-kind-panel]').not('[hidden]').find('.g-folio__theme-option[aria-checked="true"]').first()
+    return jQuery(root).find('[data-theme-kind-panel]').not('[hidden], [inert]').find('.g-folio__theme-option[aria-checked="true"]').first()
   }
 
   // Hover/focus tooltip for icon-only controls. Lives at the top of the file,
@@ -380,7 +385,9 @@ jQuery(function () {
       menu.hidden = false
       toggle.setAttribute('aria-expanded', 'true')
       const list = items()
-      const target = focusLast ? list[list.length - 1] : list[0]
+      // A menu of choices opens on the one in use.
+      const current = menu.querySelector('[role="menuitem"][aria-current]')
+      const target = focusLast ? list[list.length - 1] : current || list[0]
       if (target) {
         target.focus()
       }

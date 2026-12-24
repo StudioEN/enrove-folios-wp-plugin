@@ -59,6 +59,14 @@
   --g-border-strong: var(--g-gray-20);
   --g-text: var(--g-gray-100);
   --g-text-muted: var(--g-gray-60);
+
+  /* Motion: one curve. What stays on the screen moves to its new place; what
+     does not fades, the old out first and the new in after it, so that two
+     things are never read through each other. */
+  --g-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --g-dur-out: 0.12s;
+  --g-dur-fade: 0.2s;
+  --g-dur-move: 0.32s;
 }
 
 /* ── Accent — WordPress admin theme colour ────────────────────────────────
@@ -339,12 +347,14 @@ body.enrove.enrove-overview_page_enrove-folio #pages-filter .tablenav.top,
 body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  clear: both;
   gap: 12px;
   height: auto;
   min-height: 0;
-  margin: 10px 0;
-  padding: 0;
+  margin: 0;
+  /* Not a margin: that would collapse behind the floated status links. */
+  padding: 12px 0;
 }
 
 body.enrove.enrove-overview_page_enrove-all-folios #posts-filter .tablenav.top .actions,
@@ -1132,10 +1142,58 @@ body.enrove .g-tooltip-button[data-tooltip-placement="right"].is-tooltip-visible
   scrollbar-color: var(--g-gray-20) var(--g-gray-5);
 }
 
-/* Without WordPress themes to choose there is no control above the cards. */
-[data-theme-kind-control] + [data-theme-kind-panel] .g-folio__themes,
-[data-theme-kind-panel] + [data-theme-kind-panel] .g-folio__themes {
+/* Folio themes | WordPress themes: both sets of cards in one place, one over the
+   other, so the dialog is always the size of the taller and its control stays
+   under the pointer. Only the cards change, with a fade. */
+.g-theme-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body.enrove .g-theme-panels > [data-theme-kind-panel] {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* inert, not hidden: Tailwind's [hidden] takes the box away, and its height with it. */
+.g-theme-panels > [data-theme-kind-panel][inert] {
+  /* Set here alone: a closed dialog hides its contents by their inheriting this. */
+  visibility: hidden;
+  opacity: 0;
+}
+
+.g-theme-panels .g-folio__themes {
   margin-top: 10px;
+}
+
+/* No note above these cards, so they have its room as well. */
+.g-theme-panels > [data-theme-kind-panel="folio"] .g-folio__themes {
+  flex: 1 1 360px;
+  max-height: none;
+  min-height: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .g-theme-panels > [data-theme-kind-panel] {
+    transition: opacity var(--g-dur-fade) var(--g-ease) var(--g-dur-out);
+  }
+
+  .g-theme-panels > [data-theme-kind-panel][inert] {
+    transition: opacity var(--g-dur-out) var(--g-ease), visibility 0s var(--g-dur-out);
+  }
+
+  /* What comes with a kind elsewhere: the panels on Enrove → Themes, and what a
+     new folio starts with. Not on arrival, only once a kind has been chosen. */
+  .is-kind-switched .g-themes-kind:not([hidden]),
+  .is-kind-switched .g-folio__sample-toggle:not([hidden], .hidden) {
+    animation: g-fade-in var(--g-dur-fade) var(--g-ease) var(--g-dur-out) backwards;
+  }
+}
+
+@keyframes g-fade-in {
+  from { opacity: 0; }
 }
 
 .g-folio__themes-empty {
@@ -1233,6 +1291,11 @@ body.enrove .g-folio__import-summary .button-link {
 @media (max-width: 600px) {
   .g-add-new-modal .g-folio__theme-button {
     flex-wrap: wrap;
+  }
+
+  /* As tall as the control that takes its place for a WordPress theme. */
+  body.enrove .g-add-new-modal .g-folio__sample-toggle {
+    min-height: 36px;
   }
 
   body.enrove .g-add-new-modal .g-folio__sample-toggle,
@@ -2754,7 +2817,13 @@ body.enrove .g-start__other p {
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   clear: both;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
+  padding-top: 12px;
+}
+
+.g-all-folios__setup {
+  clear: both;
+  margin-bottom: 16px;
 }
 
 .g-start--row {
@@ -2763,9 +2832,126 @@ body.enrove .g-start__other p {
 
 .g-start__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+/* A quiet button, with the chevron the toolbar's menus have. Its padding hangs
+   over the edge, so the chevron ends where the cards do. */
+body.enrove .g-start__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin: -4px -8px -4px 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: var(--g-accent);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+body.enrove .g-start__toggle[hidden] {
+  display: none;
+}
+
+body.enrove .g-start__toggle:hover {
+  background: rgba(var(--g-accent-rgb), 0.08);
+  color: var(--g-accent-hover);
+}
+
+body.enrove .g-start__toggle:focus-visible {
+  box-shadow: 0 0 0 1.5px var(--g-accent);
+  outline: 2px solid transparent;
+}
+
+.g-start--row.is-open .g-start__toggle svg {
+  transform: rotate(180deg);
+}
+
+/* Opened out, the examples are what the screen is for: the list steps aside. */
+/* The ID twice, to outrank the toolbar's own display. */
+#posts-filter#posts-filter:has(.g-start--row.is-open) > :is(.tablenav, .wp-list-table) {
+  display: none;
+}
+
+#posts-filter:has(.g-start--row.is-open) > .g-all-folios__start {
+  margin-bottom: 0;
+}
+
+/* Opening and closing it, as a view transition (enrove-start.js). The panel
+   grows, and the cards that are in the top row both ways go to their new size.
+   The rest changes places: the other cards, the descriptions, the list. The
+   class is on only while it runs, as wp-admin has view transitions of its own. */
+.is-start-moving .g-start--row {
+  view-transition-name: g-start;
+}
+
+.is-start-moving .g-start__head {
+  view-transition-name: g-start-head;
+}
+
+.is-start-moving .g-start--row .g-start__grid {
+  view-transition-name: g-start-grid;
+  view-transition-class: g-start-swap;
+}
+
+.is-start-moving #posts-filter > .tablenav.top {
+  view-transition-name: g-start-bar;
+  view-transition-class: g-start-swap;
+}
+
+.is-start-moving #posts-filter > .wp-list-table {
+  view-transition-name: g-start-list;
+  view-transition-class: g-start-swap;
+}
+
+/* Under a long list it is off the screen, too far away to come from there. */
+.is-start-moving #posts-filter:has(.g-start--row.is-open) ~ .g-setup-panel {
+  view-transition-name: g-start-setup;
+  view-transition-class: g-start-swap;
+}
+
+.is-start-moving::view-transition-group(*),
+.is-start-moving::view-transition-old(*),
+.is-start-moving::view-transition-new(*) {
+  animation-duration: var(--g-dur-move);
+  animation-timing-function: var(--g-ease);
+}
+
+.is-start-moving::view-transition-old(.g-start-swap) {
+  animation-duration: var(--g-dur-out);
+}
+
+.is-start-moving::view-transition-new(.g-start-swap) {
+  animation-delay: var(--g-dur-out);
+  animation-duration: var(--g-dur-fade);
+}
+
+/* The panel alone, its contents having names of their own, so it can stretch. */
+.is-start-moving::view-transition-old(g-start),
+.is-start-moving::view-transition-new(g-start) {
+  height: 100%;
+}
+
+/* Over the list as it grows. */
+.is-start-moving::view-transition-group(g-start),
+.is-start-moving::view-transition-group(g-start-head),
+.is-start-moving::view-transition-group(g-start-grid),
+.is-start-moving::view-transition-group(.g-start-card) {
+  z-index: 1;
+}
+
+/* Words keep their size on the way. */
+.is-start-moving::view-transition-old(.g-start-name),
+.is-start-moving::view-transition-new(.g-start-name) {
+  width: auto;
 }
 
 body.enrove .g-start--row .g-start__title {
@@ -2792,7 +2978,6 @@ body.enrove .g-start--row:not(.is-open) .g-start__grid {
 
 .g-start--row:not(.is-open) .g-start__name {
   margin-top: 8px;
-  font-size: 13px;
 }
 
 .g-start--row:not(.is-open) .g-start__desc {
@@ -2894,7 +3079,7 @@ body.enrove .g-start-preview:not(.is-info-closed) .g-start-preview__create {
 
 @media (prefers-reduced-motion: no-preference) {
   .g-start-preview__info {
-    transition: margin-right 0.42s cubic-bezier(0.4, 0, 0.2, 1), transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.42s;
+    transition: margin-right 0.42s var(--g-ease), transform 0.42s var(--g-ease), visibility 0.42s;
   }
 
   body.enrove .g-start-preview__create {
@@ -3080,7 +3265,7 @@ body.enrove .g-setup-panel__desc {
 }
 
 /* Under the list on All Folios. */
-#posts-filter + .g-setup-panel {
+#posts-filter ~ .g-setup-panel {
   margin-top: 24px;
 }
 
@@ -3210,6 +3395,7 @@ body.enrove .g-import__search {
 }
 
 .g-import__types {
+  position: relative;
   display: inline-flex;
   gap: 2px;
   padding: 2px;
@@ -3235,13 +3421,59 @@ body.enrove .g-import__search {
   font-size: 13px;
   line-height: 20px;
   color: var(--g-text-muted);
+  /* The same in both states, or the labels shift as the choice moves. */
+  font-weight: 500;
 }
 
 .g-import__type input:checked + span {
   background: var(--g-surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
   color: var(--g-text);
-  font-weight: 600;
+}
+
+/* One white pill that goes to the choice, where the browser can tie it there.
+   Elsewhere each label draws its own, as above. */
+@supports (anchor-scope: all) and (position-anchor: --g-segment) {
+  .g-import__types {
+    anchor-scope: --g-segment;
+    isolation: isolate;
+  }
+
+  .g-import__type:has(input:checked) {
+    anchor-name: --g-segment;
+  }
+
+  .g-import__types:has(input:checked)::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    position-anchor: --g-segment;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    border-radius: 4px;
+    background: var(--g-surface);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  .g-import__type input:checked + span {
+    background: none;
+    box-shadow: none;
+  }
+
+  @media (forced-colors: active) {
+    .g-import__types:has(input:checked)::before {
+      background: Highlight;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .g-import__types::before {
+      transition: inset var(--g-dur-move) var(--g-ease);
+    }
+
+    .g-import__type > span {
+      transition: color var(--g-dur-move) var(--g-ease);
+    }
+  }
 }
 
 .g-import__type-count {
@@ -4430,14 +4662,6 @@ body.enrove .notice.inline:not(.hidden) {
   display: block;
 }
 
-/* All Folios collection filter pills */
-body.enrove .g-all-folios__collection-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 0 0 8px;
-}
-
 .g-all-folios__none {
   clear: both;
   padding: 40px 16px;
@@ -4454,70 +4678,125 @@ body.enrove .g-all-folios__none p {
   overflow-wrap: anywhere;
 }
 
-body.enrove .g-all-folios__filters-row {
-  clear: both;
+/* A list's toolbar: bulk actions and filters at the start, search and the page
+ * links at the end, all on the table they act on. It wraps on a narrow screen. */
+body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  overflow: visible;
 }
 
-body.enrove .g-all-folios__collection-pill {
+body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .actions > * {
+  margin: 0;
+}
+
+body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box {
+  float: none;
+  flex-wrap: nowrap;
+  margin: 0;
+  margin-inline-start: auto;
+}
+
+.g-list-filter {
   position: relative;
+}
+
+/* Drawn as core draws the Bulk actions select beside it. */
+body.enrove .g-list-filter__control {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 280px;
+  min-height: 32px;
+  margin: 0;
   padding: 0 8px;
-  border: 1px solid var(--g-border-strong);
-  border-radius: 999px;
+  border: 1px solid #949494;
+  border-radius: 2px;
   background: var(--g-surface);
   color: var(--g-text);
-  text-decoration: none;
-  line-height: 1;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-body.enrove .g-all-folios__collection-pill[data-tooltip]::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  top: calc(100% + 7px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--g-gray-100);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 400;
+  font-size: 14px;
   line-height: 1.4;
-  white-space: nowrap;
-  padding: 4px 8px;
-  border-radius: 4px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  z-index: 9999;
+  text-decoration: none;
+  cursor: pointer;
 }
 
-body.enrove .g-all-folios__collection-pill[data-tooltip]:hover::after,
-body.enrove .g-all-folios__collection-pill[data-tooltip]:focus::after {
-  opacity: 1;
-}
-
-body.enrove .g-all-folios__collection-pill:hover,
-body.enrove .g-all-folios__collection-pill:focus {
-  border-color: var(--g-accent);
+body.enrove .g-list-filter__control:hover {
   color: var(--g-accent-hover);
-  box-shadow: 0 0 0 1px rgba(var(--g-accent-rgb), 0.15);
-  outline: none;
 }
 
-body.enrove .g-all-folios__collection-pill.is-active {
+body.enrove .g-list-filter__control:focus-visible {
   border-color: var(--g-accent);
-  background: var(--g-accent);
-  color: #fff;
-  box-shadow: none;
+  box-shadow: 0 0 0 1px var(--g-accent);
+  outline: 2px solid transparent;
 }
 
-body.enrove .g-all-folios__collection-pill.is-active:hover,
-body.enrove .g-all-folios__collection-pill.is-active:focus {
-  border-color: var(--g-accent-hover);
-  background: var(--g-accent-hover);
-  color: #fff;
+body.enrove .g-list-filter__control.is-active {
+  border-color: var(--g-accent);
+  background: rgba(var(--g-accent-rgb), 0.08);
+  color: var(--g-accent-hover);
+}
+
+.g-list-filter__control svg {
+  flex: 0 0 auto;
+}
+
+.g-list-filter__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.enrove .g-list-filter__menu {
+  inset-inline: 0 auto;
+  min-width: 220px;
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+}
+
+.g-list-filter__menu .g-menu__item {
+  gap: 16px;
+}
+
+body.enrove .g-list-filter__menu .g-menu__item[aria-current] {
+  font-weight: 600;
+}
+
+.g-list-filter__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.g-list-filter__count {
+  margin-inline-start: auto;
+  color: var(--g-text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.g-menu__item:hover:not(:focus-visible) .g-list-filter__count {
+  color: inherit;
+}
+
+@media screen and (max-width: 782px) {
+  body.enrove .g-list-filter__control {
+    min-height: 40px;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box {
+    flex: 1 1 100%;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box input {
+    margin-bottom: 0;
+  }
+
+  /* Core hides the count here, which leaves an empty line under one page. */
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .tablenav-pages:not(:has(.page-numbers)) {
+    display: none;
+  }
 }
 
 /* All Folios table
@@ -4836,11 +5115,11 @@ body.enrove .g-dialog-confirm {
 /* The question comes in from the right and the first screen goes back from
    the left, so the two read as a step forward and a step back. */
 body.enrove .g-dialog-screen.is-entering-forward {
-  animation: g-dialog-screen-forward 0.18s ease;
+  animation: g-dialog-screen-forward var(--g-dur-fade) var(--g-ease);
 }
 
 body.enrove .g-dialog-screen.is-entering-back {
-  animation: g-dialog-screen-back 0.18s ease;
+  animation: g-dialog-screen-back var(--g-dur-fade) var(--g-ease);
 }
 
 @keyframes g-dialog-screen-forward {
