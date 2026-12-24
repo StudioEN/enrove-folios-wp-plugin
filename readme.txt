@@ -144,13 +144,14 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 
 == Screenshots ==
 
-1. Start a landing page or a microsite on a WordPress theme.
-2. Customize a folio beside a live preview, here a landing page on a WordPress theme.
-3. The folio editor.
+1. Choose what to make.
+2. Look through the finished example before you create a draft, here a proposal.
+3. Customize a folio beside a live preview, here a landing page on a WordPress theme.
 4. A folio theme's own blocks in the page editor.
-5. A published page in the Enrove Proposal theme.
-6. Preview a theme before you choose it.
-7. The Settings screen.
+5. The folio editor.
+6. A published page in the Enrove Proposal theme.
+7. Save a folio as a PDF, here a magazine.
+8. All your folios in one list.
 
 == Changelog ==
 
