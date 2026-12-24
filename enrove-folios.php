@@ -4,7 +4,7 @@
  * Description: Make an ebook, client proposal, newsletter or landing page in the block editor, each with its own design. Your site keeps its theme.
  * Plugin URI: https://enrove.studioen.us/
  * Author: StudioEN
- * Version: 1.0
+ * Version: 1.1
  * Author URI: https://studioen.us/
  * Requires at least: 5.9
  * Requires PHP: 7.1

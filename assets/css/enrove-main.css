@@ -309,7 +309,6 @@ body.enrove.enrove-folios_page_enrove-all-folios #posts-filter {
 body.enrove.enrove-overview_page_enrove-folio #pages-filter,
 body.enrove.enrove-folios_page_enrove-folio #pages-filter {
   max-width: 100%;
-  overflow-x: auto;
   clear: both;
 }
 
@@ -321,7 +320,18 @@ body.enrove.enrove-folios_page_enrove-all-folios #posts-filter .wp-list-table {
 body.enrove.enrove-overview_page_enrove-folio #pages-filter .wp-list-table,
 body.enrove.enrove-folios_page_enrove-folio #pages-filter .wp-list-table {
   width: 100%;
-  min-width: 780px;
+}
+
+@media screen and (min-width: 783px) {
+  body.enrove.enrove-overview_page_enrove-folio #pages-filter,
+  body.enrove.enrove-folios_page_enrove-folio #pages-filter {
+    overflow-x: auto;
+  }
+
+  body.enrove.enrove-overview_page_enrove-folio #pages-filter .wp-list-table,
+  body.enrove.enrove-folios_page_enrove-folio #pages-filter .wp-list-table {
+    min-width: 780px;
+  }
 }
 
 body.enrove.enrove-overview_page_enrove-folio #pages-filter .wp-list-table td.column-title .g-folio__title-wrap,
@@ -360,30 +370,10 @@ body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top {
 body.enrove.enrove-overview_page_enrove-all-folios #posts-filter .tablenav.top .actions,
 body.enrove.enrove-folios_page_enrove-all-folios #posts-filter .tablenav.top .actions,
 body.enrove.enrove-overview_page_enrove-folio #pages-filter .tablenav.top .actions,
-body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top .actions,
-body.enrove.enrove-overview_page_enrove-all-folios #posts-filter .tablenav.top .tablenav-pages,
-body.enrove.enrove-folios_page_enrove-all-folios #posts-filter .tablenav.top .tablenav-pages,
-body.enrove.enrove-overview_page_enrove-folio #pages-filter .tablenav.top .tablenav-pages,
-body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top .tablenav-pages {
+body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top .actions {
   float: none;
   margin: 0;
   padding: 0;
-}
-
-body.enrove.enrove-overview_page_enrove-all-folios #posts-filter .tablenav.top .tablenav-pages,
-body.enrove.enrove-folios_page_enrove-all-folios #posts-filter .tablenav.top .tablenav-pages,
-body.enrove.enrove-overview_page_enrove-folio #pages-filter .tablenav.top .tablenav-pages,
-body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top .tablenav-pages {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-body.enrove.enrove-overview_page_enrove-all-folios #posts-filter .tablenav.top .displaying-num,
-body.enrove.enrove-folios_page_enrove-all-folios #posts-filter .tablenav.top .displaying-num,
-body.enrove.enrove-overview_page_enrove-folio #pages-filter .tablenav.top .displaying-num,
-body.enrove.enrove-folios_page_enrove-folio #pages-filter .tablenav.top .displaying-num {
-  margin: 0;
 }
 
 body.enrove.enrove-overview_page_enrove-all-folios #posts-filter .tablenav.top br.clear,
@@ -4699,6 +4689,19 @@ body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box {
   margin-inline-start: auto;
 }
 
+/* Between what acts on the ticked rows and what chooses the rows. Not on a
+   phone, which shows one or the other. */
+@media screen and (min-width: 783px) {
+  .bulkactions + .g-list-filters::before {
+    content: "";
+    align-self: center;
+    width: 1px;
+    height: 20px;
+    margin-inline-end: 6px;
+    background: var(--g-border-strong);
+  }
+}
+
 .g-list-filter {
   position: relative;
 }
@@ -4780,22 +4783,158 @@ body.enrove .g-list-filter__menu .g-menu__item[aria-current] {
   color: inherit;
 }
 
+#search-submit svg,
+body.enrove .g-list-filter--phone,
+body.enrove .g-list-search-toggle,
+.g-list-filter__text--short {
+  display: none;
+}
+
+/* Nothing in it but the statuses, which are links above the list here. */
+@media screen and (min-width: 783px) {
+  body.enrove :is(#posts-filter, #pages-filter) .g-list-filters:not(:has(> :not(.g-list-filter--phone))) {
+    display: none !important;
+  }
+}
+
+.g-list-pager .pagination-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-list-pager .paging-input {
+  white-space: nowrap;
+}
+
+.g-row-summary {
+  display: none;
+}
+
+/* On a phone, where core stacks the table, the toolbar is one row, for one thing
+   at a time: the filters and the search's icon; the search field, once that is
+   pressed; or the bulk actions, once there is a row for them to act on. */
 @media screen and (max-width: 782px) {
+  body.enrove :is(#posts-filter, #pages-filter) > .subsubsub {
+    text-align: start;
+  }
+
+  :is(#posts-filter, #pages-filter):has(> .tablenav.top) > .subsubsub {
+    display: none;
+  }
+
+  body.enrove .g-list-filter--phone,
+  .g-list-filter__text--short {
+    display: block;
+  }
+
+  .g-list-filter__text--full {
+    display: none;
+  }
+
+  body.enrove .g-list-search-toggle {
+    display: inline-flex;
+    justify-content: center;
+    align-self: flex-start;
+    flex: 0 0 40px;
+    padding: 0;
+  }
+
   body.enrove .g-list-filter__control {
+    max-width: 100%;
     min-height: 40px;
   }
 
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top {
+    gap: 8px;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .g-list-filters {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .g-list-filters > * {
+    min-width: 0;
+  }
+
+  /* A third one, the theme, does not fit beside the others. */
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .g-list-filters:has(> a) {
+    flex-wrap: wrap;
+  }
+
+  /* Search */
   body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box {
-    flex: 1 1 100%;
-  }
-
-  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box input {
-    margin-bottom: 0;
-  }
-
-  /* Core hides the count here, which leaves an empty line under one page. */
-  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .tablenav-pages:not(:has(.page-numbers)) {
     display: none;
+    flex: 1 1 0;
+    column-gap: 8px;
+    width: auto;
+    min-width: 0;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top .search-box #post-search-input {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top #search-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 40px;
+    min-height: 40px;
+    margin: 0;
+    padding: 0;
+  }
+
+  #search-submit span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  #search-submit svg {
+    display: block;
+  }
+
+  .g-list-search-toggle[aria-expanded="false"] .g-list-search-toggle__close,
+  .g-list-search-toggle[aria-expanded="true"] .g-list-search-toggle__open {
+    display: none;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top:has(.g-list-search-toggle:is([aria-expanded="true"], a)) .search-box {
+    display: flex;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top:has(.g-list-search-toggle[aria-expanded="true"]) .g-list-filters {
+    display: none;
+  }
+
+  /* A search under way keeps its field, over the filters. */
+  .tablenav.top:has(a.g-list-search-toggle) > :is(.search-box, .g-list-search-toggle) {
+    order: -1;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .tablenav.top:has(a.g-list-search-toggle) .g-list-filters {
+    flex-basis: 100%;
+  }
+
+  /* Bulk actions */
+  body.enrove :is(#posts-filter, #pages-filter):not(:has(#the-list .check-column input:checked)) .tablenav .bulkactions,
+  body.enrove :is(#posts-filter, #pages-filter):has(#the-list .check-column input:checked) .tablenav.top > :not(.bulkactions) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 782px) {
+  .tablenav.top:has(.g-list-search-toggle[aria-expanded="true"]) .search-box,
+  :has(#the-list .check-column input:checked) > .tablenav.top .bulkactions {
+    animation: g-fade-in var(--g-dur-fade) var(--g-ease);
   }
 }
 
@@ -4931,8 +5070,107 @@ body.enrove .wp-list-table.table-view-list.posts thead th.column-modified {
   /* The stacked view labels each cell with its data-colname, and that rule
      catches the primary cell too — where the label lands on top of the folio
      title instead of beside it. The title needs no label. */
-  body.enrove .wp-list-table.table-view-list.posts tr:not(.inline-edit-row):not(.no-items) td.column-primary::before {
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr:not(.inline-edit-row):not(.no-items) td.column-primary::before {
     content: none;
+  }
+
+  /* Closed, a row is its title and a line about it. Open, its actions take that
+     line's place and its details follow, all from the title's edge. */
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) {
+    --g-row-start: 46px;
+    --g-row-label: 104px;
+  }
+
+  .g-row-summary {
+    display: block;
+    margin-top: 2px;
+    color: var(--g-text-muted);
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr .row-actions,
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr.is-expanded .g-row-summary {
+    display: none;
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr.is-expanded .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    position: static;
+    /* Under the row's arrow, which the cell keeps clear of. */
+    margin-block: 0;
+    margin-inline: 0 -40px;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  /* All six of a folio's, as two lines in columns. */
+  body.enrove .wp-list-table.table-view-list.posts tr.is-expanded .row-actions:has(.duplicate) {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr.is-expanded .row-actions :is(a, .button-link) {
+    padding: 8px 0;
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr:not(.inline-edit-row):not(.no-items) td.column-primary ~ td:not(.check-column) {
+    padding-inline: calc(var(--g-row-start) + var(--g-row-label)) 10px;
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr:not(.inline-edit-row):not(.no-items) td.column-primary ~ td:not(.check-column)::before {
+    left: auto;
+    inset-inline-start: var(--g-row-start);
+    width: calc(var(--g-row-label) - 8px);
+    color: var(--g-text-muted);
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr.is-expanded td:last-child {
+    padding-bottom: 12px !important;
+  }
+
+  /* Clipped, the cell cuts its checkbox and pulls the title in as the row opens. */
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tr.is-expanded .check-column {
+    overflow: visible;
+  }
+
+  /* Every checkbox on its title's line, the heading's too. */
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) .check-column {
+    box-sizing: border-box;
+    flex: 0 0 36px;
+    width: 36px;
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tbody .check-column {
+    padding-top: 6px;
+  }
+
+  body.enrove :is(#posts-filter, #pages-filter) .wp-list-table.widefat.table-view-list thead tr th.check-column {
+    padding: 12px 0 0 3px;
+  }
+
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) thead th.column-primary {
+    padding-inline-start: 3px;
+  }
+
+  /* The headings again, with nothing under them to head. */
+  body.enrove .wp-list-table.table-view-list:is(.posts, .pages) tfoot {
+    display: none;
+  }
+
+  /* The pager is one line: how many on one side, the buttons on the other. */
+  .tablenav.bottom .g-list-pager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    margin: 12px 0;
+  }
+
+  .tablenav.bottom .g-list-pager .displaying-num {
+    position: static;
+    padding: 0;
   }
 }
 

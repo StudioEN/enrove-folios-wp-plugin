@@ -2071,6 +2071,29 @@ jQuery(function () {
     })
   }
 
+  // A list's search on a phone: the icon opens the field in the toolbar's place,
+  // and is then the way back. enrove-main.css reads aria-expanded.
+  document.querySelectorAll('[data-enrove-search-toggle]').forEach(function (toggle) {
+    const box = document.getElementById(toggle.getAttribute('aria-controls'))
+    const field = box.querySelector('input[type="search"]')
+
+    function setOpen(isOpen) {
+      toggle.setAttribute('aria-expanded', String(isOpen))
+      const target = isOpen ? field : toggle
+      target.focus()
+    }
+
+    toggle.addEventListener('click', function () {
+      setOpen(toggle.getAttribute('aria-expanded') !== 'true')
+    })
+    field.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+        event.preventDefault()
+        setOpen(false)
+      }
+    })
+  })
+
   // What the sample content actually seeds is a sentence too long to sit beside
   // the submit, so it hangs off an info button instead. Initialised page-wide:
   // the Add New picker and the Themes screen's details dialog both render one

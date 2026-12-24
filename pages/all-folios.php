@@ -1212,6 +1212,19 @@ class All_Folios extends Page
 		$page_counts = (array) $results['page_counts'];
 		$total_items = (int) $results['total_items'];
 		$total_pages = (int) $results['total_pages'];
+
+		$statuses = array();
+		foreach ($status_counts as $status_key => $count) {
+			// As core's lists do: only the statuses there is something in.
+			if ($count > 0 || $status_key === 'all' || $status_key === $status) {
+				$statuses[$status_key] = array(
+					'label' => $this->get_status_label($status_key),
+					'count' => $count,
+					'url' => $this->build_page_url($this->get_view_args(array('post_status' => $status_key !== 'all' ? $status_key : null))),
+					'is_current' => $status_key === $status,
+				);
+			}
+		}
 		?>
 		<?php if (First_Run::should_offer()): ?>
 		<div class="g-all-folios__setup"><?php First_Run::display_panel(); ?></div>
@@ -1232,33 +1245,7 @@ class All_Folios extends Page
 			<?php wp_nonce_field('enrove_bulk_folios_action', '_enrove_bulk_nonce'); ?>
 			<?php Request::nonce_field(); ?>
 
-			<ul class="subsubsub">
-				<?php
-				// As core's lists do: only the statuses there is something in.
-				$status_counts = array_filter($status_counts, static function ($count, $key) use ($status) {
-					return $count > 0 || $key === 'all' || $key === $status;
-				}, ARRAY_FILTER_USE_BOTH);
-				$total_statuses = count($status_counts);
-				$status_index = 0;
-				foreach ($status_counts as $status_key => $count) {
-					$status_index++;
-					$is_active = $status_key === $status;
-					$status_url = $this->build_page_url($this->get_view_args(array('post_status' => $status_key !== 'all' ? $status_key : null)));
-					?>
-					<li class="<?php echo esc_attr($status_key); ?>">
-						<a href="<?php echo esc_url($status_url); ?>"
-							class="<?php echo esc_attr($is_active ? 'current' : ''); ?>">
-							<?php echo esc_html($this->get_status_label($status_key)); ?>
-							<span class="count">(<?php echo esc_html(number_format_i18n($count)); ?>)</span>
-						</a>
-						<?php if ($status_index < $total_statuses): ?>
-							|
-						<?php endif; ?>
-					</li>
-					<?php
-				}
-				?>
-			</ul>
+			<?php $this->print_status_links($statuses); ?>
 
 			<?php // Part of the All view, not of a search, a filter or a later page.
 			if ($status === 'all' && $search === '' && $paged === 1 && !$this->has_filter()): ?>
@@ -1271,11 +1258,9 @@ class All_Folios extends Page
 				<?php if ($posts) {
 					$this->display_bulk_actions('top', $bulk_actions);
 				}
-				$this->display_filters($status, $search);
-				$this->print_search_box(static::SEARCH_FORM, __('Search Folios', 'enrove-folios'), $search);
-				if ($posts) {
-					$this->display_page_links($total_items, $total_pages, $paged);
-				} ?>
+				$this->display_filters($status, $search, $statuses);
+				$this->print_search_box(static::SEARCH_FORM, __('Search Folios', 'enrove-folios'), $search, $this->build_page_url($this->get_view_args(array('s' => null))));
+				?>
 			</div>
 			<?php endif; ?>
 
@@ -1396,6 +1381,7 @@ class All_Folios extends Page
 											<?php echo esc_html($title !== '' ? $title : esc_html__('(no title)', 'enrove-folios')); ?>
 										<?php endif; ?>
 									</strong>
+									<?php $this->print_row_summary(array($this->get_post_status_display_label($post_status), get_the_modified_date('', $post_id))); ?>
 									<div class="row-actions">
 										<?php if ($can_edit): ?>
 										<span class="edit">
@@ -1518,13 +1504,13 @@ class All_Folios extends Page
 				<?php endif; ?>
 			</table>
 
-			<?php if (count($posts) > static::SHORT_LIST): ?>
 			<div class="tablenav bottom">
-				<?php $this->display_bulk_actions('bottom', $bulk_actions); ?>
-				<?php $this->display_page_links($total_items, $total_pages, $paged); ?>
+				<?php if (count($posts) > static::SHORT_LIST) {
+					$this->display_bulk_actions('bottom', $bulk_actions);
+				}
+				$this->print_pager($total_items, $total_pages, $paged, $this->build_page_url($this->get_view_args())); ?>
 				<br class="clear" />
 			</div>
-			<?php endif; ?>
 			<?php endif; ?>
 		</form>
 		<?php // Quick Edit's own form, after the list's as in core: a form cannot sit inside another, and its closing tag would end the list's before the bottom bar.
@@ -1548,54 +1534,54 @@ class All_Folios extends Page
 
 	/**
 	 * What the list is filtered by, or can be: the theme, which is chosen on
-	 * Enrove → Themes and only taken off here, and the collection tag.
+	 * Enrove → Themes and only taken off here, and the collection tag. On a phone
+	 * the statuses are here too.
+	 *
+	 * @param array[] $statuses See print_status_links().
 	 */
-	private function display_filters(string $status, string $search)
+	private function display_filters(string $status, string $search, array $statuses)
 	{
 		$theme_name = $this->get_theme_filter_name();
 		$choices = $this->get_collection_choices($status, $search);
-		if (!$choices && $theme_name === '') {
-			return;
-		}
-
 		$current = $this->get_current_collection_tags();
 		$current_names = array();
+		$items = array(array(
+			'label' => __('All collections', 'enrove-folios'),
+			'url' => $this->build_page_url($this->get_view_args(array('collection_tag' => null))),
+			'is_current' => true,
+		));
 		foreach ($choices as $choice) {
-			if (in_array($choice['term']->slug, $current, true)) {
+			$is_current = in_array($choice['term']->slug, $current, true);
+			if ($is_current) {
 				$current_names[] = $choice['term']->name;
+				$items[0]['is_current'] = false;
 			}
+			$items[] = array(
+				'label' => $choice['term']->name,
+				'count' => $choice['count'],
+				'url' => $this->build_page_url($this->get_view_args(array('collection_tag' => array($choice['term']->slug)))),
+				'is_current' => $is_current,
+			);
 		}
+		$value = implode(', ', $current_names);
 		?>
 				<div class="alignleft actions g-list-filters">
-					<?php if ($choices): ?>
-					<div class="g-list-filter" data-enrove-menu>
-						<button type="button" class="g-list-filter__control<?php echo $current_names ? ' is-active' : ''; ?>" data-enrove-menu-toggle
-							aria-haspopup="menu" aria-expanded="false" aria-controls="g-collection-filter-menu">
-							<span class="g-list-filter__text"><?php
-							echo $current_names
-								/* translators: %s: collection tag name */
-								? esc_html(sprintf(__('Collection: %s', 'enrove-folios'), implode(', ', $current_names)))
-								: esc_html__('All collections', 'enrove-folios');
-							?></span>
-							<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-						</button>
-						<div class="g-menu g-list-filter__menu" id="g-collection-filter-menu" role="menu" aria-label="<?php esc_attr_e('Filter by collection', 'enrove-folios'); ?>" hidden>
-							<a class="g-menu__item" role="menuitem" tabindex="-1" href="<?php echo esc_url($this->build_page_url($this->get_view_args(array('collection_tag' => null)))); ?>"
-								<?php echo $current_names ? '' : 'aria-current="true"'; ?>><?php esc_html_e('All collections', 'enrove-folios'); ?></a>
-							<?php foreach ($choices as $choice): ?>
-							<a class="g-menu__item" role="menuitem" tabindex="-1" href="<?php echo esc_url($this->build_page_url($this->get_view_args(array('collection_tag' => array($choice['term']->slug))))); ?>"
-								<?php echo in_array($choice['term']->slug, $current, true) ? 'aria-current="true"' : ''; ?>>
-								<span class="g-list-filter__name"><?php echo esc_html($choice['term']->name); ?></span>
-								<span class="g-list-filter__count"><?php echo esc_html(number_format_i18n($choice['count'])); ?></span>
-							</a>
-							<?php endforeach; ?>
-						</div>
-					</div>
-					<?php endif; ?>
+					<?php $this->print_status_filter($statuses); ?>
+					<?php if ($choices) {
+						$this->print_filter_menu(
+							'g-collection-filter-menu',
+							__('Filter by collection', 'enrove-folios'),
+							/* translators: %s: collection tag name */
+							$value !== '' ? sprintf(__('Collection: %s', 'enrove-folios'), $value) : __('All collections', 'enrove-folios'),
+							$value !== '' ? $value : __('Collections', 'enrove-folios'),
+							$value !== '',
+							$items
+						);
+					} ?>
 					<?php if ($theme_name !== ''): ?>
 					<a class="g-list-filter__control is-active" href="<?php echo esc_url($this->build_page_url($this->get_view_args(array('theme_id' => null, 'wp_theme' => null)))); ?>"
 						aria-label="<?php /* translators: %s: theme name */ echo esc_attr(sprintf(__('Theme: %s. Show folios on every theme', 'enrove-folios'), $theme_name)); ?>">
-						<span class="g-list-filter__text"><?php /* translators: %s: theme name */ echo esc_html(sprintf(__('Theme: %s', 'enrove-folios'), $theme_name)); ?></span>
+						<?php /* translators: %s: theme name */ $this->print_filter_text(sprintf(__('Theme: %s', 'enrove-folios'), $theme_name), $theme_name); ?>
 						<svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
 					</a>
 					<?php endif; ?>
@@ -1622,39 +1608,6 @@ class All_Folios extends Page
 					</select>
 					<input type="submit" id="doaction<?php echo esc_attr($suffix); ?>" class="button action"
 						value="<?php esc_attr_e('Apply', 'enrove-folios'); ?>" />
-				</div>
-		<?php
-	}
-
-	/** The number of folios, and the links to the list's other pages. */
-	private function display_page_links(int $total_items, int $total_pages, int $paged)
-	{
-		?>
-				<div class="tablenav-pages">
-					<span class="displaying-num">
-						<?php
-						printf(
-							/* translators: %s: number of items */
-							esc_html(_n('%s item', '%s items', $total_items, 'enrove-folios')),
-							esc_html(number_format_i18n($total_items))
-						);
-						?>
-					</span>
-					<?php if ($total_pages > 1): ?>
-						<span class="pagination-links">
-							<?php
-							echo wp_kses_post(implode(' ', (array) Request::paginate_links(array(
-								'base' => add_query_arg('paged', '%#%', $this->build_page_url($this->get_view_args())),
-								'format' => '',
-								'current' => $paged,
-								'total' => $total_pages,
-								'type' => 'array',
-								'prev_text' => '&lsaquo;',
-								'next_text' => '&rsaquo;',
-							))));
-							?>
-						</span>
-					<?php endif; ?>
 				</div>
 		<?php
 	}
