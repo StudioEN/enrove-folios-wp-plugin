@@ -25,7 +25,8 @@ function enrove_preview_add_folio( $title, $meta, $pages ) {
 		'post_type'   => 'enrove_folio',
 		'post_status' => 'publish',
 		'post_title'  => $title,
-		'meta_input'  => $meta + array( 'use_folio' => '1', 'show_logo' => '1' ),
+		// The examples have no logo, and a placeholder for one is not part of the show.
+		'meta_input'  => array( 'show_logo' => '0' ) + $meta + array( 'use_folio' => '1' ),
 	) ) );
 	foreach ( $pages as $index => $page ) {
 		// The sample photos are not on the site, so their blocks are left out.

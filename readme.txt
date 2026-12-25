@@ -148,10 +148,8 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 2. Look through the finished example before you create a draft, here a proposal.
 3. Customize a folio beside a live preview, here a landing page on a WordPress theme.
 4. A folio theme's own blocks in the page editor.
-5. The folio editor.
-6. A published page in the Enrove Proposal theme.
-7. Save a folio as a PDF, here a magazine.
-8. All your folios in one list.
+5. The WordPress themes installed on your site, and which ones folios may use.
+6. Settings, where you add your own fonts.
 
 == Changelog ==
 
@@ -160,6 +158,9 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 * Overview and All Folios are one screen, with the examples in a row above your folios.
 * All Folios is easier to use with many folios: choose how many to show per page in Screen Options, and filter by collection from one menu. It and a folio's Pages tab are laid out for a phone.
 * Customize offers the theme fonts and sample photos beside the folio, and one press downloads both.
+* A folio's **Feature image** now shows on its cover. A published folio that has one starts to show it, in its PDF too.
+* Deleting a folio permanently now deletes its pages with it, and All Folios asks first. A folio in the trash keeps its pages until WordPress empties the trash, after 30 days by default. That includes folios already in the trash.
+* A cover without a photo shows a picture in place of a gradient. People who can edit a folio also see where a missing logo would go; readers never do.
 * Choosing a WordPress theme for a folio allows it, if you may allow themes. You no longer visit the Themes screen first.
 * Security: WordPress's oEmbed address no longer gives out the titles and authors of pages in a private or password-protected folio.
 * Fixed: sample content showed broken images before the photos were downloaded, and magazine and newsletter pages made before then never got their featured images.
@@ -168,6 +169,9 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 * Fixed: searching, choosing a collection or duplicating a folio dropped the theme filter.
 * Fixed: closing the Add New dialog with Escape as it opened could leave the screen unresponsive.
 * Fixed: Enrove Magazine's text touched the left edge in windows from 1025 to 1247 pixels wide.
+* Fixed: on a site set to a time zone west of Greenwich, a proposal showed the day before the date chosen for it.
+* Fixed: Enrove eBook's cover image did not fit the window, and repeated in a large one.
+* Fixed: a pause while typing a collection tag made a tag from half its name.
 
 = 1.0 =
 * A folio can use a WordPress block theme installed on your site, while the site keeps its own. It shows its own name, logo and menu, and can have its own style, colors and fonts. Needs WordPress 6.6 or later, and an administrator chooses which themes folios may use.
@@ -238,7 +242,7 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 == Upgrade Notice ==
 
 = 1.1 =
-Security fix: page titles and authors in private or password-protected folios could be read through WordPress's oEmbed address. Also new: start from a finished example, a simpler All Folios that works on a phone, and fixes to bulk actions and sample images.
+Security fix: oEmbed gave out page titles and authors from private or password-protected folios. Deleting a folio now deletes its pages, and a folio's Feature image now shows on its cover. Also: start from a finished example, and All Folios works on a phone.
 
 = 1.0 =
 Security fixes for password-protected folios: saving one removed its password, and the REST API showed its details. Check your folio passwords on All Folios after updating. Also new: WordPress block themes for folios, a Customize tab with live preview, and your own fonts.

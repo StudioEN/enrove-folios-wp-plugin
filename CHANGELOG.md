@@ -1,35 +1,6 @@
 # Changelog
 
-## [Unreleased]
-
-### Changed
-
-- **Add New Folio** is beside the title of All Folios on every view, as **Add Page** is in the folio editor. A status, a search, a filter and later pages had no way to start a folio.
-- All Folios has a **Finish setup** button in its header while the theme fonts or sample photos are undecided, in place of a panel above the list. It is there before the first folio too, for a setup dialog closed without an answer. Once both choices are made it goes, and so does the **Fonts and photos** panel that stayed after a no. Both choices are changed on Settings, under Fonts and Imagery.
-- Deleting a folio permanently deletes its pages too, and All Folios asks first, naming each folio and how many pages it has. The pages used to stay in the database as drafts that no screen listed. A folio in the trash keeps its pages, and restoring it brings them back; WordPress empties the trash after 30 days, and the pages go with the folio then. Pages left behind by folios deleted before this are not touched.
-- A new folio opens on Setup, whatever it starts with, where its title, images and byline are. One made with sample content opened on Customize. The first time, a tip under the **Customize** tab says what is there, or that the theme's fonts and photos can be downloaded there. It goes for good with **Got it**, or once Customize has been opened.
-- The Pages tab in the folio editor shows how many pages the folio has, as **Pages (5)**. It counts every page but those in the trash, as All Folios does.
-- Pages is the last tab for every folio. A tab a folio theme adds for its own settings, such as Enrove Proposal's **Proposal**, comes before it.
-- A folio with no logo shows where one would go. A placeholder logo is on its cover, or in the header of a WordPress theme that has a place for one, until the folio is published, and in the Customize tab's preview after that. Only people who can edit the folio see it: never readers, and never in a PDF. **Include logo** turns it off. The **Logo** field on Setup shows it too, in place of a blue gradient, with a **Select logo** button, and has **Remove** only when there is a logo to remove.
-- A cover without a photo shows a picture, hills in haze, in place of a gradient, on Folio Starter, Enrove eBook, Enrove Magazine and Enrove Newsletter. The **Feature image** field shows the same one, and so does the page editor for a sample photo that is not downloaded. It ships with the plugin. Enrove Proposal, which leaves out its cover image when there is none, shows it to people editing the folio, as with the logo.
-
-### Fixed
-
-- A folio's **Feature image** is on its cover. Folio Starter, Enrove eBook and Enrove Newsletter saved the image and went on showing the theme's own, and Enrove Magazine showed only its pages' images; it now opens its slideshow with the folio's. A published folio with a feature image starts to show it, in its PDF too.
-- Enrove eBook fits its cover image to the window. It was drawn at its own size from the top left corner, and repeated in a window larger than the image.
-- A proposal's **Proposal** tab no longer disappears while Customize is open.
-- Changing a folio's theme to Enrove Proposal shows the **Proposal** tab as soon as the change is saved. It took another page load.
-- Pressing Enter on **Create “Newsletter”** in the collection tags menu makes a tag named Newsletter. The tag was named after the whole label, on Setup and in Quick Edit.
-- A pause while typing a collection tag no longer creates one from half its name. The folio saves once the tag is finished with a comma, chosen from the menu, or the field is left.
-- Pressing Enter on a tag in Quick Edit's menu adds it, and no longer saves and closes the row as well.
-- A proposal shows the date chosen on its Proposal tab. On a site set to a time zone west of Greenwich, the cover, the pages and the PDF showed the day before.
-- A folio or page saved with Quick Edit keeps its status and date under the title on a phone. The row came back without them until the screen was loaded again.
-- The **All Folios** heading can be translated.
-- Saving with Quick Edit no longer writes a PHP notice to the debug log on WordPress 5.9.
-- The checkbox that selects every folio or page lines up with the ones below it.
-- The buttons beside a screen's title are the size WordPress makes its own there. From WordPress 7.0 they were 40px tall, against 32px for **Add Post** on Posts.
-
-## [1.1] - 2026-12-24
+## [1.1] - 2026-12-25
 
 ### Security
 
@@ -37,14 +8,20 @@
 
 ### Changed
 
-- **A new user meets a finished example first.** With no folios yet, All Folios asks "What do you want to make?" and offers an ebook, a proposal, a landing page, a newsletter, a magazine, a microsite and a portfolio. Each opens its example over the whole screen: every page of it, with its menu working, and a panel on the right with what it is for and what it comes with. For a landing page or a microsite the panel also has the WordPress theme, and the preview follows the choice. The info button hides the panel to give the example the full width. Nothing is made until **Create draft** is pressed. The draft is the example just seen, and opens on Customize beside its live preview. Any folio made with sample content now opens there too, and an empty one still opens on Setup.
-- **Overview and All Folios are one screen**, All Folios, which the Enrove Folios menu item opens. **Start a new folio** is a row at its top: **Choose a theme** first, for a blank folio or one made from existing posts and pages, then the examples, each opening the same full-screen preview. The row scrolls, and **Show all** opens it out with a line about each, in place of the list until **Show less**. The change is animated, as is the one between folio themes and WordPress themes where a theme is chosen, whose dialog now stays the same size for both. Neither moves for someone who has asked their system for less motion. Every folio is listed below, the last updated first. The setup panel and the message after a reset are there too, and the old Overview address leads there.
+- **A new user meets a finished example first.** With no folios yet, All Folios asks "What do you want to make?" and offers an ebook, a proposal, a landing page, a newsletter, a magazine, a microsite and a portfolio. Each opens its example over the whole screen: every page of it, with its menu working, and a panel on the right with what it is for and what it comes with. For a landing page or a microsite the panel also has the WordPress theme, and the preview follows the choice. The info button hides the panel to give the example the full width. Nothing is made until **Create draft** is pressed. The draft is the example just seen. It opens on Setup, where its title, images and byline are, as every new folio does. The first time, a tip under the **Customize** tab says what is there, or that the theme's fonts and photos can be downloaded there. It goes for good with **Got it**, or once Customize has been opened.
+- **Overview and All Folios are one screen**, All Folios, which the Enrove Folios menu item opens. **Start a new folio** is a row at its top: **Choose a theme** first, for a blank folio or one made from existing posts and pages, then the examples, each opening the same full-screen preview. The row scrolls, and **Show all** opens it out with a line about each, in place of the list until **Show less**. The change is animated, as is the one between folio themes and WordPress themes where a theme is chosen, whose dialog now stays the same size for both. Neither moves for someone who has asked their system for less motion. **Add New Folio**, beside the title, opens the theme chooser from every view, as **Add Page** does in the folio editor. Every folio is listed below, the last updated first. The message after a reset is there too, and the old Overview address leads there.
 - All Folios shows its table only when it has folios to list. With none, or with every folio in the trash, it asks what to make, with a link to the trash. A search, filter or status with nothing in it says so in a line, with the way back, and only statuses with folios in them are offered. A folio's Pages tab does the same.
 - All Folios is easier to use with many folios. Screen Options has **Folios per page**. The collection tags are one menu, **All collections**, in place of a row of buttons: it has only the tags on folios in the view, each with how many it would list, and the button names the one chosen. That menu and the search are now in the bar on top of the table, with the bulk actions, and a folio's Pages tab has its search there too. The page links are under the table only, on both: the number of items, and buttons for the previous and next page around "1 of 2", with the first and last where there are more than two. The Start a new folio row belongs to the All view: a status, a search, a filter or a later page shows the list alone, with the status links where they were. A list of ten or fewer has its headings and bulk actions once.
 - All Folios and a folio's Pages tab are laid out for a phone. The bar above the list is one row: the statuses are a menu beside the collection tags, and the search is an icon that opens its field in the same row. The bulk actions take the row's place once something is ticked. A row is its title over its status and the date it was last updated, and its arrow opens its actions and details, lined up under the title. The page links under the list are one line, with buttons of a size to press. The Pages tab no longer scrolls sideways there, with "Page Name" printed over every title.
 - Customize offers the theme fonts and sample photos beside the folio they are missing from: one press downloads both, with a progress bar, and the preview shows them when they arrive. **Options** opens the dialog, to choose one or turn either down.
 - Choosing a WordPress theme for a folio allows it, for someone who may allow themes. Add New and Change theme list every installed block theme, rather than sending an administrator to the Themes screen first. Authors still see only the allowed ones.
 - The plugin's full name is now **Enrove Folios – Ebooks, Proposals, Microsites & Landing Pages**, in the plugin header and in `readme.txt`, and the readme leads with what a folio is for. In the directory's search on 2026-12-23, "ebook" and "landing page" did not find the plugin, whose name said neither.
+- All Folios has a **Finish setup** button in its header while the theme fonts or sample photos are undecided, in place of a panel above the list. It is there before the first folio too, for a setup dialog closed without an answer. Once both choices are made it goes, and so does the **Fonts and photos** panel that stayed after a no. Both choices are changed on Settings, under Fonts and Imagery.
+- Deleting a folio permanently deletes its pages too, and All Folios asks first, naming each folio and how many pages it has. The pages used to stay in the database as drafts that no screen listed. A folio in the trash keeps its pages, and restoring it brings them back; WordPress empties the trash after 30 days, and the pages go with the folio then. Pages left behind by folios deleted before this are not touched.
+- The Pages tab in the folio editor shows how many pages the folio has, as **Pages (5)**. It counts every page but those in the trash, as All Folios does.
+- Pages is the last tab for every folio. A tab a folio theme adds for its own settings, such as Enrove Proposal's **Proposal**, comes before it.
+- A folio with no logo shows where one would go. A placeholder logo is on its cover, or in the header of a WordPress theme that has a place for one, until the folio is published, and in the Customize tab's preview after that. Only people who can edit the folio see it: never readers, and never in a PDF. **Include logo** turns it off. The **Logo** field on Setup shows it too, in place of a blue gradient, with a **Select logo** button, and has **Remove** only when there is a logo to remove.
+- A cover without a photo shows a picture, hills in haze, in place of a gradient, on Folio Starter, Enrove eBook, Enrove Magazine and Enrove Newsletter. The **Feature image** field shows the same one, and so does the page editor for a sample photo that is not downloaded. It ships with the plugin. Enrove Proposal, which leaves out its cover image when there is none, shows it to people editing the folio, as with the logo.
 
 ### Added
 
@@ -53,7 +30,7 @@
 
 ### Fixed
 
-- Sample content no longer shows broken images before the photos are downloaded. A block whose photo is not on the site is left out of the page, with its credit, and the page editor shows a plain gradient in its place. Both fill in when the photos arrive.
+- Sample content no longer shows broken images before the photos are downloaded. A block whose photo is not on the site is left out of the page, with its credit, and the page editor shows a stand-in picture in its place. Both fill in when the photos arrive.
 - Magazine and newsletter pages made before the photos were downloaded now get their featured images once they are.
 - Moving every folio on the last page of All Folios to the trash no longer leaves an empty page. It shows the last page there is.
 - Opening a theme's folios from Enrove → Themes now says on All Folios which theme the list is filtered by, with a way to take the filter off. Searching, choosing a collection tag or duplicating a folio no longer drops it.
@@ -66,6 +43,18 @@
 - Enrove Magazine's pages have a margin on the left in windows from 1025 to 1247 pixels wide, such as a tablet held sideways. The text touched the edge.
 - Settings → Privacy and Settings → Reset say where the theme fonts and sample photos are offered now.
 - All Folios and the other Enrove screens no longer scroll when everything on them fits the window. WordPress keeps more space under a screen than its footer needs. Customize was always a little taller than its window, and now fits it.
+- A folio's **Feature image** is on its cover. Folio Starter, Enrove eBook and Enrove Newsletter saved the image and went on showing the theme's own, and Enrove Magazine showed only its pages' images; it now opens its slideshow with the folio's. A published folio with a feature image starts to show it, in its PDF too.
+- Enrove eBook fits its cover image to the window. It was drawn at its own size from the top left corner, and repeated in a window larger than the image.
+- A proposal's **Proposal** tab no longer disappears while Customize is open.
+- Changing a folio's theme to Enrove Proposal shows the **Proposal** tab as soon as the change is saved. It took another page load.
+- Pressing Enter on **Create “Newsletter”** in the collection tags menu makes a tag named Newsletter. The tag was named after the whole label, on Setup and in Quick Edit.
+- A pause while typing a collection tag no longer creates one from half its name. The folio saves once the tag is finished with a comma, chosen from the menu, or the field is left.
+- Pressing Enter on a tag in Quick Edit's menu adds it, and no longer saves and closes the row as well.
+- A proposal shows the date chosen on its Proposal tab. On a site set to a time zone west of Greenwich, the cover, the pages and the PDF showed the day before.
+- The **All Folios** heading can be translated.
+- Saving with Quick Edit no longer writes a PHP notice to the debug log on WordPress 5.9.
+- The checkbox that selects every folio or page lines up with the ones below it.
+- The buttons beside a screen's title are the size WordPress makes its own there. From WordPress 7.0 they were 40px tall, against 32px for **Add Post** on Posts.
 
 ## [1.0] - 2026-12-22
 
