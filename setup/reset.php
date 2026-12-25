@@ -125,10 +125,12 @@ class Reset
       }
     }
 
-    // Every administrator of this site is asked again. update_user_option()
-    // stores the flag under the site's table prefix, so that is the key.
+    // Every administrator of this site is asked again, and pointed to Customize
+    // again. update_user_option() stores each flag under the site's table prefix,
+    // so that is the key.
     global $wpdb;
     delete_metadata('user', 0, $wpdb->get_blog_prefix() . First_Run::PROMPTED_META, '', true);
+    delete_metadata('user', 0, $wpdb->get_blog_prefix() . \Enrove\Pages\Folio_Customize::TIP_META, '', true);
 
     $deleted = array('folios' => 0, 'pages' => 0, 'tags' => 0);
     if ($keep_content) {

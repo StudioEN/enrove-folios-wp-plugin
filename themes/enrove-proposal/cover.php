@@ -101,12 +101,10 @@ class Cover extends Base_Theme
       return '';
     }
 
-    $timestamp = strtotime($date);
-    if ($timestamp === false) {
-      return $date;
-    }
-
-    return (string) wp_date('F j, Y', $timestamp);
+    // A calendar date, read in the site's time zone. Read as UTC, it showed the
+    // day before on any site west of Greenwich.
+    $formatted = mysql2date('F j, Y', $date);
+    return $formatted !== false ? (string) $formatted : $date;
   }
 
   protected function get_client_name(): string
@@ -274,6 +272,12 @@ class Cover extends Base_Theme
     $proposal_color_scheme = ((string) ($this->proposal_meta['proposal_color_scheme'] ?? 'default') === 'dynamic') ? 'dynamic' : 'default';
     $palette_source_url = $this->get_palette_source_url();
     $cover_image_url = $palette_source_url;
+    // With no image the hero is left out, except while the folio is being put
+    // together. The palette is never taken from the stand-in.
+    $is_stand_in = $cover_image_url === '' && !$this->is_print_mode && \Enrove\Themes\Placeholders::is_for_editing((int) $this->id);
+    if ($is_stand_in) {
+      $cover_image_url = \Enrove\Themes\Placeholders::get_cover_url();
+    }
     ?>
     <div
       class="gp gp-cover g-folio__theme-cover"
@@ -379,6 +383,7 @@ class Cover extends Base_Theme
                 src="<?php echo esc_url($cover_image_url); ?>"
                 alt=""
                 class="gp-cover__hero-image"
+                <?php if ($is_stand_in) : ?>data-gp-stand-in<?php endif; ?>
                 crossorigin="anonymous"
               />
               <?php

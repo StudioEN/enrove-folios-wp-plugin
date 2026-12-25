@@ -64,7 +64,9 @@ class Module extends BaseModule
 		// Loaded ahead of enrove-main so window.enroveShowToast is defined before
 		// anything on the page reaches for it. Toggletips come first of all:
 		// the toast drain opens one for any outcome that names an anchor.
-		wp_enqueue_script('enrove-toggletip', $this->get_js_assets_url('enrove-toggletip'), [], ENROVE_VERSION, true);
+		$enrove_toggletip_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-toggletip.js';
+		$enrove_toggletip_js_version = file_exists($enrove_toggletip_js_path) ? (string) filemtime($enrove_toggletip_js_path) : ENROVE_VERSION;
+		wp_enqueue_script('enrove-toggletip', $this->get_js_assets_url('enrove-toggletip'), [], $enrove_toggletip_js_version, true);
 		// Versioned by filemtime like enrove-main, which calls enroveStatusToast():
 		// a cached older copy of this file would leave the folio save status mute.
 		$enrove_toast_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-toast.js';
@@ -96,6 +98,11 @@ class Module extends BaseModule
 			$enrove_start_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-start.js';
 			$enrove_start_js_version = file_exists($enrove_start_js_path) ? (string) filemtime($enrove_start_js_path) : ENROVE_VERSION;
 			wp_enqueue_script('enrove-start', $this->get_js_assets_url('enrove-start'), ['enrove-dialog'], $enrove_start_js_version, true);
+
+			// The question before folios are deleted for good.
+			$enrove_delete_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-delete.js';
+			$enrove_delete_js_version = file_exists($enrove_delete_js_path) ? (string) filemtime($enrove_delete_js_path) : ENROVE_VERSION;
+			wp_enqueue_script('enrove-delete', $this->get_js_assets_url('enrove-delete'), ['enrove-dialog'], $enrove_delete_js_version, true);
 		}
 
 		// The folio editor's previews: the Customize tab, and Setup's Theme card.
@@ -156,8 +163,7 @@ class Module extends BaseModule
 
 		// The stepped downloads: Download Fonts and Download Photos on Settings,
 		// and the first-run dialog below, which depends on it.
-		$offers_setup = \Enrove\Setup\First_Run::should_offer()
-			|| ($current_page === \Enrove\Pages\All_Folios::PAGE_ID && \Enrove\Setup\First_Run::should_offer_return());
+		$offers_setup = \Enrove\Setup\First_Run::should_offer();
 		if ($current_page === \Enrove\Pages\Settings::PAGE_ID || ($current_page !== '' && $offers_setup)) {
 			$enrove_download_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-download.js';
 			$enrove_download_js_version = file_exists($enrove_download_js_path) ? (string) filemtime($enrove_download_js_path) : ENROVE_VERSION;
@@ -169,16 +175,21 @@ class Module extends BaseModule
 			);
 		}
 
-		// First-run setup, on Enrove's own admin pages (not the block editor) while fonts or photos are undecided; and on
-		// All Folios, whose panel is the way back, while one is declined.
+		// First-run setup, on Enrove's own admin pages (not the block editor) while fonts or photos are undecided.
 		if ($current_page !== '' && $offers_setup) {
 			$enrove_setup_js_path = plugin_dir_path(dirname(__DIR__)) . 'assets/js/enrove-setup.js';
 			$enrove_setup_js_version = file_exists($enrove_setup_js_path) ? (string) filemtime($enrove_setup_js_path) : ENROVE_VERSION;
 			wp_enqueue_script('enrove-setup', $this->get_js_assets_url('enrove-setup'), ['enrove-dialog', 'enrove-toast', 'enrove-download'], $enrove_setup_js_version, true);
 
+			// Not over the Add New dialog that All Folios opens from a link, nor in
+			// the folio editor, whose Customize tab has its own offer. It waits for
+			// the next screen.
+			$auto_open = $current_page !== \Enrove\Pages\Folio::PAGE_ID
+				&& !Request::has('open_add_new')
+				&& \Enrove\Setup\First_Run::take_auto_open();
 			wp_add_inline_script(
 				'enrove-setup',
-				'window.ENROVE_SETUP = ' . wp_json_encode(\Enrove\Setup\First_Run::script_settings(), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
+				'window.ENROVE_SETUP = ' . wp_json_encode(\Enrove\Setup\First_Run::script_settings($auto_open), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
 				'before'
 			);
 			add_action('admin_footer', ['\Enrove\Setup\First_Run', 'render_dialog']);

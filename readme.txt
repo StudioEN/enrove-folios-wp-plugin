@@ -80,7 +80,7 @@ The developers choose these photos with the Pexels API (`api.pexels.com`), their
 2. Activate the plugin.
 3. Go to **Enrove Folios** and choose what you want to make: an ebook, a proposal, a landing page and more. Look through the finished example, then press **Create draft**.
 4. Write over the example, then press **Publish**.
-5. Optional: press **Download fonts and photos** on the example's Customize tab to see it in its own fonts, with its photos. You can also do this later from **Enrove Folios → Settings**, under Fonts and Imagery.
+5. Optional: press **Download fonts and photos** on the folio's **Customize** tab to see it in its own fonts, with its photos. You can also do this later from **Enrove Folios → Settings**, under Fonts and Imagery.
 
 == Frequently Asked Questions ==
 
@@ -159,7 +159,7 @@ Post in the plugin's support forum on WordPress.org, or email enrove@studioen.us
 * **Start from a finished example.** With no folios yet, the plugin asks what you want to make: an ebook, a proposal, a landing page, a newsletter, a magazine, a microsite or a portfolio. Each opens as a full-screen preview, and nothing is made until you press **Create draft**.
 * Overview and All Folios are one screen, with the examples in a row above your folios.
 * All Folios is easier to use with many folios: choose how many to show per page in Screen Options, and filter by collection from one menu. It and a folio's Pages tab are laid out for a phone.
-* The setup dialog no longer opens by itself. Customize offers the theme fonts and sample photos beside the folio, and one press downloads both.
+* Customize offers the theme fonts and sample photos beside the folio, and one press downloads both.
 * Choosing a WordPress theme for a folio allows it, if you may allow themes. You no longer visit the Themes screen first.
 * Security: WordPress's oEmbed address no longer gives out the titles and authors of pages in a private or password-protected folio.
 * Fixed: sample content showed broken images before the photos were downloaded, and magazine and newsletter pages made before then never got their featured images.

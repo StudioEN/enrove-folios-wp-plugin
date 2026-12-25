@@ -7,9 +7,9 @@
 //
 // Closing the dialog never cancels anything. A download already running keeps
 // going on this page, and the "Finish setup" entries ([data-enrove-setup-open])
-// bring the dialog back until every item is settled. A declined item shows its
-// choice again, "no" selected, so the dialog is also the way to download after
-// all; left as it is, it needs nothing doing.
+// bring the dialog back until every item is settled. While the other item is
+// undecided, a declined one shows its choice again, "no" selected; left as it
+// is, it needs nothing doing.
 (function () {
   var cfg = window.ENROVE_SETUP;
   var modal = document.getElementById('g-setup-modal');
@@ -267,10 +267,9 @@
       // Customize takes its own offer away and shows the folio again.
       document.dispatchEvent(new CustomEvent('enrove:setup-finished'));
 
-      // Nothing is left to finish, so the header buttons go. With an item
-      // still at "no", the panel stays: it is the way back to this dialog.
-      var gone = items.every(isReady) ? '[data-enrove-setup-entry]' : '.g-setup-entry[data-enrove-setup-entry]';
-      Array.prototype.forEach.call(document.querySelectorAll(gone), function (entry) {
+      // Nothing is left to finish, so the header button goes. Either choice
+      // is changed on Settings from here on.
+      Array.prototype.forEach.call(document.querySelectorAll('[data-enrove-setup-entry]'), function (entry) {
         entry.remove();
       });
 
@@ -328,4 +327,15 @@
     }
   });
   refreshActions();
+
+  if (cfg.autoOpen) {
+    // A beat after the screen paints, so it reads as the screen asking rather
+    // than as something in the way of it. Not over a dialog or an example
+    // opened in that beat, which lock the page's scrolling in one of two ways:
+    // Finish setup is in the header for afterwards.
+    window.setTimeout(function () {
+      if (document.body.classList.contains('g-modal-open') || document.body.style.overflow === 'hidden') return;
+      dialog.open();
+    }, 400);
+  }
 })();

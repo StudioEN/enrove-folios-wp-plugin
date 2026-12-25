@@ -410,7 +410,8 @@
       return;
     }
 
-    var sourceImage = document.querySelector('.gp-cover__hero-image, .gp-page__feature img');
+    // Not the stand-in an editor sees, or their colours would differ from a reader's.
+    var sourceImage = document.querySelector('.gp-cover__hero-image:not([data-gp-stand-in]), .gp-page__feature img');
     if (!sourceImage) {
       clearDynamicPalette();
       currentDominantColor = null;

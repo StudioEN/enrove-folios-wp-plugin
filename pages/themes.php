@@ -262,7 +262,7 @@ class Themes extends Page
 						</p>
 						<a href="<?php echo esc_url(ENROVE_URL . $relative); ?>"
 							download="<?php echo esc_attr($file_name); ?>"
-							class="button button-secondary g-page-header__icon-button g-tooltip-button g-docs__download"
+							class="button button-compact button-secondary g-page-header__icon-button g-tooltip-button g-docs__download"
 							aria-label="<?php echo esc_attr($download_label); ?>"
 							data-tooltip-text="<?php esc_attr_e('Download', 'enrove-folios'); ?>"
 							data-tooltip-keeps-label>

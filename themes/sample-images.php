@@ -16,8 +16,8 @@ if (!defined('ABSPATH')) {
  *
  * - on the page, a block showing a photo that is not here is left out, credit
  *   and all, rather than printed as a broken image;
- * - in the block editor, where the block has to stay, a plain gradient stands
- *   in for the photo (assets/js/enrove-sample-photos.js), and nothing about it
+ * - in the block editor, where the block has to stay, the cover's stand-in
+ *   takes the photo's place (assets/js/enrove-sample-photos.js), and nothing about it
  *   is saved;
  * - a page's featured image, which must be in the Media Library, is noted on
  *   the page and attached once the photos are downloaded.
@@ -106,7 +106,7 @@ class Sample_Images
       'enrove-sample-photos',
       'window.ENROVE_SAMPLE_PHOTOS = ' . wp_json_encode(array(
         'folder' => '/' . Library::UPLOAD_SUBDIR . '/',
-        'standIn' => ENROVE_URL . 'assets/images/photo-stand-in.svg',
+        'standIn' => Placeholders::get_cover_url(),
       ), JSON_HEX_TAG | JSON_HEX_AMP) . ';',
       'before'
     );

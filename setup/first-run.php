@@ -14,23 +14,20 @@ if (!defined('ABSPATH')) {
  *
  * A site installed from WordPress.org starts with neither (Font_Library and
  * \Enrove\Pexels\Library say why), and nothing about a folio says so: the fonts
- * fall back to system ones and the covers to a gradient, quietly. Left to the
+ * fall back to system ones and the covers to one stand-in picture, quietly. Left to the
  * Settings tabs, most people would never find out, and would take the themes
  * for plainer than they are.
  *
- * So the Customize tab offers them beside the folio they are missing from
- * (display_offer()), where one press downloads both and the preview shows what
- * they do. Nothing opens by itself: a new user meets a finished example first
- * (Pages\Start), and this question once there is something to judge it by.
+ * So a dialog asks, by itself, the first time each administrator opens an Enrove
+ * screen, and again after a reset (take_auto_open()). Each item is a choice with
+ * a real "no" — system fonts instead of Google's, a stand-in picture instead of photos —
+ * and an answer either way settles that item. Closed without an answer, it stays
+ * behind a "Finish setup" button in the screens' headers until both items are
+ * settled. After that a choice is changed on Settings.
  *
- * The dialog is the longer form, with each item a choice with a real "no" —
- * system fonts instead of Google's, gradients instead of photos — and an answer
- * either way settles that item. The offer, a panel on All Folios and a "Finish
- * setup" button in the other screens' headers open it until both items are
- * settled. A "no" is not final either: while an item is
- * declined, a quieter panel on All Folios (no header button, so a choice made
- * on purpose is not nagged about) opens the same dialog with that choice
- * selected, to download after all.
+ * The Customize tab offers the same downloads beside the folio they are missing
+ * from (display_offer()), where one press fetches both and the preview shows
+ * what they do.
  *
  * The downloads run as a series of short requests from the dialog rather than
  * one long one, so a slow host shows progress instead of timing out, and a
@@ -41,8 +38,8 @@ if (!defined('ABSPATH')) {
 class First_Run
 {
   /**
-   * User option of versions before 1.1, whose dialog opened by itself once for
-   * each administrator. Nothing sets it now; Reset still clears it.
+   * User option set once the dialog has opened by itself for an administrator.
+   * Reset clears it, so everyone is asked again.
    */
   const PROMPTED_META = 'enrove_setup_prompted';
 
@@ -197,30 +194,6 @@ class First_Run
     return current_user_can('manage_options') && static::needs_attention();
   }
 
-  /**
-   * The items the administrator turned down.
-   *
-   * @return string[] 'fonts', 'photos', or both.
-   */
-  public static function declined_items(): array
-  {
-    return array_keys(array_filter(static::status(), static function ($item) {
-      return $item['state'] === 'declined';
-    }));
-  }
-
-  /**
-   * Whether the way back to the dialog is offered: nothing is left undecided,
-   * but something was declined, and can still be downloaded or switched back
-   * to.
-   *
-   * @return bool
-   */
-  public static function should_offer_return(): bool
-  {
-    return current_user_can('manage_options') && !static::needs_attention() && static::declined_items() !== array();
-  }
-
   // ── Requests ───────────────────────────────────────────────────────────
 
   /**
@@ -310,6 +283,25 @@ class First_Run
   // ── Screen ─────────────────────────────────────────────────────────────
 
   /**
+   * Whether the dialog should open by itself on this request: the first
+   * Enrove screen this administrator opens, and only once. Reading it marks
+   * it done, so a reload or the next screen does not ask again.
+   *
+   * @return bool
+   */
+  public static function take_auto_open(): bool
+  {
+    $user_id = get_current_user_id();
+    if ($user_id <= 0 || get_user_option(self::PROMPTED_META, $user_id)) {
+      return false;
+    }
+
+    update_user_option($user_id, self::PROMPTED_META, 1);
+
+    return true;
+  }
+
+  /**
    * Config for assets/js/enrove-download.js, which runs the steps for this
    * dialog and for Download Fonts and Download Photos on Settings.
    *
@@ -343,11 +335,13 @@ class First_Run
   /**
    * Config for assets/js/enrove-setup.js.
    *
+   * @param bool $auto_open
    * @return array
    */
-  public static function script_settings(): array
+  public static function script_settings(bool $auto_open): array
   {
     return array(
+      'autoOpen' => $auto_open,
       'i18n' => array(
         /* translators: 1: files downloaded so far, 2: files in total. */
         'progress' => __('%1$s of %2$s', 'enrove-folios'),
@@ -373,26 +367,15 @@ class First_Run
   }
 
   /**
-   * The copy that says what an administrator is missing, for the
-   * panel: names only the items still unsettled.
+   * The status() entries whose files the Customize tab offers to download.
    *
-   * @return string
+   * @return array[]
    */
-  private static function summary(): string
+  public static function get_offered_items(): array
   {
-    $status = static::status();
-    $fonts = in_array($status['fonts']['state'], array('pending', 'partial'), true);
-    $photos = in_array($status['photos']['state'], array('pending', 'partial'), true);
-
-    if ($fonts && $photos) {
-      return __('The theme fonts and sample photos are not on this site yet, so folios use system fonts and gradient covers for now.', 'enrove-folios');
-    }
-
-    if ($fonts) {
-      return __('The theme fonts are not on this site yet, so folios use system fonts for now.', 'enrove-folios');
-    }
-
-    return __('The sample photos are not on this site yet, so folio covers use gradients for now.', 'enrove-folios');
+    return array_filter(static::status(), static function ($item) {
+      return in_array($item['state'], array('pending', 'partial'), true);
+    });
   }
 
   /**
@@ -403,10 +386,7 @@ class First_Run
    */
   public static function display_offer(): void
   {
-    $status = static::status();
-    $items = array_filter($status, static function ($item) {
-      return in_array($item['state'], array('pending', 'partial'), true);
-    });
+    $items = static::get_offered_items();
 
     if (count($items) === 2) {
       $title = __('Fonts and photos', 'enrove-folios');
@@ -444,73 +424,6 @@ class First_Run
   }
 
   /**
-   * The panel on All Folios that stands in for the dialog once it has been closed.
-   * A standing condition, so it is inline and stays until the items are
-   * settled, rather than a toast or a dismissible notice.
-   */
-  public static function display_panel(): void
-  {
-    ?>
-<section class="g-setup-panel" data-enrove-setup-entry aria-labelledby="g-setup-panel-title">
-  <div class="g-setup-panel__text">
-    <h2 id="g-setup-panel-title" class="g-setup-panel__title"><?php esc_html_e('Finish setting up', 'enrove-folios'); ?></h2>
-    <p class="g-setup-panel__desc"><?php echo esc_html(static::summary()); ?></p>
-  </div>
-  <button type="button" class="button button-primary" data-enrove-setup-open aria-haspopup="dialog">
-    <?php esc_html_e('Set up fonts and photos', 'enrove-folios'); ?>
-  </button>
-</section>
-<?php
-  }
-
-  /**
-   * The panel on All Folios once everything is decided but something was declined:
-   * says what folios use instead, and opens the dialog to download after all.
-   * Quieter than the setup panel, and only here, since the choice was made.
-   */
-  public static function display_return_panel(): void
-  {
-    $status = static::status();
-    $declined = static::declined_items();
-    $fonts_here = static::is_on_site($status['fonts']);
-    $photos_here = static::is_on_site($status['photos']);
-
-    if (count($declined) === 2) {
-      if ($fonts_here && $photos_here) {
-        $desc = __('Folios use system fonts and gradient covers. The theme fonts and photos are on this site, so you can switch back to them at any time.', 'enrove-folios');
-      } elseif ($fonts_here) {
-        $desc = __('Folios use system fonts and gradient covers. You can switch back to the theme fonts, which are on this site, or download the photos at any time.', 'enrove-folios');
-      } elseif ($photos_here) {
-        $desc = __('Folios use system fonts and gradient covers. You can download the theme fonts, or switch back to the photos, which are on this site, at any time.', 'enrove-folios');
-      } else {
-        $desc = __('Folios use system fonts and gradient covers. You can download the theme fonts and photos at any time.', 'enrove-folios');
-      }
-      $button = __('Set up fonts and photos', 'enrove-folios');
-    } elseif ($declined === array('fonts')) {
-      $desc = $fonts_here
-        ? __('Folios use system fonts. The theme fonts are on this site, so you can switch back to them at any time.', 'enrove-folios')
-        : __('Folios use system fonts. You can download the theme fonts at any time.', 'enrove-folios');
-      $button = __('Set up fonts', 'enrove-folios');
-    } else {
-      $desc = $photos_here
-        ? __('Folio covers use gradients. The photos are on this site, so you can switch back to them at any time.', 'enrove-folios')
-        : __('Folio covers use gradients. You can download the sample photos at any time.', 'enrove-folios');
-      $button = __('Set up photos', 'enrove-folios');
-    }
-    ?>
-<section class="g-setup-panel g-setup-panel--quiet" data-enrove-setup-entry aria-labelledby="g-setup-panel-title">
-  <div class="g-setup-panel__text">
-    <h2 id="g-setup-panel-title" class="g-setup-panel__title"><?php esc_html_e('Fonts and photos', 'enrove-folios'); ?></h2>
-    <p class="g-setup-panel__desc"><?php echo esc_html($desc); ?></p>
-  </div>
-  <button type="button" class="button button-secondary" data-enrove-setup-open aria-haspopup="dialog">
-    <?php echo esc_html($button); ?>
-  </button>
-</section>
-<?php
-  }
-
-  /**
    * Whether every file of an item is on this site, whatever was chosen.
    *
    * @param array $item An entry from status().
@@ -522,12 +435,13 @@ class First_Run
   }
 
   /**
-   * The header button that brings the dialog back on screens with no panel.
+   * The header button that opens the dialog, until both choices are made. After
+   * that they are changed on Settings, under Fonts and Imagery.
    */
   public static function display_header_entry(): void
   {
     ?>
-<button type="button" class="button button-secondary g-setup-entry" data-enrove-setup-open data-enrove-setup-entry aria-haspopup="dialog">
+<button type="button" class="button button-compact button-secondary g-setup-entry" data-enrove-setup-open data-enrove-setup-entry aria-haspopup="dialog">
   <span class="g-setup-entry__dot" aria-hidden="true"></span>
   <?php esc_html_e('Finish setup', 'enrove-folios'); ?>
 </button>
@@ -536,8 +450,7 @@ class First_Run
 
   /**
    * The dialog. Printed in the admin footer of every Enrove screen while
-   * something is undecided, and of All Folios while something is declined, so
-   * every entry point opens the same one.
+   * something is undecided, so every entry point opens the same one.
    *
    * Both items are always shown. One that is already on this site —
    * downloaded, or carried in this copy of the plugin — says so in place of its
@@ -559,7 +472,7 @@ class First_Run
   <div class="g-theme-details__backdrop" data-enrove-setup-close></div>
   <div class="g-theme-details__dialog g-setup__dialog" tabindex="-1">
     <div class="g-theme-details__header">
-      <h2 id="g-setup-title" class="g-theme-details__title"><?php echo static::needs_attention() ? esc_html__('Finish setting up Enrove Folios', 'enrove-folios') : esc_html__('Fonts and photos', 'enrove-folios'); ?></h2>
+      <h2 id="g-setup-title" class="g-theme-details__title"><?php esc_html_e('Finish setting up Enrove Folios', 'enrove-folios'); ?></h2>
       <button type="button" class="g-theme-details__close" data-enrove-setup-close
         aria-label="<?php esc_attr_e('Close', 'enrove-folios'); ?>">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -612,15 +525,15 @@ class First_Run
         ),
         'download' => static::is_on_site($photos) ? __('Use the photos', 'enrove-folios') : __('Download from Pexels', 'enrove-folios'),
         'download_hint' => static::is_on_site($photos) ? __('Already on this site. Nothing is downloaded.', 'enrove-folios') : __('Photo covers, and sample folios with their pictures.', 'enrove-folios'),
-        'decline' => __('Use gradient covers', 'enrove-folios'),
-        'decline_hint' => __('A soft gradient in the theme’s colours until you add your own image.', 'enrove-folios'),
+        'decline' => __('Use a placeholder image', 'enrove-folios'),
+        'decline_hint' => __('One neutral picture on covers, included with the plugin.', 'enrove-folios'),
         'bar_label' => __('Photos downloaded', 'enrove-folios'),
         'ready' => $photos_bundled
           ? __('Included with this copy of the plugin. Nothing to download.', 'enrove-folios')
           : ($photos['state'] === 'declined' && static::is_on_site($photos)
             ? __('Covers and sample folios use the photos.', 'enrove-folios')
             : __('Downloaded. Covers and sample folios use the photos.', 'enrove-folios')),
-        'declined' => __('Using gradient covers. You can download the photos later in Settings → Imagery.', 'enrove-folios'),
+        'declined' => __('Using the placeholder image. You can download the photos later in Settings → Imagery.', 'enrove-folios'),
       ));
       ?>
 

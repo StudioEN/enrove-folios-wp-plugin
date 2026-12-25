@@ -7,7 +7,6 @@ use Enrove\Menu\All_Folios_Menu_Item;
 use Enrove\Menu\Menu_Manager;
 use Enrove\Pages\Overview;
 use Enrove\Pages\Page;
-use Enrove\Setup\First_Run;
 use Enrove\Themes\Themes_Manager;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
@@ -39,7 +38,7 @@ class All_Folios extends Page
 
 	public function get_title()
 	{
-		return 'All Folios';
+		return esc_html__('All Folios', 'enrove-folios');
 	}
 
 	public function create_tabs()
@@ -47,14 +46,20 @@ class All_Folios extends Page
 		return array();
 	}
 
-	/** This screen has a panel for it instead. */
-	protected function shows_setup_entry()
-	{
-		return false;
-	}
-
 	public function __construct()
 	{
+		// As Add Page is in the folio editor, and on every view: the row that
+		// starts a folio is on the first page of All only.
+		$this->left_button_items = array(
+			array(
+				'text' => __('Add New Folio', 'enrove-folios'),
+				'type' => '',
+				'action' => 'enrove_open_add_new',
+				'button_type' => 'button',
+				'attrs' => array('data-enrove-open-add-new' => '1', 'aria-haspopup' => 'dialog'),
+			),
+		);
+
 		add_action('enrove/menu/register', function (Menu_Manager $menu) {
 			$menu->register(static::PAGE_ID, new All_Folios_Menu_Item($this));
 		}, Overview::MENU_PRIORITY + 20);
@@ -511,7 +516,7 @@ class All_Folios extends Page
 		return $query;
 	}
 
-	private function get_page_counts_for_folio_ids($folio_ids)
+	private function get_page_counts_for_folio_ids($folio_ids, $statuses = array('publish', 'draft', 'pending', 'private', 'future'))
 	{
 		global $wpdb;
 
@@ -520,7 +525,7 @@ class All_Folios extends Page
 			return array();
 		}
 
-		// One %d placeholder per folio ID, so every value goes through prepare().
+		// One placeholder per status and folio ID, so every value goes through prepare().
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- A GROUP BY page count for one screen of folios, which no WP API provides; it must reflect pages added a moment ago.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -531,12 +536,12 @@ class All_Folios extends Page
 			FROM {$wpdb->posts} p
 			INNER JOIN {$wpdb->postmeta} pm ON pm.post_id = p.ID
 			WHERE p.post_type = %s
-				AND p.post_status IN ('publish','draft','pending','private','future')
+				AND p.post_status IN (" . implode(',', array_fill(0, count($statuses), '%s')) . ")
 				AND pm.meta_key = %s
 				AND CAST(pm.meta_value AS UNSIGNED) IN (" . implode(',', array_fill(0, count($ids), '%d')) . ")
 			GROUP BY pm.meta_value
 		",
-				array_merge(array('enrove_folio_page', 'folio_id'), $ids)
+				array_merge(array('enrove_folio_page'), $statuses, array('folio_id'), $ids)
 			)
 		);
 
@@ -653,10 +658,10 @@ class All_Folios extends Page
 			);
 		}
 
-		return array(
-			'duplicate' => esc_html__('Duplicate', 'enrove-folios'),
-			'trash' => esc_html__('Move to Trash', 'enrove-folios'),
-		);
+		// With the trash turned off (EMPTY_TRASH_DAYS), as on core's lists.
+		return array('duplicate' => esc_html__('Duplicate', 'enrove-folios')) + (EMPTY_TRASH_DAYS
+			? array('trash' => esc_html__('Move to Trash', 'enrove-folios'))
+			: array('delete' => esc_html__('Delete Permanently', 'enrove-folios')));
 	}
 
 	private function process_bulk_action($status, $search, $orderby, $order, $paged)
@@ -1226,9 +1231,6 @@ class All_Folios extends Page
 			}
 		}
 		?>
-		<?php if (First_Run::should_offer()): ?>
-		<div class="g-all-folios__setup"><?php First_Run::display_panel(); ?></div>
-		<?php endif; ?>
 		<h2 class="screen-reader-text"><?php esc_html_e('Folios list', 'enrove-folios'); ?></h2>
 		<?php $this->print_search_form(static::SEARCH_FORM, $this->get_view_args(array('s' => null))); ?>
 		<form id="posts-filter" method="get">
@@ -1273,12 +1275,12 @@ class All_Folios extends Page
 			<table class="wp-list-table widefat striped table-view-list posts">
 				<thead>
 					<tr>
-						<th scope="col" id="cb"
+						<td id="cb"
 							class="<?php echo esc_attr($this->column_classes('cb', $hidden_columns, 'manage-column check-column')); ?>">
 							<label class="screen-reader-text"
 								for="cb-select-all-1"><?php esc_html_e('Select all folios', 'enrove-folios'); ?></label>
 							<input id="cb-select-all-1" type="checkbox" />
-						</th>
+						</td>
 						<th scope="col" id="title"
 							class="<?php echo esc_attr($this->column_classes('title', $hidden_columns, 'manage-column column-primary ' . ($orderby === 'title' ? 'sorted ' . strtolower($order) : 'sortable desc'))); ?>">
 							<a
@@ -1427,7 +1429,7 @@ class All_Folios extends Page
 										<?php elseif ($can_delete): ?>
 											<span class="trash">
 												<a class="submitdelete"
-													href="<?php echo esc_url(get_delete_post_link($post_id)); ?>"><?php esc_html_e('Trash', 'enrove-folios'); ?></a>
+													href="<?php echo esc_url(get_delete_post_link($post_id)); ?>"><?php echo EMPTY_TRASH_DAYS ? esc_html__('Trash', 'enrove-folios') : esc_html__('Delete Permanently', 'enrove-folios'); ?></a>
 											</span>
 										<?php endif; ?>
 									</div>
@@ -1526,11 +1528,12 @@ class All_Folios extends Page
 				wp_reset_postdata();
 			}
 		} ?>
-		<?php // Already answered with a no, so it waits under what the screen is for.
-		if (First_Run::should_offer_return()) {
-			First_Run::display_return_panel();
-		} ?>
-		<?php $this->display_add_new_modal(); ?>
+		<?php
+		if ($posts && ($status === 'trash' || !EMPTY_TRASH_DAYS)) {
+			$this->display_delete_dialog($posts, $page_counts);
+		}
+		$this->display_add_new_modal();
+		?>
 		<?php
 	}
 
@@ -1642,6 +1645,72 @@ class All_Folios extends Page
 		<div class="g-all-folios__none">
 			<p><?php echo esc_html($message); ?></p>
 			<a href="<?php echo esc_url($url); ?>"><?php echo esc_html($link); ?></a>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The question before folios are deleted for good, whose pages go with
+	 * them. enrove-delete.js opens it from a row's Delete Permanently and from
+	 * the bulk action, and lists the folios it is about.
+	 *
+	 * @param \WP_Post[] $posts       The folios on this screen.
+	 * @param int[]       $page_counts Pages outside the trash, by folio ID.
+	 */
+	private function display_delete_dialog(array $posts, array $page_counts)
+	{
+		$trashed_counts = $this->get_page_counts_for_folio_ids(wp_list_pluck($posts, 'ID'), array('trash'));
+		$folios = array();
+		foreach ($posts as $post) {
+			if (!current_user_can('delete_post', $post->ID)) {
+				continue;
+			}
+			$trashed = (int) ($trashed_counts[$post->ID] ?? 0);
+			$count = (int) ($page_counts[$post->ID] ?? 0) + $trashed;
+			/* translators: %s: number of pages. */
+			$pages = sprintf(_n('%s page', '%s pages', $count, 'enrove-folios'), number_format_i18n($count));
+			if ($trashed > 0) {
+				/* translators: 1: number of pages, such as "5 pages", 2: how many of them are in the trash. */
+				$pages = sprintf(__('%1$s, %2$s in the trash', 'enrove-folios'), $pages, number_format_i18n($trashed));
+			}
+			$title = html_entity_decode(wp_strip_all_tags(get_the_title($post)), ENT_QUOTES, 'UTF-8');
+			$folios[$post->ID] = array(
+				'title' => $title !== '' ? $title : __('(no title)', 'enrove-folios'),
+				'pages' => $pages,
+			);
+		}
+		?>
+		<div id="g-delete-modal" class="g-theme-details g-delete" role="dialog" aria-modal="true"
+			aria-labelledby="g-delete-title" aria-describedby="g-delete-desc" hidden
+			data-folios="<?php echo esc_attr((string) wp_json_encode($folios)); ?>">
+			<div class="g-theme-details__backdrop" data-enrove-delete-close></div>
+			<div class="g-theme-details__dialog g-delete__dialog" tabindex="-1">
+				<div class="g-theme-details__header">
+					<h2 id="g-delete-title" class="g-theme-details__title"
+						data-one="<?php esc_attr_e('Delete this folio permanently?', 'enrove-folios'); ?>"
+						data-many="<?php esc_attr_e('Delete these folios permanently?', 'enrove-folios'); ?>"></h2>
+					<button type="button" class="g-theme-details__close" data-enrove-delete-close
+						aria-label="<?php esc_attr_e('Close', 'enrove-folios'); ?>">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M2 2l12 12M14 2L2 14" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
+						</svg>
+					</button>
+				</div>
+				<div id="g-delete-desc" class="g-theme-details__body g-dialog-confirm">
+					<ul class="g-delete__list" data-enrove-delete-list></ul>
+					<div class="g-dialog-confirm__notice g-dialog-confirm__notice--danger">
+						<p data-enrove-delete-warning
+							data-one="<?php esc_attr_e('The folio and its pages are deleted for good. This can’t be undone.', 'enrove-folios'); ?>"
+							data-many="<?php esc_attr_e('The folios and their pages are deleted for good. This can’t be undone.', 'enrove-folios'); ?>"></p>
+					</div>
+				</div>
+				<div class="g-theme-details__footer">
+					<button type="button" class="button button-secondary" data-enrove-delete-close><?php esc_html_e('Cancel', 'enrove-folios'); ?></button>
+					<button type="button" class="button g-dialog-confirm__destroy" data-enrove-delete-go
+						data-label="<?php esc_attr_e('Delete permanently', 'enrove-folios'); ?>"
+						data-label-busy="<?php esc_attr_e('Deleting…', 'enrove-folios'); ?>"><?php esc_html_e('Delete permanently', 'enrove-folios'); ?></button>
+				</div>
+			</div>
 		</div>
 		<?php
 	}

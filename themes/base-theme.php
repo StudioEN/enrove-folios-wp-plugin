@@ -1034,6 +1034,11 @@ abstract class Base_Theme extends Assets
 
       $folio_id = $this->get_folio_id_for_customization();
       if ($folio_id > 0) {
+        $chosen_cover_url = $this->get_chosen_cover_url($folio_id);
+        if ($chosen_cover_url !== '') {
+          $this->theme_cover_url = $chosen_cover_url;
+        }
+
         $show_logo_meta = get_post_meta($folio_id, 'show_logo', true);
         $this->show_logo = !in_array((string) $show_logo_meta, array('0', 'false', 'off', 'no'), true);
 
@@ -1044,6 +1049,11 @@ abstract class Base_Theme extends Assets
             $this->theme_logo_url = $custom_logo_url;
           }
         }
+
+        // Where the logo would go, for whoever is putting the folio together.
+        if ($this->theme_logo_url === '' && !$this->is_print_mode && Placeholders::is_for_editing($folio_id)) {
+          $this->theme_logo_url = Placeholders::get_logo_url();
+        }
       }
 
       if (!$this->show_logo) {
@@ -1052,22 +1062,27 @@ abstract class Base_Theme extends Assets
     }
   }
 
+  /** The folio's own Feature image, or '' when none is chosen or its file is gone. */
+  protected function get_chosen_cover_url(int $folio_id): string
+  {
+    return $folio_id > 0 ? (string) get_the_post_thumbnail_url($folio_id, 'full') : '';
+  }
+
   /**
-   * The inline style that paints the theme's cover photo, or '' when there is
-   * no photo (see resolve_cover_url()). Pair it with get_cover_fallback_class()
-   * on the same element, so an empty cover shows a gradient, not a blank pane.
+   * The inline style that paints the cover's photo, the folio's own or else the
+   * theme's, or '' when there is neither (see resolve_cover_url()). Pair it
+   * with get_cover_fallback_class() on the same element, so an empty cover shows
+   * a stand-in, not a blank pane.
    *
-   * @param string $property 'background-image', or 'background' for a theme
-   *                         that has always used the shorthand.
    * @return string Unescaped CSS; echo it through esc_attr().
    */
-  protected function get_cover_background_style(string $property = 'background-image'): string
+  protected function get_cover_background_style(): string
   {
     if ((string) $this->theme_cover_url === '') {
       return '';
     }
 
-    return $property . ': url(' . esc_url($this->theme_cover_url) . ')';
+    return 'background-image: url(' . esc_url($this->theme_cover_url) . ')';
   }
 
   /**

@@ -19,7 +19,9 @@ class List_Table extends \WP_List_Table
 
 		parent::__construct(array(
 			'plural' => 'posts',
-			'screen' => get_current_screen()
+			// There is none during Quick Edit's save. Left to find one itself, WordPress
+			// 5.9 reads a global an Ajax request never sets, and logs a notice.
+			'screen' => get_current_screen() ?: 'enrove-quick-edit',
 		));
 
 		$this->page = $page;
@@ -193,6 +195,12 @@ class List_Table extends \WP_List_Table
 		// $data is the data-colname="…" attribute WP_List_Table::single_row_columns() builds.
 		echo '<td class="' . esc_attr($classes) . ' page-title" ' . wp_kses_one_attr($data, 'td') . '>';
 		$this->column_title($post);
+		// All a closed row shows on a phone besides its title. This is the row Quick
+		// Edit puts back, so it carries what All Folios and the Pages tab print.
+		$status = (string) get_post_status($post);
+		$status_object = get_post_status_object($status);
+		$status_label = $status_object && !empty($status_object->label) ? (string) $status_object->label : ucfirst($status);
+		echo '<div class="g-row-summary">' . esc_html($status_label . ' · ' . get_the_modified_date('', $post)) . '</div>';
 		// Row actions pass through core's row-action filters, so other plugins' links arrive here too.
 		echo wp_kses_post($this->handle_row_actions($post, 'title', $primary));
 		echo '</td>';

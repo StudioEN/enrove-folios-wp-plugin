@@ -287,7 +287,9 @@ call `Utils::get_folio_base_slug()`.
 | `$is_preview_mode` | `true` only under the theme-picker preview |
 
 `$author` respects the `show_byline` and `byline` folio meta. `$theme_logo_url` respects `show_logo`
-and a custom `logo_id` attachment override.
+and a custom `logo_id` attachment override. With no logo chosen it is empty, except for someone editing the
+folio, before it is published or in the Customize tab: they get a placeholder, so they can see where a logo
+goes (`Placeholders`). Print the logo only when it is not empty, and let its width follow its height.
 
 ### Lifecycle
 
@@ -458,12 +460,14 @@ Merriweather, Montserrat, Noto Sans, Noto Serif, Nunito Sans, Poppins, Roboto).
 
 ### Other helpers
 
-- `get_cover_background_style($property = 'background-image')` and `get_cover_fallback_class()` — for
-  the element that carries the theme's cover photo. A built-in theme's cover is a Pexels photo, which a
-  WordPress.org install has only once an administrator downloads it, so `$theme_cover_url` may be empty.
+- `get_cover_background_style()` and `get_cover_fallback_class()` — for
+  the element that carries the cover's photo. `$theme_cover_url` is the folio's own Feature image, or
+  else the theme's cover. A built-in theme's cover is a Pexels photo, which a WordPress.org install has
+  only once an administrator downloads it, so it may be empty.
   The style is `''` then, and the class adds `g-folio__cover-fallback`, which
-  `assets/css/folio-contract.css` paints as a soft gradient from your `--folio-*` slots. Use both on the
-  same element; set `--folio-cover-fallback` on your cover root for a gradient of your own:
+  `assets/css/folio-contract.css` paints with a picture that ships with the plugin. Use both on the
+  same element; set `--folio-cover-fallback`, any `background-image` value, on your cover root for one of
+  your own:
   ```php
   <div class="my-cover__photo<?php echo esc_attr($this->get_cover_fallback_class()); ?>"
     style="<?php echo esc_attr($this->get_cover_background_style()); ?>"></div>
@@ -926,15 +930,17 @@ Themes that need their own fields store them as **post meta on the folio** and a
 [pages/folio.php](../pages/folio.php). `enrove-proposal` is the worked example:
 
 - ~20 `proposal_*` meta keys, sanitized and saved in `Folio::save()` (pages/folio.php:429+).
-- A whole extra editor tab, gated in `create_tabs()`:
+- A whole extra editor tab, gated in `create_tabs()`. Add it before `$tabs['pages']`: the settings tabs
+  come first and Pages is always last, for every theme:
   ```php
   $is_proposal_theme = (string) ($fields->theme_id ?? '') === 'enrove-proposal';
   if ($is_proposal_theme) {
-      $tabs['proposal'] = ['label' => …, 'attrs' => ['data-theme-target' => 'enrove-proposal']];
+      $tabs['proposal'] = self::get_proposal_tab(); // label, and data-theme-target => 'enrove-proposal'
   }
   ```
-  `data-theme-target` / `data-add-new-theme-target` are handled in enrove-main.js:1051 and :1097 —
-  elements show only while that theme is selected in the picker, without a page reload.
+  For a folio on another folio theme, `display_tabs()` prints the same link hidden, and enrove-main.js
+  shows it once a change to that theme is saved (`data-theme-target`), without a page reload.
+  `data-add-new-theme-target` does the same for the theme picked in Add New.
 - The theme reads them back in `get_data()` into `$this->proposal_meta`.
 - Defaults are declared in [fields/folio-fields.php](../fields/folio-fields.php).
 

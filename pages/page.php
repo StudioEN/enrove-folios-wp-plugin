@@ -170,7 +170,7 @@ abstract class Page extends Assets
 		?>
 		<div class="g-split-button<?php echo esc_attr($overflow_class); ?>" data-enrove-menu>
 			<?php $this->print_button_item($button_item, $classes . ' g-split-button__main', $text, $icon_classes); ?>
-			<button type="button" class="<?php echo esc_attr('button g-split-button__toggle' . $type_class); ?>" data-enrove-menu-toggle
+			<button type="button" class="<?php echo esc_attr('button button-compact g-split-button__toggle' . $type_class); ?>" data-enrove-menu-toggle
 				aria-haspopup="menu" aria-expanded="false" aria-controls="<?php echo esc_attr($menu_id); ?>"
 				aria-label="<?php echo esc_attr($menu_label); ?>" title="<?php echo esc_attr($menu_label); ?>">
 				<span class="dashicons dashicons-arrow-down-alt2" aria-hidden="true"></span>
@@ -231,7 +231,9 @@ abstract class Page extends Assets
 					} else if ($type === 'secondary') {
 						$type_class = ' button-secondary';
 					}
-					$wp_classes = 'button' . $overflow_class . $type_class;
+					// Compact is the size core gives the button beside a screen's title;
+					// a plain one is 40px tall from WordPress 7.0.
+					$wp_classes = 'button button-compact' . $overflow_class . $type_class;
 
 					if ($has_icon) {
 						$wp_classes .= ' g-page-header__icon-button';
@@ -339,7 +341,7 @@ abstract class Page extends Assets
 		$menu_id = 'g-page-header-menu';
 		?>
 		<div class="g-page-header__more" data-enrove-menu>
-			<button type="button" class="button button-secondary g-page-header__icon-button" data-enrove-menu-toggle
+			<button type="button" class="button button-compact button-secondary g-page-header__icon-button" data-enrove-menu-toggle
 				aria-haspopup="menu" aria-expanded="false" aria-controls="<?php echo esc_attr($menu_id); ?>"
 				aria-label="<?php esc_attr_e('More actions', 'enrove-folios'); ?>">
 				<span class="dashicons dashicons-ellipsis" aria-hidden="true"></span>
@@ -364,8 +366,8 @@ abstract class Page extends Assets
 
 	/**
 	 * Whether this screen's header carries the "Finish setup" button while
-	 * first-run setup is unsettled. All Folios has a panel for it instead, and
-	 * the folio editor keeps its header for the folio's own actions.
+	 * first-run setup is unsettled. The folio editor keeps its header for the
+	 * folio's own actions.
 	 *
 	 * @return bool
 	 */

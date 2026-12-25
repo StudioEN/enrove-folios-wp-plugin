@@ -283,8 +283,9 @@ class Page extends Base_Theme
     $date    = trim((string) get_post_meta($folio_id, 'proposal_date', true));
 
     if ($date !== '') {
-      $timestamp = strtotime($date);
-      $date = $timestamp !== false ? (string) wp_date('F j, Y', $timestamp) : $date;
+      // A calendar date, read in the site's time zone, as the cover reads it.
+      $formatted = mysql2date('F j, Y', $date);
+      $date = $formatted !== false ? (string) $formatted : $date;
     }
 
     $contacts = [];

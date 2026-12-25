@@ -17,11 +17,12 @@ if (!defined('ABSPATH')) {
  *     Bulk Edit, WP-CLI), nor stay live if it is moved into such a folio;
  *   - when a live folio is unpublished, its live pages go back to draft with
  *     it, whatever unpublished it (the folio editor, Quick Edit, Bulk Edit,
- *     the trash, a permanent delete);
+ *     the trash);
  *   - when a folio goes live, whatever published it (the folio editor, Quick
  *     Edit, its scheduled date), the pages it took down come back as they
  *     were, private ones private, and its other draft and pending pages are
- *     published with it.
+ *     published with it;
+ *   - when a folio is deleted for good, so are its pages.
  *
  * From then on each page can be taken down or put back on its own. The rules
  * are enforced where a post is written (wp_insert_post_data,
@@ -65,7 +66,7 @@ class Publishing
     add_filter('rest_prepare_enrove_folio_page', array(static::class, 'withhold_publish_action'), 10, 2);
     add_action('transition_post_status', array(static::class, 'follow_folio_status'), 10, 3);
     add_action('transition_post_status', array(static::class, 'follow_page_status'), 10, 3);
-    add_action('before_delete_post', array(static::class, 'note_deletion'), 10, 2);
+    add_action('before_delete_post', array(static::class, 'note_deletion'));
     add_action('added_post_meta', array(static::class, 'follow_folio_link'), 10, 3);
     add_action('updated_post_meta', array(static::class, 'follow_folio_link'), 10, 3);
     add_action('deleted_post_meta', array(static::class, 'follow_folio_link'), 10, 3);
@@ -458,25 +459,45 @@ class Publishing
   }
 
   /**
-   * A folio deleted outright (Empty Trash, or a delete with the trash turned
-   * off) fires no status change, so its live pages are taken down here
-   * rather than left published without a folio. Any post being deleted is
-   * noted too: core deletes its meta before its row, and follow_folio_link()
-   * must not take down a page that is on its way out.
+   * Before wp_delete_post() deletes a post for good. A folio takes its pages
+   * with it, trashed ones too: they are read only through their folio, and no
+   * screen lists a page without one. That holds however the folio is deleted,
+   * WordPress emptying its trash included, and whoever wrote the pages, as
+   * nobody but the folio's owner could reach them afterwards.
    *
-   * @param int           $post_id
-   * @param \WP_Post|null $post
+   * The pages go first, so a request cut short leaves a folio that can be
+   * deleted again and not pages without one.
+   *
+   * @param int $post_id
    */
-  public static function note_deletion($post_id, $post = null)
+  public static function note_deletion($post_id)
   {
+    // Its folio_id goes with it: nothing for follow_folio_link() to do.
     self::$deleting[(int) $post_id] = true;
 
     if (get_post_type($post_id) !== 'enrove_folio') {
       return;
     }
 
-    foreach (static::get_pages($post_id, self::LIVE_PAGE_STATUSES) as $page) {
-      static::take_down_page($page);
+    $page_ids = get_posts(array(
+      'post_type' => 'enrove_folio_page',
+      'post_status' => array_keys(get_post_stati()),
+      'posts_per_page' => -1,
+      'fields' => 'ids',
+      'no_found_rows' => true,
+      'meta_key' => 'folio_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- folio_id meta is the page-to-folio link; this fetches one folio's pages.
+      'meta_value' => (string) (int) $post_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- As above.
+    ));
+
+    foreach ($page_ids as $page_id) {
+      if (wp_delete_post((int) $page_id, true)) {
+        continue;
+      }
+      // Another plugin kept it (pre_delete_post). It is not to stay live.
+      $page = get_post($page_id);
+      if ($page instanceof \WP_Post) {
+        static::take_down_page($page);
+      }
     }
   }
 

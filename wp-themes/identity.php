@@ -1,6 +1,7 @@
 <?php
 namespace Enrove\Wp_Themes;
 
+use Enrove\Themes\Placeholders;
 use Enrove\Utils\Utils;
 
 if (!defined('ABSPATH')) {
@@ -88,6 +89,8 @@ class Identity
 		add_filter('pre_render_block', array(static::class, 'swap_block'), 10, 2);
 		add_filter('render_block_core/post-content', array(static::class, 'leave_content'));
 		add_filter('render_block_data', array(static::class, 'lower_name'));
+		// Before the links are changed, as it prints one.
+		add_filter('render_block_core/site-logo', array(static::class, 'show_logo_placeholder'), 10, 2);
 		foreach (array('site-title', 'site-logo', 'home-link') as $block) {
 			add_filter('render_block_core/' . $block, array(static::class, 'link_home_to_folio'));
 		}
@@ -132,12 +135,37 @@ class Identity
 		return wp_strip_all_tags((string) get_post_meta(self::$folio->ID, 'subtitle', true));
 	}
 
+	private static function hides_logo(): bool
+	{
+		return in_array((string) get_post_meta(self::$folio->ID, 'show_logo', true), array('0', 'false', 'off', 'no'), true);
+	}
+
 	/** 0 when the folio has none, so the site's own logo never shows. */
 	public static function get_logo_id(): int
 	{
-		$is_hidden = in_array((string) get_post_meta(self::$folio->ID, 'show_logo', true), array('0', 'false', 'off', 'no'), true);
+		return static::hides_logo() ? 0 : (int) get_post_meta(self::$folio->ID, 'logo_id', true);
+	}
 
-		return $is_hidden ? 0 : (int) get_post_meta(self::$folio->ID, 'logo_id', true);
+	/**
+	 * Core prints nothing for a logo that is not chosen. While the folio is being
+	 * put together, a placeholder shows where it would go.
+	 */
+	public static function show_logo_placeholder($html, $block)
+	{
+		if (trim((string) $html) !== '' || static::hides_logo() || !Placeholders::is_for_editing(self::$folio->ID)) {
+			return $html;
+		}
+
+		// The width is for a logo that may be square, and this one is wide.
+		$width = max(96, (int) ($block['attrs']['width'] ?? 120));
+
+		return sprintf(
+			'<div class="wp-block-site-logo"><a href="%1$s" class="custom-logo-link" rel="home"><img src="%2$s" class="custom-logo" alt="" width="%3$d" height="%4$d" /></a></div>',
+			esc_url(home_url('/')),
+			esc_url(Placeholders::get_logo_url()),
+			$width,
+			(int) round($width * Placeholders::LOGO_HEIGHT / Placeholders::LOGO_WIDTH)
+		);
 	}
 
 	public static function title_document($parts): array

@@ -618,6 +618,7 @@ jQuery(function () {
       matches.forEach(tag => {
         const li = document.createElement('li')
         li.textContent = tag
+        li.dataset.tag = tag
         li.addEventListener('mousedown', e => { e.preventDefault(); selectTag(tag) })
         dropdown.appendChild(li)
       })
@@ -627,6 +628,7 @@ jQuery(function () {
         li.className = 'g-tag-dropdown__create'
         /* translators: %s: the collection tag the user typed. */
         li.textContent = wp.i18n.sprintf(wp.i18n.__('Create “%s”', 'enrove-folios'), token)
+        li.dataset.tag = token
         li.addEventListener('mousedown', e => { e.preventDefault(); selectTag(token) })
         dropdown.appendChild(li)
       }
@@ -672,9 +674,10 @@ jQuery(function () {
         updateActiveItem()
       } else if (e.key === 'Enter' && activeIndex >= 0) {
         e.preventDefault()
-        const text = items[activeIndex].textContent
-        const createMatch = text.match(/^Create "(.+)"$/)
-        selectTag(createMatch ? createMatch[1] : text)
+        // Quick Edit saves its row on Enter.
+        e.stopPropagation()
+        // Not the item's text, which for a new tag is a translated label.
+        selectTag(items[activeIndex].dataset.tag)
       } else if (e.key === 'Escape') {
         closeDropdown()
       }
@@ -831,7 +834,7 @@ jQuery(function () {
           setSaveStatus('saved', savedText, saveIndicatorAutoHideMs)
           lastSavedState = sentState
           refreshSaveButton()
-          document.dispatchEvent(new CustomEvent('enrove:folio-saved'))
+          document.dispatchEvent(new CustomEvent('enrove:folio-saved', { detail: { themeId: String(fields.theme_id || '') } }))
 
           if (shouldUpdatePermalink && result.slug) {
             jQuery('#permalink').val(result.slug)
@@ -869,6 +872,20 @@ jQuery(function () {
       })
     }
 
+    // A tag still being typed: saving now would create one from half its name.
+    function isTypingTag() {
+      return !!collectionTagsInput && document.activeElement === collectionTagsInput
+        && collectionTagsInput.value.split(',').pop().trim() !== ''
+    }
+
+    if (collectionTagsInput) {
+      collectionTagsInput.addEventListener('blur', function () {
+        if (savedStateOf(getFields()) !== lastSavedState) {
+          scheduleAutoSave('field-change')
+        }
+      })
+    }
+
     function scheduleAutoSave(reason) {
       // The Customize tab shows its choices before they are saved, so it waits for Save.
       if (!folioForm.length || isManualSave || folioForm.is('[data-enrove-manual-save]')) {
@@ -877,8 +894,14 @@ jQuery(function () {
 
       clearTimeout(autosaveTimer)
 
-      const delay = reason === 'title-blur' ? 120 : 800
+      // A theme is one choice, not typing to wait for, and its tab shows once it is saved.
+      const delay = reason === 'theme' ? 0 : (reason === 'title-blur' ? 120 : 800)
       autosaveTimer = setTimeout(function () {
+        // Leaving the field, or finishing the tag, saves this and what waited with it.
+        if (isTypingTag()) {
+          return
+        }
+
         const fields = getFields()
         const payloadHash = JSON.stringify(fields)
 
@@ -931,7 +954,7 @@ jQuery(function () {
           return
         }
 
-        scheduleAutoSave('field-change')
+        scheduleAutoSave(name === 'theme_id' ? 'theme' : 'field-change')
       })
     }
 
@@ -1148,6 +1171,9 @@ jQuery(function () {
           const attachment = customUploader.state().get('selection').first().toJSON()
           jQuery(options.hiddenInput).val(attachment.id).trigger('change')
           jQuery(options.previewImage).attr('src', attachment.url)
+          if (options.onChange) {
+            options.onChange(true)
+          }
         })
 
         customUploader.open()
@@ -1162,6 +1188,9 @@ jQuery(function () {
         jQuery(options.hiddenInput).val('').trigger('change')
         const defaultUrl = jQuery(this).data('default-url')
         jQuery(options.previewImage).attr('src', defaultUrl)
+        if (options.onChange) {
+          options.onChange(false)
+        }
       })
     }
 
@@ -1176,7 +1205,17 @@ jQuery(function () {
       openButton: '#logo-image',
       hiddenInput: '#logo-media-id',
       previewImage: '#logo-preview',
-      defaultButton: '#use-default-logo'
+      defaultButton: '#use-default-logo',
+      // With no logo the frame holds a placeholder, so there is nothing to
+      // replace or remove.
+      onChange: function (hasLogo) {
+        const selectButton = jQuery('#logo-image')
+        selectButton.text(hasLogo ? wp.i18n.__('Replace logo', 'enrove-folios') : wp.i18n.__('Select logo', 'enrove-folios'))
+        jQuery('#use-default-logo').toggleClass('hidden', !hasLogo)
+        if (!hasLogo) {
+          selectButton.trigger('focus')
+        }
+      }
     })
 
     // Client logo: stores URL instead of attachment ID.
@@ -1677,8 +1716,15 @@ jQuery(function () {
       jQuery('[data-theme-summary-description]').text(String(selectedOption.data('theme-description') || ''))
     }
 
+    let savedThemeId = String(jQuery('#g-active-theme-id').val() || '')
+
     function syncThemeSpecificCustomizationFields() {
       const activeThemeId = String(jQuery('#g-active-theme-id').val() || '')
+      // Customize has no such field. The page came with what the folio's theme
+      // uses, and nothing there changes the theme.
+      if (!activeThemeId) {
+        return
+      }
 
       jQuery('[data-theme-target]').each(function () {
         const targetThemeId = String(jQuery(this).data('theme-target') || '')
@@ -1686,7 +1732,9 @@ jQuery(function () {
           return
         }
 
-        setThemeSectionVisibility(this, activeThemeId === targetThemeId)
+        // A theme's tab is a page of its own, which the server has only once
+        // the folio is saved with that theme.
+        setThemeSectionVisibility(this, activeThemeId === targetThemeId && savedThemeId === targetThemeId)
       })
 
       jQuery('[data-theme-hide-on]').each(function () {
@@ -1711,8 +1759,6 @@ jQuery(function () {
 
     // To or from a WordPress theme, the Setup tab, the header and the Pages tab
     // all differ, so the page is loaded again once the change is saved.
-    let savedThemeId = String(jQuery('#g-active-theme-id').val() || '')
-
     function saveThemeAndReload(field) {
       clearTimeout(autosaveTimer)
       isManualSave = true
@@ -1744,9 +1790,16 @@ jQuery(function () {
         saveThemeAndReload(this)
         return
       }
-      savedThemeId = this.value
       syncThemeSpecificCustomizationFields()
       syncSelectedThemeSummary()
+    })
+
+    document.addEventListener('enrove:folio-saved', function (event) {
+      const themeId = event.detail ? event.detail.themeId : ''
+      if (themeId && themeId !== savedThemeId) {
+        savedThemeId = themeId
+        syncThemeSpecificCustomizationFields()
+      }
     })
 
     bindThemeCards(function (card) {

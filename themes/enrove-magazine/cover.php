@@ -79,13 +79,22 @@ class Cover extends Base_Theme
     }
 
     /**
-     * Collect feature image URLs for the slideshow.
-     * Returns up to $limit images from the most recent pages (stories).
+     * Collect feature image URLs for the slideshow, up to $limit: the folio's
+     * own first, when one is chosen, then those of its first pages (stories).
+     * The first is also what the cover's colours are taken from.
      */
     function get_slideshow_images($limit = 3)
     {
         $images = [];
         $count = 0;
+        $chosen_url = $this->get_chosen_cover_url((int) $this->id);
+        if ($chosen_url !== '') {
+            $images[] = [
+                'url' => $chosen_url,
+                'page_id' => 0,
+            ];
+            $count++;
+        }
         foreach ($this->pages as $page) {
             if ($count >= $limit)
                 break;

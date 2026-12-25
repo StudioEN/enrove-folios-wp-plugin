@@ -52,7 +52,7 @@ class Library
   /**
    * Option recording the administrator's answer to "download the photos?":
    * 'pexels', 'none', or '' for not asked yet. 'none' only means "do not ask
-   * again" — covers without a photo fall back to a gradient either way.
+   * again" — covers without a photo fall back to a stand-in either way.
    */
   const SOURCE_OPTION = 'enrove_photo_source';
   const SOURCE_PEXELS = 'pexels';

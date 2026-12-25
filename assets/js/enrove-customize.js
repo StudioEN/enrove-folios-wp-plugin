@@ -11,6 +11,32 @@
 (function () {
   'use strict'
 
+  // On a new folio's Setup, once for each person: where its design is changed
+  // (Folio_Customize::get_tip_attributes()).
+  var tipTab = document.querySelector('[data-enrove-tip]')
+  if (tipTab && window.enroveShowToggletip) {
+    window.enroveShowToggletip(tipTab, {
+      message: tipTab.getAttribute('data-enrove-tip'),
+      type: 'info',
+      action: {
+        label: tipTab.getAttribute('data-enrove-tip-button'),
+        onPress: function () {
+          // Kept alive, as the next press may leave the page.
+          fetch(window.ajaxurl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            keepalive: true,
+            body: new URLSearchParams({
+              action: 'enrove_customize_tip',
+              nonce: tipTab.getAttribute('data-enrove-tip-nonce')
+            })
+          }).catch(function () {})
+          tipTab.focus()
+        }
+      }
+    })
+  }
+
   var DESKTOP = 1280
   var PHONE = 390
   var HEX = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i

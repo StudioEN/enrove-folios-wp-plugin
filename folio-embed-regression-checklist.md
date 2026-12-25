@@ -47,7 +47,7 @@ Run when import, the converter frame, or page rendering changes. Keep a few clas
 2. Each classic copy is real blocks in the page editor (no Classic block), its headings show in the theme's "On this page" list, and every gallery image renders.
 3. The YouTube link renders as an embed and the audio/video players show; the unknown shortcode prints as typed.
 4. The block-editor post is copied unchanged, featured image included.
-5. From All Folios → Add New, Import posts and pages with one post (the list replaces the themes in the same dialog; Done returns to them with the selection, Cancel without it), then Continue: the new folio takes that post's title, and with a "publish" default folio status its page is published with it.
+5. From All Folios → Add New Folio, Import posts and pages with one post (the list replaces the themes in the same dialog; Done returns to them with the selection, Cancel without it), then Continue: the new folio takes that post's title, and with a "publish" default folio status its page is published with it.
 6. With the converter frame blocked (DevTools → block `admin-post.php?action=enrove_block_converter`), an import still succeeds and the classic copy keeps its paragraphs.
 
 ## Saving as a PDF

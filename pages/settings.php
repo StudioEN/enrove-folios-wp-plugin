@@ -1276,7 +1276,7 @@ class Settings extends Page
         number_format_i18n($photos['total'])
       );
     } elseif ($photos['present'] === 0) {
-      $photos_status = __('The photos are not on this site yet, so covers show gradients.', 'enrove-folios');
+      $photos_status = __('The photos are not on this site yet, so covers show a placeholder image.', 'enrove-folios');
     } else {
       $photos_status = sprintf(
         /* translators: 1: photos on this site, 2: photos in total. */

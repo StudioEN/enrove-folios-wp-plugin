@@ -373,6 +373,13 @@ body.enrove .g-folio__theme-2-page {
   overflow-y: auto;
 }
 
+/* The photo itself is inline, and may be any shape: the folio's own. */
+.g-folio__theme-2.g-folio__theme-cover {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
 .g-folio__theme-2 .g-folio__theme-brief {
   /* 660 = the 596px content box plus its 2x32px side padding; 545 = 497 plus
      2x24px. Restating the card as its OUTER box means border-box renders it
@@ -434,6 +441,12 @@ body.enrove .g-folio__theme-2-page {
   width: auto;
   max-width: 100%;
   flex-shrink: 0;
+}
+
+/* The placeholder is a mid grey, too weak on the panel's colour. */
+.g-folio__theme-2 .g-folio__theme-logo img[src$="/logo-placeholder.svg"] {
+  filter: brightness(0) invert(1);
+  opacity: 0.7;
 }
 
 .g-folio__theme-2 .g-folio__theme-fields {

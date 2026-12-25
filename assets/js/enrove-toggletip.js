@@ -12,6 +12,10 @@
  *            type     'error' | 'warning' | 'info'   (default 'error')
  *            duration Milliseconds before auto-dismiss. 0 (default) holds it
  *                     until it is dismissed.
+ *            action   { label, onPress }. A button in place of the cross, for
+ *                     a tip that is answered rather than dismissed: a press
+ *                     anywhere else leaves it up, and it lies on the page,
+ *                     under the admin bar and any dialog. Optional.
  *
  * Returns a hide() for the caller, or null if nothing was shown.
  *
@@ -70,12 +74,16 @@
 		var safeTop = Math.max(EDGE, topInset + EDGE)
 		var needed = b.height + GAP + ARROW
 
+		// A tip with an answer lies on the page and scrolls with it, so it only
+		// ever goes below.
+		var isOnPage = node.classList.contains('g-toggletip--on-page')
+
 		// Below the anchor by preference. A save button sits at the foot of its
 		// card, so there is usually room underneath — and the fields the
 		// operator has to correct are above it, where an explanation covering
 		// them would help nobody.
 		var placement = 'bottom'
-		if (viewportHeight - a.bottom - EDGE < needed && a.top - safeTop >= needed) {
+		if (!isOnPage && viewportHeight - a.bottom - EDGE < needed && a.top - safeTop >= needed) {
 			placement = 'top'
 		}
 
@@ -88,7 +96,7 @@
 		var maxLeft = Math.max(EDGE, viewportWidth - EDGE - b.width)
 		var left = Math.min(Math.max(EDGE, a.left), maxLeft)
 
-		node.style.top = Math.round(top) + 'px'
+		node.style.top = Math.round(top + (isOnPage ? window.scrollY : 0)) + 'px'
 		node.style.left = Math.round(left) + 'px'
 		node.setAttribute('data-placement', placement)
 
@@ -137,11 +145,18 @@
 			body.appendChild(hintNode)
 		}
 
+		var action = options.action || null
 		var close = document.createElement('button')
 		close.type = 'button'
-		close.className = 'g-toggletip__close'
-		close.setAttribute('aria-label', options.dismissLabel || 'Dismiss')
-		close.innerHTML = '&times;'
+		if (action) {
+			node.classList.add('g-toggletip--on-page')
+			close.className = 'button button-compact g-toggletip__action'
+			close.textContent = action.label
+		} else {
+			close.className = 'g-toggletip__close'
+			close.setAttribute('aria-label', options.dismissLabel || 'Dismiss')
+			close.innerHTML = '&times;'
+		}
 
 		var arrow = document.createElement('span')
 		arrow.className = 'g-toggletip__arrow'
@@ -172,14 +187,27 @@
 		}
 
 		function onKeydown(event) {
-			if (event.key === 'Escape' || event.key === 'Esc') {
+			if (event.key !== 'Escape' && event.key !== 'Esc') {
+				return
+			}
+			// Escape elsewhere on the page is for whatever has the focus there.
+			if (!action) {
 				hide()
+			} else if (node.contains(event.target)) {
+				answer()
 			}
 		}
 
 		function onPointerDown(event) {
-			if (!node.contains(event.target)) {
+			if (!action && !node.contains(event.target)) {
 				hide()
+			}
+		}
+
+		function answer() {
+			hide()
+			if (action && action.onPress) {
+				action.onPress()
 			}
 		}
 
@@ -217,7 +245,7 @@
 			}, 150)
 		}
 
-		close.addEventListener('click', hide)
+		close.addEventListener('click', answer)
 		document.addEventListener('keydown', onKeydown)
 		window.addEventListener('resize', reposition)
 		// Captured, so the bubble keeps up with a scrolling panel and not just

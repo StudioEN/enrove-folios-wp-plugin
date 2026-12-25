@@ -14,6 +14,7 @@ use Enrove\Contents\FolioPage\Import as Folio_Page_Import;
 use Enrove\Utils\Request;
 use Enrove\Utils\Utils;
 use Enrove\Themes\Customize_Preview;
+use Enrove\Themes\Placeholders;
 use Enrove\Wp_Themes\Catalog;
 use Enrove\Wp_Themes\Design;
 use Enrove\Wp_Themes\Publish_Guard;
@@ -49,6 +50,7 @@ class Folio extends Page
     $this->add_post_action('enrove_import_pages', 'import_pages');
 
     add_action('wp_ajax_enrove_folio_inline_save', [$this, 'inline_save']);
+    add_action('wp_ajax_' . Folio_Customize::TIP_ACTION, [Folio_Customize::class, 'ajax_answer_tip']);
 
     add_action('enrove/menu/register', function (Menu_Manager $menu) {
       $menu->register(static::PAGE_ID, new Folio_Menu_Item($this));
@@ -927,9 +929,6 @@ class Folio extends Page
       'customize' => [
         'label' => esc_html__('Customize', 'enrove-folios'),
       ],
-      'pages' => [
-        'label' => esc_html__('Pages', 'enrove-folios'),
-      ]
     ];
 
     // Nothing to choose from, or to show, until the theme can be used again.
@@ -939,13 +938,23 @@ class Folio extends Page
     }
 
     if ($is_proposal_theme) {
-      $tabs['proposal'] = [
-        'label' => esc_html__('Proposal', 'enrove-folios'),
-        'attrs' => ['data-theme-target' => 'enrove-proposal'],
-      ];
+      $tabs['proposal'] = self::get_proposal_tab();
     }
 
+    // Last, so a tab a theme adds above sits with the folio's other settings.
+    $tabs['pages'] = [
+      'label' => esc_html__('Pages', 'enrove-folios'),
+    ];
+
     return $tabs;
+  }
+
+  private static function get_proposal_tab(): array
+  {
+    return [
+      'label' => esc_html__('Proposal', 'enrove-folios'),
+      'attrs' => ['data-theme-target' => 'enrove-proposal'],
+    ];
   }
 
   public function display_content()
@@ -1448,10 +1457,13 @@ class Folio extends Page
     $all_themes = \Enrove\Themes\Themes_Manager::get_all_themes();
     $current_theme = $all_themes[$fields->theme_id] ?? reset($all_themes);
     $theme_cover_url = $current_theme["cover_url"] ?? '';
-    $feature_image_src = ($feature_image instanceof \WP_Post && !empty($feature_image->guid)) ? $feature_image->guid : $theme_cover_url;
+    $default_cover_url = $theme_cover_url !== '' ? $theme_cover_url : Placeholders::get_cover_url();
+    $feature_image_src = ($feature_image instanceof \WP_Post && !empty($feature_image->guid)) ? $feature_image->guid : $default_cover_url;
     // No logo unless one is chosen: the theme's own is the plugin's wordmark,
     // which never appears on a folio.
-    $logo_image_src = ($logo instanceof \WP_Post && !empty($logo->guid)) ? $logo->guid : '';
+    $has_logo = $logo instanceof \WP_Post && !empty($logo->guid);
+    $logo_placeholder_url = Placeholders::get_logo_url();
+    $logo_image_src = $has_logo ? $logo->guid : $logo_placeholder_url;
     $show_logo = (string) ($fields->show_logo ?? '1') !== '0';
     // The rest are for a folio theme's cover and pages; their values are kept.
     $is_wp_theme = $this->get_wp_theme() !== '';
@@ -1504,7 +1516,7 @@ class Folio extends Page
               </div>
               <div class="g-folio__media-actions">
                 <button type="button" id="feature-image" class="button button-secondary"><?php esc_html_e('Replace image', 'enrove-folios'); ?></button>
-                <button type="button" data-default-url="<?php echo esc_url($theme_cover_url); ?>" id="use-default-image"
+                <button type="button" data-default-url="<?php echo esc_url($default_cover_url); ?>" id="use-default-image"
                   class="button-link"><?php esc_html_e('Use default', 'enrove-folios'); ?></button>
               </div>
             </div>
@@ -1517,12 +1529,12 @@ class Folio extends Page
             <div class="g-folio__media-field">
               <div
                 class="g-folio__media-preview-frame flex items-center justify-center rounded border border-gray-200 bg-gray-50 p-2">
-                <img id="logo-preview" class="g-folio__media-preview-image" src="<?php echo esc_url($logo_image_src); ?>" />
+                <img id="logo-preview" class="g-folio__media-preview-image" src="<?php echo esc_url($logo_image_src); ?>" alt="" />
               </div>
               <div class="g-folio__media-actions">
-                <button type="button" id="logo-image" class="button button-secondary"><?php esc_html_e('Replace image', 'enrove-folios'); ?></button>
-                <button type="button" data-default-url="" id="use-default-logo"
-                  class="button-link"><?php esc_html_e('Remove', 'enrove-folios'); ?></button>
+                <button type="button" id="logo-image" class="button button-secondary"><?php echo $has_logo ? esc_html__('Replace logo', 'enrove-folios') : esc_html__('Select logo', 'enrove-folios'); ?></button>
+                <button type="button" data-default-url="<?php echo esc_url($logo_placeholder_url); ?>" id="use-default-logo"
+                  class="button-link <?php echo $has_logo ? '' : 'hidden'; ?>"><?php esc_html_e('Remove', 'enrove-folios'); ?></button>
               </div>
             </div>
             <div class="mt-3 flex items-center">
@@ -1851,15 +1863,35 @@ class Folio extends Page
   {
     $tabs = $this->get_tabs();
     $tab_key = $this->current_tab();
+
+    // Hidden until the folio changes to that theme, when enrove-main.js shows it.
+    // The link only: the tab's fields come with its own page. A folio on a
+    // WordPress theme loads the page again on the change, so it needs none.
+    if (!isset($tabs['proposal']) && $this->get_wp_theme() === '') {
+      $pages = array_splice($tabs, -1);
+      $tabs['proposal'] = self::get_proposal_tab() + ['is_hidden' => true];
+      $tabs += $pages;
+    }
+
+    if ($tab_key === 'setup' && isset($tabs['customize']) && Request::has('created')) {
+      $tabs['customize']['attrs'] = Folio_Customize::get_tip_attributes($this->get_wp_theme());
+    }
     ?>
     <nav class="nav-tab-wrapper wp-clearfix" aria-label="<?php esc_attr_e('Folio tabs', 'enrove-folios'); ?>">
       <?php
       foreach ($tabs as $tab_id => $tab) {
         $active_class = $tab_key === $tab_id ? ' nav-tab-active' : '';
+        $active_class .= empty($tab['is_hidden']) ? '' : ' hidden';
         $tab_url = self::get_edit_url((int) $this->folio->ID, array('tab_key' => $tab_id));
         echo '<a href="' . esc_url($tab_url) . '" class="nav-tab' . esc_attr($active_class) . '"';
         $this->print_attributes(isset($tab['attrs']) ? $tab['attrs'] : array());
-        echo '>' . esc_html($tab['label']) . '</a>';
+        echo '>' . esc_html($tab['label']);
+        if ($tab_id === 'pages') {
+          // Every page but those in the trash, as under All and on All Folios.
+          $page_count = $this->get_pages_tab_status_counts((int) $this->folio->ID)['all'];
+          echo ' <span class="g-tab-count">(' . esc_html(number_format_i18n($page_count)) . ')</span>';
+        }
+        echo '</a>';
       }
       ?>
     </nav>
@@ -2399,11 +2431,11 @@ class Folio extends Page
       <table class="wp-list-table widefat striped table-view-list pages">
         <thead>
           <tr>
-            <th scope="col" id="cb" class="manage-column column-cb check-column">
+            <td id="cb" class="manage-column column-cb check-column">
               <label class="screen-reader-text"
                 for="cb-select-all-1"><?php esc_html_e('Select all pages', 'enrove-folios'); ?></label>
               <input id="cb-select-all-1" type="checkbox" />
-            </th>
+            </td>
             <th scope="col"
               class="manage-column column-primary <?php echo esc_attr($orderby === 'title' ? 'sorted ' . strtolower($order) : 'sortable desc'); ?>">
               <a

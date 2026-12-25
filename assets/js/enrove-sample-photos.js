@@ -1,6 +1,6 @@
 /**
  * The page editor's canvas, while the sample photos are not on this site
- * (Themes\Sample_Images): a plain gradient in the place of each missing one.
+ * (Themes\Sample_Images): a stand-in picture in the place of each missing one.
  * Only what is drawn changes; the block keeps the photo's address.
  */
 (function () {

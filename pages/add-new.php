@@ -167,8 +167,8 @@ class Add_New extends Page
         exit;
       }
 
-      // A finished example opens beside its preview; an empty folio, on Setup.
-      wp_safe_redirect(Folio::get_edit_url((int) $folio_id, $seed_sample_content ? array('tab_key' => 'customize') : array()));
+      // On Setup, which points to Customize the first time (Folio_Customize::get_tip_attributes()).
+      wp_safe_redirect(Folio::get_edit_url((int) $folio_id, array('created' => 1)));
       exit;
     }
     else {

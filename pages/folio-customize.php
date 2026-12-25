@@ -2,6 +2,7 @@
 namespace Enrove\Pages;
 
 use Enrove\Contents\FolioPage\Publishing;
+use Enrove\Setup\First_Run;
 use Enrove\Themes\Added_Fonts;
 use Enrove\Themes\Customize_Preview;
 use Enrove\Utils\Request;
@@ -27,6 +28,11 @@ if (!defined('ABSPATH')) {
  */
 class Folio_Customize
 {
+  /** User option set once someone has answered the tip that points here, or opened the tab. Reset clears it. */
+  const TIP_META = 'enrove_customize_tip_done';
+  /** Its Ajax action, and the action of that request's nonce. */
+  const TIP_ACTION = 'enrove_customize_tip';
+
   /** Styles and sets of colours shown before "Show all": three rows, and one. */
   const SHOWN_LOOKS = 9;
   const SHOWN_COLOR_SETS = 9;
@@ -43,8 +49,59 @@ class Folio_Customize
     $this->wp_theme = Catalog::get_folio_theme($folio_id);
   }
 
+  /**
+   * The tip on a new folio's Setup tab, as attributes of the Customize tab it
+   * points to (enrove-customize.js). Empty once this person has answered it.
+   *
+   * @param string $wp_theme The folio's WordPress theme, or '' on a folio theme.
+   * @return string[]
+   */
+  public static function get_tip_attributes(string $wp_theme): array
+  {
+    if (get_user_option(self::TIP_META)) {
+      return array();
+    }
+
+    // Only a folio theme's Customize has the offer to download them.
+    $missing = $wp_theme === '' && First_Run::should_offer() ? array_keys(First_Run::get_offered_items()) : array();
+    if (count($missing) === 2) {
+      $text = __('This theme’s fonts and photos aren’t on your site yet. Get them here.', 'enrove-folios');
+    } elseif ($missing === array('fonts')) {
+      $text = __('This theme’s fonts aren’t on your site yet. Get them here.', 'enrove-folios');
+    } elseif ($missing === array('photos')) {
+      $text = __('This theme’s photos aren’t on your site yet. Get them here.', 'enrove-folios');
+    } else {
+      $text = __('Change this folio’s fonts and look here, with a live preview.', 'enrove-folios');
+    }
+
+    return array(
+      'data-enrove-tip' => $text,
+      'data-enrove-tip-button' => __('Got it', 'enrove-folios'),
+      'data-enrove-tip-nonce' => wp_create_nonce(self::TIP_ACTION),
+    );
+  }
+
+  public static function ajax_answer_tip()
+  {
+    check_ajax_referer(self::TIP_ACTION, 'nonce');
+    if (!current_user_can('edit_posts')) {
+      wp_send_json_error(null, 403);
+    }
+    self::finish_tip();
+    wp_send_json_success();
+  }
+
+  private static function finish_tip()
+  {
+    if (!get_user_option(self::TIP_META)) {
+      update_user_option(get_current_user_id(), self::TIP_META, 1);
+    }
+  }
+
   public function display()
   {
+    // Whoever has opened the tab needs no pointing to it.
+    self::finish_tip();
     ?>
     <div class="g-customize" data-enrove-customize
       data-preview-url="<?php echo esc_url(Customize_Preview::get_base_url($this->folio_id)); ?>"
@@ -54,8 +111,8 @@ class Folio_Customize
         if ($this->wp_theme !== '') {
           $this->display_wp_theme_sections(wp_get_theme($this->wp_theme));
         } else {
-          if (\Enrove\Setup\First_Run::should_offer()) {
-            \Enrove\Setup\First_Run::display_offer();
+          if (First_Run::should_offer()) {
+            First_Run::display_offer();
           }
           $this->display_section(__('Fonts', 'enrove-folios'), function () {
             $this->display_fonts(__('Theme default', 'enrove-folios'));
@@ -442,7 +499,7 @@ class Folio_Customize
     }
 
     // The offer at the top of the panel says so already, with the download.
-    if ($missing && \Enrove\Setup\First_Run::should_offer()) {
+    if ($missing && First_Run::should_offer()) {
       return;
     }
 
